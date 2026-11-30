@@ -49,7 +49,6 @@ A built-from-scratch math engine in TypeScript that calculates:
 
 ## 🏗️ System Architecture
 
-```mermaid
 graph TD
     A[Boat Registry - 8+ Traditional Craft] --> E[Physics Engine]
     B[Load Input - Catch/Crew/Fuel] --> E
