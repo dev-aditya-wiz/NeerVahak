@@ -49,17 +49,6 @@ A built-from-scratch math engine in TypeScript that calculates:
 
 ## 🏗️ System Architecture
 
-graph TD
-    A[Boat Registry - 8+ Traditional Craft] --> E[Physics Engine]
-    B[Load Input - Catch/Crew/Fuel] --> E
-    C[IMU/Accelerometer API] --> D[Butterworth Band-pass Filter]
-    D --> E
-    E --> F[Stability Verdict: Green/Amber/Red]
-    F --> G[Visual 3D/2.5D Boat Viewer]
-    F --> H[Voice Alerts - Web Speech API]
-    F --> I[Local Store - IndexedDB]
-
----
 
 🛠️ Tech Stack
 
