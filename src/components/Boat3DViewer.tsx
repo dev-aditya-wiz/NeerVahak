@@ -1,221 +1,176 @@
 /**
- * NeerVahak - Boat Viewer
- * 2.5D Canvas visualization with physics feedback
+ * NeerVahak - Holographic 3D Engine
+ * High-fidelity glowing 3D boat models using Three.js
  */
 
-import { useRef, useEffect, useState, useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
+import { Canvas, useFrame } from '@react-three/fiber';
+import { OrbitControls, PerspectiveCamera, Float, MeshDistortMaterial, ContactShadows } from '@react-three/drei';
+import * as THREE from 'three';
 import type { BoatSpec, PhysicsResult, LoadState } from '../engine/types';
-import { Ship } from 'lucide-react';
 
-export function Boat3DViewer({
-  boat,
-  physics,
-  load,
-  className = '',
-  currentLanguage,
-}: {
-  boat: BoatSpec;
-  physics: PhysicsResult;
-  load: LoadState;
-  className?: string;
-  currentLanguage?: string;
-}) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const [heelAngle, setHeelAngle] = useState(0);
+// Holographic Material Component
+const HologramMaterial = ({ color = '#0ea5e9', opacity = 0.6 }) => {
+  return (
+    <meshPhongMaterial
+      color={color}
+      transparent
+      opacity={opacity}
+      wireframe
+      emissive={color}
+      emissiveIntensity={2}
+      side={THREE.DoubleSide}
+    />
+  );
+};
 
-  // Calculate visual draft based on displacement
-  const visualDraft = useMemo(() => {
-    const baseDraft = boat.T;
-    const loadFactor = load.totalWeight / (boat.L * boat.B * boat.Cb * 1.025 * 100) || 0;
-    return Math.min(baseDraft * 1.3, baseDraft + loadFactor * 0.1);
-  }, [boat, load]);
+// Procedural Hull Geometries
+const getHullGeometry = (boat: BoatSpec) => {
+  const { id, L, B, T } = boat;
 
-  // Compute heel angle based on stability
-  useEffect(() => {
-    const targetHeel = physics.GM < boat.GM_caution ? 10 : 0;
-    setHeelAngle(prev => prev + (targetHeel - prev) * 0.05);
-  }, [physics.GM, boat.GM_caution]);
+  switch (id) {
+    case 'coracle':
+      // Circular basket boat
+      return new THREE.SphereGeometry(B/2, 32, 16, 0, Math.PI * 2, Math.PI/2, Math.PI/2);
+    case 'kattumaram':
+      // 3-log lashed raft (simplified as 3 cylinders)
+      const group = new THREE.Group();
+      for(let i=-1; i<=1; i++) {
+        const log = new THREE.CylinderGeometry(T/2, T/2, L, 12);
+        log.rotateZ(Math.PI/2);
+        log.translate(0, i * (B/3), 0);
+        group.add(new THREE.Mesh(log));
+      }
+      return group;
+    case 'dugout_canoe':
+      // Simple narrow tube cut in half
+      return new THREE.CylinderGeometry(B/2, B/2, L, 32, 1, true, 0, Math.PI);
+    default:
+      // Traditional plank-built pointed hull (Vallam, Padagu, etc.)
+      const shape = new THREE.Shape();
+      shape.moveTo(-L/2, 0);
+      shape.quadraticCurveTo(0, B/2, L/2, 0);
+      shape.quadraticCurveTo(0, -B/2, -L/2, 0);
 
-  useEffect(() => {
-    if (!canvasRef.current) return;
+      const settings = {
+        steps: 2,
+        depth: T,
+        bevelEnabled: true,
+        bevelThickness: 0.1,
+        bevelSize: 0.1,
+        segments: 32
+      };
+      return new THREE.ExtrudeGeometry(shape, settings);
+  }
+};
 
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+// Load Item Component
+const HologramCargo = ({ type, position, scale = 0.2 }) => {
+  const mesh = useRef<THREE.Mesh>(null);
 
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect();
-      canvas.width = rect.width;
-      canvas.height = rect.height;
-      draw(ctx, rect.width, rect.height);
-    };
-
-    resize();
-    window.addEventListener('resize', resize);
-
-    const animationId = requestAnimationFrame(() => draw(ctx, canvas.width, canvas.height));
-
-    return () => {
-      window.removeEventListener('resize', resize);
-      cancelAnimationFrame(animationId);
-    };
-  }, [boat, physics, load, heelAngle, visualDraft]);
-
-  const draw = (ctx: CanvasRenderingContext2D, width: number, height: number) => {
-    // Clear with water blue gradient
-    const gradient = ctx.createLinearGradient(0, height, 0, height * 0.7);
-    gradient.addColorStop(0, '#0077be');
-    gradient.addColorStop(1, '#005588');
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, 0, width, height);
-
-    // Waterline
-    const waterlineY = height * 0.65 - visualDraft * 80;
-    ctx.strokeStyle = '#003366';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(0, waterlineY);
-    ctx.lineTo(width, waterlineY);
-    ctx.stroke();
-
-    // Boat hull (side view)
-    const cx = width / 2;
-    const scale = Math.min(width, height) * 0.0025;
-
-    ctx.save();
-    ctx.translate(cx, waterlineY);
-    ctx.rotate(heelAngle * Math.PI / 180);
-
-    // Draw hull outline
-    ctx.beginPath();
-    const halfL = boat.L * scale * 0.45;
-    const halfB = boat.B * scale * 0.35;
-    const T = boat.T * scale;
-
-    // Start at deck
-    ctx.moveTo(0, -halfB);
-    // Bow
-    ctx.lineTo(-halfL, -T);
-    // Stern
-    ctx.lineTo(halfL, -T);
-    // Bottom
-    ctx.lineTo(0, -T + T * 0.3);
-    ctx.closePath();
-
-    // Fill hull
-    ctx.fillStyle = '#8B4513';
-    ctx.fill();
-
-    // Stroke hull
-    ctx.strokeStyle = '#5D3A1A';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Draw cargo items
-    load.items.forEach((item, idx) => {
-      drawCargoItem(ctx, item, scale, idx);
-    });
-
-    ctx.restore();
-
-    // GM indicator
-    if (physics.GM > 0) {
-      drawGMIndicator(ctx, cx, waterlineY, scale, physics);
+  useFrame((state) => {
+    if (mesh.current) {
+      mesh.current.position.y += Math.sin(state.clock.elapsedTime * 2) * 0.001;
     }
-
-    // Verdict
-    drawVerdict(ctx, width, physics);
-  };
-
-  const drawCargoItem = (
-    ctx: CanvasRenderingContext2D,
-    item: any,
-    scale: number,
-    idx: number
-  ) => {
-    const boatHalf = Math.abs(boat.L) * scale * 0.45;
-    const boatDepth = Math.abs(boat.T) * scale;
-    const x = item.position.x * Math.abs(boat.L) * scale * 0.3;
-    const yBase = -boatDepth - Math.abs(item.position.z) * scale * 0.3;
-
-    const colors: Record<string, string> = {
-      catch: '#8B4513',
-      crew: '#DEB887',
-      fuel: '#FFD700',
-      gear: '#696969',
-      ice: '#ADD8E6',
-    };
-
-    ctx.fillStyle = colors[item.type] || '#888';
-    ctx.strokeStyle = '#444';
-    ctx.lineWidth = 1;
-
-    const size = item.totalWeight > 0 ? Math.sqrt(item.totalWeight) * 0.5 : 3;
-    ctx.fillRect(x - size, yBase - 2.5, size * 2, 5);
-    ctx.strokeRect(x - size, yBase - 2.5, size * 2, 5);
-  };
-
-  const drawGMIndicator = (
-    ctx: CanvasRenderingContext2D,
-    cx: number,
-    waterlineY: number,
-    scale: number,
-    physics: PhysicsResult
-  ) => {
-    const color = physics.verdict === 'safe' ? '#059669' : physics.verdict === 'caution' ? '#d97706' : '#dc2626';
-    const keelY = 0;
-    const metacenterY = keelY - (physics.KB + physics.BM) * scale;
-
-    // Vertical line
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(0, keelY);
-    ctx.lineTo(0, metacenterY);
-    ctx.stroke();
-
-    // Metacenter marker
-    ctx.fillStyle = color;
-    ctx.beginPath();
-    ctx.arc(0, metacenterY, 4, 0, Math.PI * 2);
-    ctx.fill();
-
-    // GM value
-    ctx.fillStyle = color;
-    ctx.font = '12px Inter';
-    ctx.textAlign = 'left';
-    ctx.fillText(`GM: ${physics.GM.toFixed(2)}m`, 5, -metacenterY - 5);
-  };
-
-  const drawVerdict = (
-    ctx: CanvasRenderingContext2D,
-    width: number,
-    physics: PhysicsResult
-  ) => {
-    const color = physics.verdict === 'safe' ? '#059669' : physics.verdict === 'caution' ? '#d97706' : '#dc2626';
-    const verdictText = physics.verdict.toUpperCase();
-
-    ctx.fillStyle = color;
-    ctx.font = 'bold 16px Inter';
-    ctx.textAlign = 'center';
-    ctx.fillText(`${verdictText} - ${physics.GM.toFixed(2)}m`, width / 2, 30);
-  };
+  });
 
   return (
-    <div className={`relative aspect-video rounded-xl overflow-hidden bg-bg-light dark:bg-bg-dark ${className}`}>
-      <canvas ref={canvasRef} className="w-full h-full" />
+    <mesh position={[position.x, position.z, position.y]} scale={scale}>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={0.5} transparent opacity={0.8} />
+    </mesh>
+  );
+};
 
-      {/* UI Overlay */}
-      <div className="absolute inset-0 pointer-events-none flex justify-center items-center">
-        <div className="bg-black/50 dark:bg-white/10 rounded-xl px-4 py-2 text-white text-sm text-center">
-          <div className="flex items-center justify-center gap-2">
-            <Ship className="w-4 h-4" />
-            <span className="font-semibold">{boat.name}</span>
-          </div>
-          <div className="mt-1">GM: {physics.GM.toFixed(2)}m • Roll: {physics.rollPeriod.toFixed(1)}s</div>
-          <div className="text-xs opacity-90">Confidence: {Math.round(physics.confidence * 100)}%</div>
+export const BoatHologram = ({ boat, physics, load }: { boat: BoatSpec, physics: PhysicsResult, load: LoadState }) => {
+  const hull = useMemo(() => getHullGeometry(boat), [boat]);
+  const group = useRef<THREE.Group>(null);
+
+  // Sync tilt with physics
+  useFrame(() => {
+    if (group.current) {
+      // Dynamic rotation based on stability
+      const targetHeel = (physics.GM < 0.3 ? Math.PI / 12 : 0);
+      group.current.rotation.z += (targetHeel - group.current.rotation.z) * 0.1;
+    }
+  });
+
+  return (
+    <group ref={group}>
+      <Float speed={2} rotationIntensity={0.5} floatIntensity={0.5}>
+        {/* The Hull */}
+        {hull instanceof THREE.Group ? (
+          <primitive object={hull}>
+             <HologramMaterial />
+          </primitive>
+        ) : (
+          <mesh geometry={hull} rotation={[Math.PI / 2, 0, 0]}>
+            <HologramMaterial />
+          </mesh>
+        )}
+
+        {/* Cargo */}
+        {load.items.map((item, i) => (
+          <HologramCargo
+            key={i}
+            type={item.type}
+            position={{ x: item.position.x * 2, y: item.position.y, z: 0.5 }}
+          />
+        ))}
+
+        {/* Center of Gravity Marker */}
+        <mesh position={[0, 0, physics.KG]}>
+          <sphereGeometry args={[0.1, 16, 16]} />
+          <meshBasicMaterial color="#ef4444" />
+        </mesh>
+      </Float>
+    </group>
+  );
+};
+
+export const Boat3DViewer = ({ boat, physics, load, className = "" }) => {
+  return (
+    <div className={`h-[400px] w-full bg-navy-950 rounded-3xl relative overflow-hidden shadow-2xl border border-sea-500/30 ${className}`}>
+      {/* Glow Effect */}
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-sea-500/10 via-transparent to-transparent pointer-events-none" />
+
+      {/* Scanline Overlay */}
+      <div className="absolute inset-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_4px,3px_100%] pointer-events-none opacity-20" />
+
+      <Canvas shadows>
+        <PerspectiveCamera makeDefault position={[5, 5, 5]} fov={50} />
+        <ambientLight intensity={0.5} />
+        <pointLight position={[10, 10, 10]} intensity={1} color="#0ea5e9" />
+        <spotLight position={[0, 10, 0]} angle={0.15} penumbra={1} intensity={2} color="#0ea5e9" castShadow />
+
+        <React.Suspense fallback={null}>
+          <BoatHologram boat={boat} physics={physics} load={load} />
+        </React.Suspense>
+
+        <OrbitControls
+          enablePan={false}
+          minDistance={3}
+          maxDistance={12}
+          autoRotate
+          autoRotateSpeed={0.5}
+        />
+
+        <ContactShadows resolution={1024} scale={20} blur={2} opacity={0.25} far={10} color="#0ea5e9" />
+      </Canvas>
+
+      {/* Stats Overlay */}
+      <div className="absolute bottom-4 left-4 right-4 flex justify-between pointer-events-none">
+        <div className="bg-navy-900/80 backdrop-blur-md border border-sea-500/40 rounded-xl px-3 py-2">
+          <p className="text-[10px] text-sea-400 font-bold uppercase tracking-tighter">Vessel Class</p>
+          <p className="text-sm font-bold text-white uppercase">{boat.name}</p>
+        </div>
+        <div className="bg-navy-900/80 backdrop-blur-md border border-sea-500/40 rounded-xl px-3 py-2 text-right">
+          <p className="text-[10px] text-sea-400 font-bold uppercase tracking-tighter">Real-Time Stability</p>
+          <p className={`text-sm font-bold ${physics.verdict === 'safe' ? 'text-success' : 'text-danger'}`}>
+            {physics.verdict.toUpperCase()} (GM {physics.GM.toFixed(2)}m)
+          </p>
         </div>
       </div>
     </div>
   );
-}
+};
