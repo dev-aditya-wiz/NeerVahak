@@ -1,0 +1,148 @@
+{
+  "species": [
+    {
+      "id": "sardine",
+      "name": "Sardine",
+      "nameLocal": {
+        "ta": "சாளை மீன்",
+        "gu": "સારડિન",
+        "ml": "മത്തി",
+        "bn": "সারডিন",
+        "or": "ସାରଡିନ୍",
+        "en": "Sardine"
+      },
+      "avgWeightKg": 0.15,
+      "bucketWeightKg": 15,
+      "icon": "fish",
+      "description": "Small pelagic fish, typically caught in large quantities"
+    },
+    {
+      "id": "mackerel",
+      "name": "Mackerel",
+      "nameLocal": {
+        "ta": "அயிலை மீன்",
+        "gu": "મેકરેલ",
+        "ml": "അയല",
+        "bn": "ম্যাকরেল",
+        "or": "ମାକରେଲ୍",
+        "en": "Mackerel"
+      },
+      "avgWeightKg": 0.5,
+      "bucketWeightKg": 20,
+      "icon": "fish",
+      "description": "Medium-sized pelagic fish, common in coastal waters"
+    },
+    {
+      "id": "anchovy",
+      "name": "Anchovy",
+      "nameLocal": {
+        "ta": "நெத்திலி மீன்",
+        "gu": "એન્ચોવી",
+        "ml": "നെത്തോലി",
+        "bn": "এনচোভি",
+        "or": "ଏଞ୍ଚୋଭି",
+        "en": "Anchovy"
+      },
+      "avgWeightKg": 0.05,
+      "bucketWeightKg": 12,
+      "icon": "fish",
+      "description": "Very small fish, caught in huge volumes"
+    },
+    {
+      "id": "prawn",
+      "name": "Prawn/Shrimp",
+      "nameLocal": {
+        "ta": "இரால்",
+        "gu": "ঝींगा",
+        "ml": "ചെമ്മീൻ",
+        "bn": "চিংড়ি",
+        "or": "ଝିଂଗା",
+        "en": "Prawn/Shrimp"
+      },
+      "avgWeightKg": 0.03,
+      "bucketWeightKg": 25,
+      "icon": "shrimp",
+      "description": "High-value crustacean, heavy buckets"
+    },
+    {
+      "id": "crab",
+      "name": "Crab",
+      "nameLocal": {
+        "ta": "நண்டு",
+        "gu": "કેકડો",
+        "ml": "ഞണ്ട്",
+        "bn": "কাঁকড়া",
+        "or": "କାକଡା",
+        "en": "Crab"
+      },
+      "avgWeightKg": 0.5,
+      "bucketWeightKg": 30,
+      "icon": "crab",
+      "description": "Heavy crustacean, very heavy buckets"
+    },
+    {
+      "id": "pomfret",
+      "name": "Pomfret",
+      "nameLocal": {
+        "ta": "வௌவால் மீன்",
+        "gu": "પોમફ્રેટ",
+        "ml": "ആവോലി",
+        "bn": "পমফ্রেট",
+        "or": "ପମଫ୍ରେଟ୍",
+        "en": "Pomfret"
+      },
+      "avgWeightKg": 0.8,
+      "bucketWeightKg": 18,
+      "icon": "fish",
+      "description": "High-value flat fish, moderate bucket weight"
+    },
+    {
+      "id": "seer_fish",
+      "name": "Seer Fish (Kingfish)",
+      "nameLocal": {
+        "ta": "வஞ்சیرம் மீன்",
+        "gu": "સીઅર ફિશ",
+        "ml": "നെയ്‌മീൻ",
+        "bn": "সিয়ার ফিশ",
+        "or": "ସିଅର ଫିଶ୍",
+        "en": "Seer Fish (Kingfish)"
+      },
+      "avgWeightKg": 3.0,
+      "bucketWeightKg": 22,
+      "icon": "fish",
+      "description": "Large predatory fish, fewer per bucket"
+    },
+    {
+      "id": "tuna",
+      "name": "Tuna",
+      "nameLocal": {
+        "ta": "சூரை மீன்",
+        "gu": "ટુના",
+        "ml": "ചൂര",
+        "bn": "টুনা",
+        "or": "ଟୁନା",
+        "en": "Tuna"
+      },
+      "avgWeightKg": 5.0,
+      "bucketWeightKg": 25,
+      "icon": "fish",
+      "description": "Large pelagic, very heavy individual fish"
+    },
+    {
+      "id": "custom_species",
+      "name": "Custom / Other",
+      "nameLocal": {
+        "ta": "தனிப்பயன் / பிற",
+        "gu": "કસ્ટમ / બીજા",
+        "ml": "കസ്റ്റം / മറ്റു",
+        "bn": "কাস্টম / অন্যান্য",
+        "or": "କଷ୍ଟମ୍ / ଅନ୍ୟ",
+        "en": "Custom / Other"
+      },
+      "avgWeightKg": 1.0,
+      "bucketWeightKg": 20,
+      "icon": "fish",
+      "description": "User-defined species with custom weight"
+    }
+  ]
+}

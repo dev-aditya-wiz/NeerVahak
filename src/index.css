@@ -1,0 +1,185 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --bg: #f8fafc;
+    --fg: #0f172a;
+    --muted: #475569;
+    --accent: #0369a1;
+    --accent-strong: #0ea5e9;
+    --accent-bg: #e0f2fe;
+    --success: #059669;
+    --success-bg: #d1fae5;
+    --warning: #d97706;
+    --warning-bg: #fef3c7;
+    --danger: #dc2626;
+    --danger-bg: #fee2e2;
+    --card: #ffffff;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow: 0 4px 14px rgba(3, 105, 161, 0.08);
+    --shadow-hover: 0 8px 28px rgba(3, 105, 161, 0.14);
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+    --max-width: 900px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b1020;
+      --fg: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-strong: #0ea5e9;
+      --accent-bg: #0c4a6e;
+      --success: #34d399;
+      --success-bg: #064e3b;
+      --warning: #fbbf24;
+      --warning-bg: #78350f;
+      --danger: #f87171;
+      --danger-bg: #7f1d1d;
+      --card: #111827;
+      --border: #1f2937;
+      --border-strong: #374151;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      --shadow-hover: 0 8px 28px rgba(0, 0, 0, 0.5);
+      color-scheme: dark;
+    }
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    font-size: 13px;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--fg);
+    line-height: 1.6;
+    padding: 40px 24px 60px;
+    max-width: var(--max-width);
+    margin: 0 auto;
+  }
+
+  h1, h2, h3, h4 {
+    font-weight: 700;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  h1 { font-size: clamp(2rem, 5vw, 2.5rem); margin-bottom: 0.5rem; letter-spacing: -0.02em; text-align: center; }
+  h2 { font-size: clamp(1.3rem, 3vw, 1.6rem); margin: 2.5rem 0 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--border); }
+  h3 { font-size: 1.0625rem; margin: 1.5rem 0 0.75rem; }
+  h4 { font-size: 0.9375rem; margin: 1rem 0 0.5rem; }
+
+  p { margin-bottom: 1rem; color: var(--muted); }
+
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  code { font-family: var(--font-mono); font-size: 0.875em; background: var(--accent-bg); color: var(--accent-strong); padding: 0.125em 0.375em; border-radius: 4px; }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-3 font-semibold text-base transition-all duration-200;
+  }
+
+  .btn-primary {
+    @apply bg-primary-light text-white hover:bg-primary-light/90 dark:bg-primary-dark dark:hover:bg-primary-dark/90;
+  }
+
+  .btn-success {
+    @apply bg-success-light text-white hover:bg-success-light/90 dark:bg-success-dark dark:hover:bg-success-dark/90;
+  }
+
+  .btn-warning {
+    @apply bg-warning-light text-white hover:bg-warning-light/90 dark:bg-warning-dark dark:hover:bg-warning-dark/90;
+  }
+
+  .btn-danger {
+    @apply bg-danger-light text-white hover:bg-danger-light/90 dark:bg-danger-dark dark:hover:bg-danger-dark/90;
+  }
+
+  .btn-large {
+    @apply px-8 py-4 text-lg rounded-2xl min-h-[64px];
+  }
+
+  .card {
+    @apply bg-card-light border border-border-light rounded-xl p-6 shadow-card transition-all duration-200 dark:bg-card-dark dark:border-border-dark;
+  }
+
+  .card:hover {
+    @apply shadow-card-hover -translate-y-0.5;
+  }
+
+  .input-field {
+    @apply w-full px-4 py-3 rounded-xl border border-border-light bg-card-light text-fg-light placeholder-muted-light focus:outline-none focus:ring-2 focus:ring-primary-light focus:border-transparent dark:bg-card-dark dark:border-border-dark dark:text-fg-dark dark:placeholder-muted-dark dark:focus:ring-primary-dark;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold;
+  }
+
+  .badge-success {
+    @apply bg-success-bg-light text-success-light dark:bg-success-bg-dark dark:text-success-dark;
+  }
+
+  .badge-warning {
+    @apply bg-warning-bg-light text-warning-light dark:bg-warning-bg-dark dark:text-warning-dark;
+  }
+
+  .badge-danger {
+    @apply bg-danger-bg-light text-danger-light dark:bg-danger-bg-dark dark:text-danger-dark;
+  }
+
+  .touch-target {
+    @apply min-h-[64px] min-w-[64px];
+  }
+
+  .progress-bar {
+    @apply h-2 rounded-full bg-border-light dark:bg-border-dark overflow-hidden;
+  }
+
+  .progress-fill {
+    @apply h-full rounded-full transition-all duration-300;
+  }
+
+  .progress-fill-success {
+    @apply bg-success-light dark:bg-success-dark;
+  }
+
+  .progress-fill-warning {
+    @apply bg-warning-light dark:bg-warning-dark;
+  }
+
+  .progress-fill-danger {
+    @apply bg-danger-light dark:bg-danger-dark;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .sunlight-readable {
+    @apply text-fg-light dark:text-fg-dark;
+  }
+
+  .text-muted-custom {
+    @apply text-muted-light dark:text-muted-dark;
+  }
+}

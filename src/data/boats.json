@@ -1,0 +1,251 @@
+{
+  "boats": [
+    {
+      "id": "kattumaram",
+      "name": "Kattumaram (Catamaran)",
+      "nameLocal": {
+        "ta": "கட்டுமரம்",
+        "gu": "કટ્ટુમારમ",
+        "ml": "കട്ടുമരം",
+        "bn": "কট্টুমারাম",
+        "or": "କଟ୍ଟୁମାରମ୍",
+        "en": "Kattumaram (Catamaran)"
+      },
+      "region": ["Tamil Nadu", "Andhra Pradesh", "Kerala"],
+      "image": "/boats/kattumaram.svg",
+      "L": 7.5,
+      "B": 1.5,
+      "T": 0.4,
+      "Cb": 0.50,
+      "Cwp": 0.70,
+      "KG_base": 0.35,
+      "GM_safe": 0.50,
+      "GM_caution": 0.15,
+      "GZ_validation": [
+        { "angle": 10, "GZ_min": 0.15 },
+        { "angle": 20, "GZ_min": 0.25 },
+        { "angle": 30, "GZ_min": 0.30 }
+      ],
+      "description": "Traditional catamaran made of 3-5 logs lashed together. Stable platform for inshore fishing."
+    },
+    {
+      "id": "dugout_canoe",
+      "name": "Dugout Canoe",
+      "nameLocal": {
+        "ta": "ஒத்திசைவு படுகை",
+        "gu": "ડગાઉટ કેનોએ",
+        "ml": "തൂണി വള്ളം",
+        "bn": "ডগআউট ক্যানো",
+        "or": "ଡଗାଉଟ୍ କେନୋ",
+        "en": "Dugout Canoe"
+      },
+      "region": ["Kerala", "Karnataka", "Goa", "Maharashtra", "Andaman & Nicobar"],
+      "image": "/boats/dugout_canoe.svg",
+      "L": 5.5,
+      "B": 0.75,
+      "T": 0.3,
+      "Cb": 0.55,
+      "Cwp": 0.65,
+      "KG_base": 0.25,
+      "GM_safe": 0.40,
+      "GM_caution": 0.12,
+      "GZ_validation": [
+        { "angle": 10, "GZ_min": 0.10 },
+        { "angle": 20, "GZ_min": 0.18 },
+        { "angle": 30, "GZ_min": 0.22 }
+      ],
+      "description": "Single hollowed tree trunk. Narrow beam makes it tippy but fast. Used for coastal and river fishing."
+    },
+    {
+      "id": "plank_vallam",
+      "name": "Plank-Built Vallam",
+      "nameLocal": {
+        "ta": "வெநீர் வள்ளம்",
+        "gu": "પ્લાંક વલ્લમ",
+        "ml": "പ്ലാങ്ക് വള്ളം",
+        "bn": "প্ল্যাঙ্ক-বিল্ট ভালাম",
+        "or": "ପ୍ଲାଙ୍କ ବଲ୍ଲମ୍",
+        "en": "Plank-Built Vallam"
+      },
+      "region": ["Tamil Nadu", "Kerala", "Puducherry"],
+      "image": "/boats/plank_vallam.svg",
+      "L": 10.0,
+      "B": 2.2,
+      "T": 0.65,
+      "Cb": 0.60,
+      "Cwp": 0.75,
+      "KG_base": 0.50,
+      "GM_safe": 0.60,
+      "GM_caution": 0.20,
+      "GZ_validation": [
+        { "angle": 10, "GZ_min": 0.18 },
+        { "angle": 20, "GZ_min": 0.32 },
+        { "angle": 30, "GZ_min": 0.40 }
+      ],
+      "description": "Carvel-planked boat with frames. Higher freeboard and capacity. Common for medium-range fishing."
+    },
+    {
+      "id": "masula_boat",
+      "name": "Masula Boat",
+      "nameLocal": {
+        "ta": "மசுலா படுகை",
+        "gu": "માસુલા બોટ",
+        "ml": "മസുല ബോട്ട്",
+        "bn": "মাসুলা বোট",
+        "or": "ମସୁଲା ବୋଟ",
+        "en": "Masula Boat"
+      },
+      "region": ["Andhra Pradesh", "Tamil Nadu", "Odisha"],
+      "image": "/boats/masula_boat.svg",
+      "L": 8.5,
+      "B": 2.4,
+      "T": 0.55,
+      "Cb": 0.55,
+      "Cwp": 0.72,
+      "KG_base": 0.45,
+      "GM_safe": 0.55,
+      "GM_caution": 0.18,
+      "GZ_validation": [
+        { "angle": 10, "GZ_min": 0.16 },
+        { "angle": 20, "GZ_min": 0.28 },
+        { "angle": 30, "GZ_min": 0.35 }
+      ],
+      "description": "Sewn-plank construction without frames. Flexible hull rides over waves. Traditional surf boat."
+    },
+    {
+      "id": "coracle",
+      "name": "Coracle (Parisal)",
+      "nameLocal": {
+        "ta": "பரிசால்",
+        "gu": "કોરાકલ (પેરીસાલ)",
+        "ml": "കൊറാക്ള് (പരിസാൽ)",
+        "bn": "কোরাকল (পেরিসাল)",
+        "or": "କୋରାକଲ (ପରିସାଲ)",
+        "en": "Coracle (Parisal)"
+      },
+      "region": ["Tamil Nadu", "Karnataka", "Kerala (inland)"],
+      "image": "/boats/coracle.svg",
+      "L": 2.5,
+      "B": 2.5,
+      "T": 0.6,
+      "Cb": 0.70,
+      "Cwp": 0.85,
+      "KG_base": 0.30,
+      "GM_safe": 0.30,
+      "GM_caution": 0.10,
+      "GZ_validation": [
+        { "angle": 10, "GZ_min": 0.08 },
+        { "angle": 20, "GZ_min": 0.14 },
+        { "angle": 30, "GZ_min": 0.18 }
+      ],
+      "description": "Circular basket frame covered with tarp/hide. Very stable but limited capacity. Inland/river use."
+    },
+    {
+      "id": "padagu",
+      "name": "Padagu",
+      "nameLocal": {
+        "ta": "படக்கு",
+        "gu": "પડાગુ",
+        "ml": "പടഗു",
+        "bn": "পাদাগু",
+        "or": "ପଡାଗୁ",
+        "en": "Padagu"
+      },
+      "region": ["Kerala"],
+      "image": "/boats/padagu.svg",
+      "L": 11.5,
+      "B": 2.6,
+      "T": 0.8,
+      "Cb": 0.60,
+      "Cwp": 0.75,
+      "KG_base": 0.55,
+      "GM_safe": 0.65,
+      "GM_caution": 0.22,
+      "GZ_validation": [
+        { "angle": 10, "GZ_min": 0.20 },
+        { "angle": 20, "GZ_min": 0.35 },
+        { "angle": 30, "GZ_min": 0.44 }
+      ],
+      "description": "Large plank-built boat with sharp bow. Used for offshore fishing with larger crew and catch capacity."
+    },
+    {
+      "id": "hodi",
+      "name": "Hodi",
+      "nameLocal": {
+        "ta": "ஹோடி",
+        "gu": "હોડી",
+        "ml": "ഹോഡി",
+        "bn": "হোডি",
+        "or": "ହୋଡି",
+        "en": "Hodi"
+      },
+      "region": ["Gujarat", "Maharashtra"],
+      "image": "/boats/hodi.svg",
+      "L": 7.5,
+      "B": 1.75,
+      "T": 0.5,
+      "Cb": 0.54,
+      "Cwp": 0.70,
+      "KG_base": 0.40,
+      "GM_safe": 0.50,
+      "GM_caution": 0.16,
+      "GZ_validation": [
+        { "angle": 10, "GZ_min": 0.14 },
+        { "angle": 20, "GZ_min": 0.25 },
+        { "angle": 30, "GZ_min": 0.32 }
+      ],
+      "description": "Dugout base with added plank sides. Hybrid construction. Common in Gujarat for inshore fishing."
+    },
+    {
+      "id": "chandipur_boat",
+      "name": "Chandipur Boat",
+      "nameLocal": {
+        "ta": "சண்டிபூர் படுகை",
+        "gu": "ચંડીપુર બોટ",
+        "ml": "ചണ്ടിപ്പൂർ ബോട്ട്",
+        "bn": "চন্ডিপুর বোট",
+        "or": "ଚନ୍ଦିପୁର ବୋଟ",
+        "en": "Chandipur Boat"
+      },
+      "region": ["Odisha", "West Bengal"],
+      "image": "/boats/chandipur_boat.svg",
+      "L": 9.5,
+      "B": 2.25,
+      "T": 0.65,
+      "Cb": 0.56,
+      "Cwp": 0.73,
+      "KG_base": 0.48,
+      "GM_safe": 0.58,
+      "GM_caution": 0.19,
+      "GZ_validation": [
+        { "angle": 10, "GZ_min": 0.17 },
+        { "angle": 20, "GZ_min": 0.30 },
+        { "angle": 30, "GZ_min": 0.38 }
+      ],
+      "description": "Clinker-built (overlapping planks). Strong and seaworthy. Traditional boat of Odisha coast."
+    }
+  ],
+  "customBoatTemplate": {
+    "id": "custom",
+    "name": "Custom Boat",
+    "nameLocal": {
+      "ta": "தனிப்பயன் படகு",
+      "gu": "કસ્ટમ બોટ",
+      "ml": "കസ്റ്റം ബോട്ട്",
+      "bn": "কাস্টম বোট",
+      "or": "କଷ୍ଟମ୍ ବୋଟ",
+      "en": "Custom Boat"
+    },
+    "region": ["Custom"],
+    "image": "/boats/custom.svg",
+    "L": 7.0,
+    "B": 1.8,
+    "T": 0.45,
+    "Cb": 0.55,
+    "Cwp": 0.70,
+    "KG_base": 0.40,
+    "GM_safe": 0.50,
+    "GM_caution": 0.15,
+    "GZ_validation": []
+  }
+}
