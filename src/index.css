@@ -1,15 +1,70 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/* NeerVahak Animations - Inspired by OpenTyphoon.ai */
+@keyframes gradientX {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-20px) rotate(180deg); }
+}
+
+@keyframes pulse-slow {
+  0%, 100% { opacity: 0.3; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.animate-gradient-x {
+  background: linear-gradient(90deg,
+    rgba(34, 197, 94, 0.1) 0%,
+    rgba(59, 130, 246, 0.1) 50%,
+    rgba(134, 65, 213, 0.1) 100%);
+  background-size: 300% 300%;
+  animation: gradientX 20s ease infinite;
+}
+
+.animate-float {
+  animation: float 6s ease-in-out infinite;
+}
+
+.animate-pulse-slow {
+  animation: pulse-slow 3s ease-in-out infinite;
+}
+
+.animate-shimmer {
+  background: linear-gradient(110deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.2) 20%,
+    rgba(255, 255, 255, 0) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 2s linear infinite;
+}
+
+.gradient-text {
+  background: linear-gradient(90deg, #22c55e, #3b82f6, #8b5cf6, #a855f7);
+  background-size: 400% 400%;
+  animation: gradientX 8s ease infinite;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
 @layer base {
   :root {
-    --bg: #f8fafc;
-    --fg: #0f172a;
-    --muted: #475569;
-    --accent: #0369a1;
+    --bg: #eff6fb;
+    --fg: #081b2d;
+    --muted: #3f586e;
+    --accent: #0284c7;
     --accent-strong: #0ea5e9;
     --accent-bg: #e0f2fe;
     --success: #059669;
@@ -19,36 +74,37 @@
     --danger: #dc2626;
     --danger-bg: #fee2e2;
     --card: #ffffff;
-    --border: #e2e8f0;
-    --border-strong: #cbd5e1;
-    --radius: 14px;
-    --radius-sm: 8px;
-    --shadow: 0 4px 14px rgba(3, 105, 161, 0.08);
-    --shadow-hover: 0 8px 28px rgba(3, 105, 161, 0.14);
-    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
-    --max-width: 900px;
+    --border: #cfe2f0;
+    --border-strong: #9cc4df;
+    --radius: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 6px 20px rgba(4, 30, 48, 0.08);
+    --shadow-hover: 0 12px 32px rgba(2, 132, 199, 0.16);
+    --font-sans: 'Plus Jakarta Sans', 'Noto Sans', system-ui, -apple-system, sans-serif;
+    --font-display: 'Plus Jakarta Sans', 'Noto Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --max-width: 960px;
   }
 
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #0b1020;
-      --fg: #f1f5f9;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-      --accent-strong: #0ea5e9;
-      --accent-bg: #0c4a6e;
+      --bg: #061322;
+      --fg: #f1f7fc;
+      --muted: #9bb4ca;
+      --accent: #22d3ee;
+      --accent-strong: #38bdf8;
+      --accent-bg: #08334e;
       --success: #34d399;
       --success-bg: #064e3b;
       --warning: #fbbf24;
       --warning-bg: #78350f;
       --danger: #f87171;
       --danger-bg: #7f1d1d;
-      --card: #111827;
-      --border: #1f2937;
-      --border-strong: #374151;
-      --shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
-      --shadow-hover: 0 8px 28px rgba(0, 0, 0, 0.5);
+      --card: #0b1e33;
+      --border: #1a3654;
+      --border-strong: #28517c;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.42);
+      --shadow-hover: 0 14px 36px rgba(14, 165, 233, 0.22);
       color-scheme: dark;
     }
   }
@@ -60,36 +116,40 @@
   }
 
   html {
-    font-size: 13px;
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   body {
     font-family: var(--font-sans);
     background: var(--bg);
     color: var(--fg);
-    line-height: 1.6;
-    padding: 40px 24px 60px;
-    max-width: var(--max-width);
-    margin: 0 auto;
+    line-height: 1.62;
+    margin: 0;
+    min-height: 100vh;
   }
 
   h1, h2, h3, h4 {
-    font-weight: 700;
-    line-height: 1.25;
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 1.24;
+    letter-spacing: -0.02em;
     text-wrap: balance;
   }
 
-  h1 { font-size: clamp(2rem, 5vw, 2.5rem); margin-bottom: 0.5rem; letter-spacing: -0.02em; text-align: center; }
-  h2 { font-size: clamp(1.3rem, 3vw, 1.6rem); margin: 2.5rem 0 1rem; padding-bottom: 0.5rem; border-bottom: 2px solid var(--border); }
-  h3 { font-size: 1.0625rem; margin: 1.5rem 0 0.75rem; }
-  h4 { font-size: 0.9375rem; margin: 1rem 0 0.5rem; }
+  h1 { font-size: clamp(1.85rem, 4.6vw, 3.1rem); }
+  h2 { font-size: clamp(1.25rem, 2.8vw, 1.75rem); }
+  h3 { font-size: 1.125rem; }
+  h4 { font-size: 0.95rem; }
 
-  p { margin-bottom: 1rem; color: var(--muted); }
+  p { color: var(--muted); line-height: 1.65; }
 
   a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
 
-  code { font-family: var(--font-mono); font-size: 0.875em; background: var(--accent-bg); color: var(--accent-strong); padding: 0.125em 0.375em; border-radius: 4px; }
+  code, .tabular-nums { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 }
 
 @layer components {
@@ -182,4 +242,283 @@
   .text-muted-custom {
     @apply text-muted-light dark:text-muted-dark;
   }
+}
+/* High-Contrast Sunlight Mode for Coastal Use */
+html.high-contrast {
+  filter: saturate(1.3) contrast(1.2);
+}
+
+html.high-contrast * {
+  filter: invert(0) hue-rotate(0);
+}
+
+/* Sunlight Mode Theme Override */
+[data-theme="sunlight"] {
+  --bg: #fdfdfd;
+  --fg: #0a0a0a;
+  --muted: #333333;
+  --accent: #0d9488;
+  --accent-bg: #e6f7f1;
+  --success: #059669;
+  --success-bg: #d1fae5;
+  --warning: #d97706;
+  --warning-bg: #fef3c7;
+  --danger: #dc2626;
+  --danger-bg: #fee2e2;
+  --card: #ffffff;
+  --border: #cccccc;
+}
+
+/* NeerVahak Water Effects - Optimized for PWA */
+:root {
+  --water-primary: #0284c7;
+  --water-secondary: #22d3ee;
+  --water-dark: #071729;
+  --water-light: #bae6fd;
+  --water-surface: rgba(14, 165, 233, 0.16);
+  --water-glass: rgba(255, 255, 255, 0.82);
+  --water-glass-border: rgba(2, 132, 199, 0.25);
+  --water-foam: #ffffff;
+  --water-foam-intensity: 0.55;
+  --water-highlight: rgba(255, 255, 255, 0.48);
+  --water-sheen: rgba(34, 211, 238, 0.2);
+  --water-droplet: rgba(14, 165, 233, 0.48);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not([data-theme="sunlight"]) {
+    --water-surface: rgba(14, 165, 233, 0.22);
+    --water-glass: rgba(8, 25, 45, 0.74);
+    --water-glass-border: rgba(34, 211, 238, 0.26);
+    --water-highlight: rgba(186, 230, 253, 0.35);
+    --water-sheen: rgba(34, 211, 238, 0.18);
+  }
+}
+
+[data-theme="sunlight"],
+html.high-contrast {
+  --water-primary: #0369a1;
+  --water-secondary: #0284c7;
+  --water-glass: rgba(255, 255, 255, 0.96);
+  --water-glass-border: rgba(3, 105, 161, 0.55);
+  --water-foam-intensity: 0.25;
+}
+
+/* Water Keyframe Animations */
+@keyframes ripple-grow {
+  0% { transform: scale(0); opacity: 0.75; }
+  100% { transform: scale(2.8); opacity: 0; }
+}
+
+@keyframes liquid-sheen {
+  0% { transform: translateX(-120%) skewX(-18deg); }
+  100% { transform: translateX(220%) skewX(-18deg); }
+}
+
+@keyframes gooey-fill {
+  0%, 100% { transform: scaleY(1); }
+  50% { transform: scaleY(0.97); }
+}
+
+@keyframes gooey-wave {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes gooey-shadow {
+  0%, 100% { opacity: 0.3; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes wave-animation {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(-24px, 2px, 0); }
+}
+
+@keyframes wave-swing {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-0.6deg); }
+  50% { transform: translate3d(-14px, 3px, 0) rotate(0.6deg); }
+}
+
+@keyframes wave-enter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.99);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes pulse-water {
+  0%, 100% { opacity: 0.25; transform: scale(0.9) translateY(0); }
+  50% { opacity: 0.75; transform: scale(1.25) translateY(-4px); }
+}
+
+/* Utility Classes for Water Effects */
+.water-contain {
+  contain: layout style paint;
+}
+
+.will-change-water {
+  will-change: transform, opacity;
+}
+
+.wave-enter {
+  animation: wave-enter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.water-sheen {
+  background: linear-gradient(
+    135deg,
+    var(--water-sheen) 0%,
+    var(--water-highlight) 50%,
+    var(--water-sheen) 100%
+  );
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.water-sheen-visible {
+  opacity: 1;
+}
+
+.liquid-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.liquid-sheen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.32) 50%,
+    transparent 100%
+  );
+  animation: liquid-sheen 3.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  pointer-events: none;
+}
+
+.water-distort {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+  will-change: transform;
+}
+
+.water-distort:hover {
+  transform: translate3d(0, -2px, 0) scale(1.01);
+}
+
+.water-distort:active {
+  transform: translate3d(0, 0, 0) scale(0.985);
+}
+
+.gooey-fill {
+  animation: gooey-fill 1.4s cubic-bezier(0.25, 0.8, 0.25, 1) infinite;
+}
+
+.gooey-wave {
+  animation: gooey-wave 3.2s linear infinite;
+  will-change: transform;
+}
+
+.gooey-shadow {
+  animation: gooey-shadow 1.2s ease-out infinite;
+}
+
+.wave-animation {
+  animation: wave-animation 8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.wave-swing {
+  animation: wave-swing 5s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Water Card Styles */
+.water-card {
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(56, 189, 248, 0.06) 50%,
+    rgba(255, 255, 255, 0.04) 100%
+  ), var(--water-glass);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid var(--water-glass-border);
+  box-shadow: 0 10px 30px rgba(12, 74, 110, 0.16);
+}
+
+/* Water Button Styles */
+.water-button {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--water-primary), var(--water-secondary));
+  transition: transform 0.25s cubic-bezier(0.25, 0.8, 0.25, 1), box-shadow 0.25s ease;
+}
+
+.water-button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, var(--water-highlight), transparent);
+  transition: left 0.55s ease;
+}
+
+.water-button:hover::before {
+  left: 100%;
+}
+
+/* Glow Effects */
+.water-glow-danger {
+  box-shadow: 0 0 20px rgba(220, 38, 38, 0.35), 0 0 40px rgba(220, 38, 38, 0.18);
+}
+
+.water-glow-warning {
+  box-shadow: 0 0 20px rgba(217, 119, 6, 0.35), 0 0 40px rgba(217, 119, 6, 0.18);
+}
+
+.water-glow-safe {
+  box-shadow: 0 0 20px rgba(5, 150, 105, 0.35), 0 0 40px rgba(5, 150, 105, 0.18);
+}
+
+/* Performance-Optimized Water */
+@media (prefers-reduced-motion: reduce) {
+  .wave-animation,
+  .wave-swing,
+  .liquid-sheen::after,
+  .gooey-fill,
+  .gooey-wave,
+  .wave-enter {
+    animation: none !important;
+  }
+
+  .water-distort,
+  .water-distort:hover,
+  .water-distort:active {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+/* Responsive Water Effects */
+@media (max-width: 768px) {
+  .gooey-fill {
+    animation-duration: 0.9s;
+  }
+}
+
+/* Touch Target Optimizations */
+.touch-water-target {
+  min-height: 64px;
+  min-width: 64px;
+  padding: 16px 24px;
 }

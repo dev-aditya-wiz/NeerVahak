@@ -1,21 +1,49 @@
 /**
  * NeerVahak - Details Page
- * Technical details including GZ curve chart
+ * Technical details including GZ curve chart, ShowMath drawers, and Wolfson Hull Paint Mark
  */
 
-import React from 'react';
-import type { BoatSpec, PhysicsResult } from '../engine/types';
-import { boats } from '../data/boats.json';
+import { useState, type ReactNode } from 'react';
+import type { BoatSpec, LoadState, PhysicsResult } from '../engine/types';
+import { getFormulaExplanations, resolveDeckType } from '../engine/stability';
+import { ShowMathAccordion } from '../components/ShowMathAccordion';
+import { HullPaintMarkCard } from '../components/HullPaintMarkCard';
+import { StabilityNoticeCard } from '../components/StabilityNoticeCard';
+import { Mgn526ReferenceDrawer } from '../components/Mgn526ReferenceDrawer';
 
 interface DetailsProps {
   physics: PhysicsResult;
   boat: BoatSpec;
+  load?: LoadState;
   currentLanguage: string;
   onBack: () => void;
+  onAdvanced?: () => void;
+  onOpenStudio?: () => void;
 }
 
-export function Details({ physics, boat, currentLanguage, onBack }: DetailsProps): JSX.Element {
+const emptyLoad: LoadState = {
+  items: [],
+  totalWeight: 0,
+  totalCatchWeight: 0,
+  totalCrewWeight: 0,
+  totalFuelWeight: 0,
+  totalGearWeight: 0,
+  totalIceWeight: 0,
+};
+
+export function Details({
+  physics,
+  boat,
+  load = emptyLoad,
+  currentLanguage: _currentLanguage,
+  onBack,
+  onAdvanced,
+  onOpenStudio,
+}: DetailsProps): ReactNode {
   const [showGZCurve, setShowGZCurve] = useState(true);
+  const [showMgnGuide, setShowMgnGuide] = useState(false);
+  const explanations = getFormulaExplanations(boat, load, physics);
+  const deckType = resolveDeckType(boat);
 
   const renderGZCurve = () => {
     const width = 400;
@@ -29,10 +57,7 @@ export function Details({ physics, boat, currentLanguage, onBack }: DetailsProps
           Angle of Vanishing Stability: {physics.vanishingStabilityAngle.toFixed(1)}°
         </div>
 
-        <svg width={width} height={height} className="w-full">
-          {/* Background */}
-          <rect width={width} height={height} fill="none" stroke="none" />
-
+        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-56">
           {/* Grid lines */}
           <g stroke="#e2e8f0" strokeDasharray="2,2">
             <line x1={0} y1={height * 0.8} x2={width} y2={height * 0.8} />
@@ -44,39 +69,34 @@ export function Details({ physics, boat, currentLanguage, onBack }: DetailsProps
           <path
             d={physics.GZCurve.map((p, i) => {
               const x = (p.angle / 90) * width;
-              const y = height - (p.GZ / maxGZ) * (height * 0.7);
+              const y = height * 0.8 - (p.GZ / maxGZ) * (height * 0.68);
               return i === 0 ? `M ${x} ${y}` : `L ${x} ${y}`;
             }).join(' ')}
             fill="none"
             stroke="#0369a1"
-            strokeWidth={2}
+            strokeWidth={2.5}
           />
 
           {/* Data points */}
           {physics.GZCurve.map((p, i) => {
             if (i % 3 !== 0) return null;
             const x = (p.angle / 90) * width;
-            const y = height - (p.GZ / maxGZ) * (height * 0.7);
+            const y = height * 0.8 - (p.GZ / maxGZ) * (height * 0.68);
             return (
-              <circle key={i} cx={x} cy={y} r={3} fill="#059669" />
+              <circle key={i} cx={x} cy={y} r={3.5} fill="#059669" />
             );
           })}
 
-          {/* X-axis */}
-          <line x1={0} y1={height * 0.8} x2={width} y2={height * 0.8}
-                stroke="#0f172a" strokeWidth={1} />
-
-          {/* Y-axis */}
-          <line x1={0} y1={0} x2={0} y2={height}
-                stroke="#0f172a" strokeWidth={1} />
+          {/* Axes */}
+          <line x1={0} y1={height * 0.8} x2={width} y2={height * 0.8} stroke="#475569" strokeWidth={1} />
+          <line x1={0} y1={0} x2={0} y2={height * 0.8} stroke="#475569" strokeWidth={1} />
 
           {/* Labels */}
-          <text x={5} y={height * 0.8 - 5} fontSize={10} fill="#475569">0°</text>
-          <text x={width / 2} y={height * 0.8 - 5} fontSize={10} fill="#475569">45°</text>
-          <text x={width - 10} y={height * 0.8 - 5} fontSize={10} fill="#475569">90°</text>
-
-          <text x={-15} y={height * 0.7 + 4} fontSize={10} fill="#475569" textAnchor="middle">
-            {maxGZ.toFixed(2)}m
+          <text x={6} y={height * 0.92} fontSize={11} fill="#475569">0°</text>
+          <text x={width / 2 - 10} y={height * 0.92} fontSize={11} fill="#475569">45°</text>
+          <text x={width - 26} y={height * 0.92} fontSize={11} fill="#475569">90°</text>
+          <text x={6} y={18} fontSize={11} fill="#475569">
+            Max GZ: {maxGZ.toFixed(2)}m
           </text>
         </svg>
       </div>
@@ -85,8 +105,8 @@ export function Details({ physics, boat, currentLanguage, onBack }: DetailsProps
 
   return (
     <div className="min-h-screen bg-bg-light dark:bg-bg-dark text-fg-light dark:text-fg-dark">
-      <div className="max-w-2xl mx-auto px-4 py-6">
-        <div className="flex justify-between items-center mb-6">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="flex justify-between items-center mb-4">
           <button
             className="btn btn-outline btn-sm flex items-center gap-2"
             onClick={onBack}
@@ -94,24 +114,47 @@ export function Details({ physics, boat, currentLanguage, onBack }: DetailsProps
             ← Back
           </button>
           <h1 className="text-2xl font-bold">Technical Details</h1>
+          <div className="flex gap-2">
+            {onOpenStudio && (
+              <button
+                className="btn btn-outline btn-sm flex items-center gap-2"
+                onClick={onOpenStudio}
+              >
+                CAD Studio
+              </button>
+            )}
+            {onAdvanced && (
+              <button
+                className="btn btn-outline btn-sm flex items-center gap-2"
+                onClick={onAdvanced}
+              >
+                Advanced
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Honest Safety Scope */}
+        <div className="mb-6 p-3 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 text-xs text-sky-900 dark:text-sky-200">
+          <strong>Pre-Departure Decision-Support Aid:</strong> Estimates are based on parametric hull geometry, UK MCA MGN 526 (F), and IMO IS Code 2008. Not an IMO or classification-approved stability instrument.
         </div>
 
         <div className="space-y-6">
           {/* Hydrostatic Properties */}
           <div className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-4">
-            <h2 className="text-xl font-bold mb-4">Hydrostatic Properties</h2>
+            <h2 className="text-xl font-bold mb-4">Hydrostatic Properties ({deckType === 'open' ? 'Open Craft' : 'Decked Craft'})</h2>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
               <div>
                 <dt className="text-sm text-muted-light dark:text-muted-dark">Length (L)</dt>
-                <dd className="text-lg font-medium">{boat.L}m</dd>
+                <dd className="text-lg font-medium">{boat.L} m</dd>
               </div>
               <div>
                 <dt className="text-sm text-muted-light dark:text-muted-dark">Beam (B)</dt>
-                <dd className="text-lg font-medium">{boat.B}m</dd>
+                <dd className="text-lg font-medium">{boat.B} m</dd>
               </div>
               <div>
-                <dt className="text-sm text-muted-light dark:text-muted-dark">Draft (T)</dt>
-                <dd className="text-lg font-medium">{boat.T}m</dd>
+                <dt className="text-sm text-muted-light dark:text-muted-dark">Effective Draft (T)</dt>
+                <dd className="text-lg font-medium">{(physics.effectiveDraft ?? boat.T).toFixed(2)} m</dd>
               </div>
               <div>
                 <dt className="text-sm text-muted-light dark:text-muted-dark">Block Coefficient</dt>
@@ -122,41 +165,90 @@ export function Details({ physics, boat, currentLanguage, onBack }: DetailsProps
                 <dd className="text-lg font-medium">{boat.Cwp}</dd>
               </div>
               <div>
-                <dt className="text-sm text-muted-light dark:text-muted-dark">Base KG</dt>
-                <dd className="text-lg font-medium">{boat.KG_base}m</dd>
+                <dt className="text-sm text-muted-light dark:text-muted-dark">Displacement</dt>
+                <dd className="text-lg font-medium">{physics.displacement.toFixed(2)} t</dd>
               </div>
             </div>
           </div>
 
-          {/* Stability Metrics */}
-          <div className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-4">
-            <h2 className="text-xl font-bold mb-4">Stability Metrics</h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              <div>
-                <dt className="text-sm text-muted-light dark:text-muted-dark">KB (Keel to Buoyancy)</dt>
-                <dd className="text-lg font-medium">{physics.KB.toFixed(3)}m</dd>
+          {/* Stability Metrics + MetaCAD ShowMath Drawers */}
+          <div className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-4 space-y-4">
+            <h2 className="text-xl font-bold">Stability Metrics &amp; Transparent Math</h2>
+
+            <div className="space-y-3">
+              <div className="p-3 rounded-xl border border-border-light dark:border-border-dark">
+                <div className="flex justify-between items-baseline">
+                  <span className="font-semibold">GM (Metacentric Height)</span>
+                  <span className="text-lg font-bold text-accent-light dark:text-accent-dark">{physics.GM.toFixed(3)} m</span>
+                </div>
+                <ShowMathAccordion label="GM" explanation={explanations.GM} />
               </div>
-              <div>
-                <dt className="text-sm text-muted-light dark:text-muted-dark">BM (Metacentric Radius)</dt>
-                <dd className="text-lg font-medium">{physics.BM.toFixed(3)}m</dd>
+
+              <div className="p-3 rounded-xl border border-border-light dark:border-border-dark">
+                <div className="flex justify-between items-baseline">
+                  <span className="font-semibold">KB (Keel to Buoyancy)</span>
+                  <span className="text-lg font-bold">{physics.KB.toFixed(3)} m</span>
+                </div>
+                <ShowMathAccordion label="KB" explanation={explanations.KB} />
               </div>
-              <div>
-                <dt className="text-sm text-muted-light dark:text-muted-dark">KG (Center of Gravity)</dt>
-                <dd className="text-lg font-medium">{physics.KG.toFixed(3)}m</dd>
+
+              <div className="p-3 rounded-xl border border-border-light dark:border-border-dark">
+                <div className="flex justify-between items-baseline">
+                  <span className="font-semibold">BM (Metacentric Radius)</span>
+                  <span className="text-lg font-bold">{physics.BM.toFixed(3)} m</span>
+                </div>
+                <ShowMathAccordion label="BM" explanation={explanations.BM} />
               </div>
-              <div>
-                <dt className="text-sm text-muted-light dark:text-muted-dark">GM (Metacentric Height)</dt>
-                <dd className="text-lg font-medium">{physics.GM.toFixed(3)}m</dd>
+
+              <div className="p-3 rounded-xl border border-border-light dark:border-border-dark">
+                <div className="flex justify-between items-baseline">
+                  <span className="font-semibold">KG (Center of Gravity)</span>
+                  <span className="text-lg font-bold">{physics.KG.toFixed(3)} m</span>
+                </div>
+                <ShowMathAccordion label="KG" explanation={explanations.KG} />
+                {explanations.freeSurfaceCorrection && (
+                  <ShowMathAccordion label="Free-Surface Effect (FSE)" explanation={explanations.freeSurfaceCorrection} />
+                )}
               </div>
-              <div>
-                <dt className="text-sm text-muted-light dark:text-muted-dark">Max Righting Arm</dt>
-                <dd className="text-lg font-medium">{physics.maxGZ.toFixed(3)}m @ {physics.maxGZAngle}°</dd>
+
+              <div className="p-3 rounded-xl border border-border-light dark:border-border-dark">
+                <div className="flex justify-between items-baseline">
+                  <span className="font-semibold">Roll Period</span>
+                  <span className="text-lg font-bold">
+                    {Number.isFinite(physics.rollPeriod) ? `${physics.rollPeriod.toFixed(2)} s` : '∞'}
+                  </span>
+                </div>
+                <ShowMathAccordion label="Roll Period" explanation={explanations.rollPeriod} />
               </div>
-              <div>
-                <dt className="text-sm text-muted-light dark:text-muted-dark">Roll Period</dt>
-                <dd className="text-lg font-medium">{physics.rollPeriod.toFixed(2)}s</dd>
-              </div>
+
+              {physics.wolfson && (
+                <div className="p-3 rounded-xl border border-border-light dark:border-border-dark">
+                  <div className="flex justify-between items-baseline">
+                    <span className="font-semibold">Wolfson Freeboard (MGN 526)</span>
+                    <span className="text-lg font-bold">
+                      {physics.wolfson.freeboardCm.toFixed(1)} cm ({physics.wolfson.wolfsonZone.toUpperCase()})
+                    </span>
+                  </div>
+                  <ShowMathAccordion label="Wolfson Freeboard" explanation={explanations.wolfsonFreeboard} />
+                </div>
+              )}
             </div>
+          </div>
+
+          {/* Hull Paint Mark Helper & Printable Stability Notice */}
+          <HullPaintMarkCard boat={boat} physics={physics} />
+          <StabilityNoticeCard boat={boat} physics={physics} />
+
+          {/* Expandable Full MGN 526 Guide & Flowchart */}
+          <div className="space-y-3">
+            <button
+              type="button"
+              className="btn btn-outline btn-sm w-full"
+              onClick={() => setShowMgnGuide(!showMgnGuide)}
+            >
+              {showMgnGuide ? 'Hide Complete MGN 526 (F) Guide & Flowchart' : 'Show Complete MGN 526 (F) Guide & Flowchart'}
+            </button>
+            {showMgnGuide && <Mgn526ReferenceDrawer boat={boat} />}
           </div>
 
           {/* GZ Curve */}

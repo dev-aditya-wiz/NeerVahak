@@ -4,248 +4,381 @@
       "id": "kattumaram",
       "name": "Kattumaram (Catamaran)",
       "nameLocal": {
-        "ta": "கட்டுமரம்",
-        "gu": "કટ્ટુમારમ",
-        "ml": "കട്ടുമരം",
-        "bn": "কট্টুমারাম",
-        "or": "କଟ୍ଟୁମାରମ୍",
+        "hi": "कट्टुमारम (कैटामारान)",
+        "ta": "\u0b95\u0b9f\u0bcd\u0b9f\u0bc1\u0bae\u0bb0\u0bae\u0bcd",
+        "gu": "\u0a95\u0a9f\u0acd\u0a9f\u0ac1\u0aae\u0abe\u0ab0\u0aae",
+        "ml": "\u0d15\u0d1f\u0d4d\u0d1f\u0d41\u0d2e\u0d30\u0d02",
+        "bn": "\u0995\u099f\u09cd\u099f\u09c1\u09ae\u09be\u09b0\u09be\u09ae",
+        "or": "\u0b15\u0b1f\u0b4d\u0b1f\u0b41\u0b2e\u0b3e\u0b30\u0b2e\u0b4d",
         "en": "Kattumaram (Catamaran)"
       },
-      "region": ["Tamil Nadu", "Andhra Pradesh", "Kerala"],
+      "region": [
+        "Tamil Nadu",
+        "Andhra Pradesh",
+        "Kerala"
+      ],
       "image": "/boats/kattumaram.svg",
+      "modelUrl": "/boats/kayak.glb",
       "L": 7.5,
       "B": 1.5,
       "T": 0.4,
-      "Cb": 0.50,
-      "Cwp": 0.70,
+      "depth": 0.72,
+      "Cb": 0.5,
+      "Cwp": 0.7,
       "KG_base": 0.35,
-      "GM_safe": 0.50,
+      "GM_safe": 0.5,
       "GM_caution": 0.15,
       "GZ_validation": [
-        { "angle": 10, "GZ_min": 0.15 },
-        { "angle": 20, "GZ_min": 0.25 },
-        { "angle": 30, "GZ_min": 0.30 }
+        {
+          "angle": 10,
+          "GZ_min": 0.15
+        },
+        {
+          "angle": 20,
+          "GZ_min": 0.25
+        },
+        {
+          "angle": 30,
+          "GZ_min": 0.3
+        }
       ],
-      "description": "Traditional catamaran made of 3-5 logs lashed together. Stable platform for inshore fishing."
+      "description": "Traditional catamaran made of 3-5 logs lashed together. Stable platform for inshore fishing.",
+      "deckType": "open"
     },
     {
       "id": "dugout_canoe",
       "name": "Dugout Canoe",
       "nameLocal": {
-        "ta": "ஒத்திசைவு படுகை",
-        "gu": "ડગાઉટ કેનોએ",
-        "ml": "തൂണി വള്ളം",
-        "bn": "ডগআউট ক্যানো",
-        "or": "ଡଗାଉଟ୍ କେନୋ",
+        "hi": "डगाउट डोंगी (कैनो)",
+        "ta": "\u0b92\u0ba4\u0bcd\u0ba4\u0bbf\u0b9a\u0bc8\u0bb5\u0bc1 \u0baa\u0b9f\u0bc1\u0b95\u0bc8",
+        "gu": "\u0aa1\u0a97\u0abe\u0a89\u0a9f \u0a95\u0ac7\u0aa8\u0acb\u0a8f",
+        "ml": "\u0d24\u0d42\u0d23\u0d3f \u0d35\u0d33\u0d4d\u0d33\u0d02",
+        "bn": "\u09a1\u0997\u0986\u0989\u099f \u0995\u09cd\u09af\u09be\u09a8\u09cb",
+        "or": "\u0b21\u0b17\u0b3e\u0b09\u0b1f\u0b4d \u0b15\u0b47\u0b28\u0b4b",
         "en": "Dugout Canoe"
       },
-      "region": ["Kerala", "Karnataka", "Goa", "Maharashtra", "Andaman & Nicobar"],
+      "region": [
+        "Kerala",
+        "Karnataka",
+        "Goa",
+        "Maharashtra",
+        "Andaman & Nicobar"
+      ],
       "image": "/boats/dugout_canoe.svg",
+      "modelUrl": "/boats/kayak.glb",
       "L": 5.5,
       "B": 0.75,
       "T": 0.3,
       "Cb": 0.55,
       "Cwp": 0.65,
       "KG_base": 0.25,
-      "GM_safe": 0.40,
+      "GM_safe": 0.4,
       "GM_caution": 0.12,
       "GZ_validation": [
-        { "angle": 10, "GZ_min": 0.10 },
-        { "angle": 20, "GZ_min": 0.18 },
-        { "angle": 30, "GZ_min": 0.22 }
+        {
+          "angle": 10,
+          "GZ_min": 0.1
+        },
+        {
+          "angle": 20,
+          "GZ_min": 0.18
+        },
+        {
+          "angle": 30,
+          "GZ_min": 0.22
+        }
       ],
-      "description": "Single hollowed tree trunk. Narrow beam makes it tippy but fast. Used for coastal and river fishing."
+      "description": "Single hollowed tree trunk. Narrow beam makes it tippy but fast. Used for coastal and river fishing.",
+      "deckType": "open"
     },
     {
       "id": "plank_vallam",
       "name": "Plank-Built Vallam",
       "nameLocal": {
-        "ta": "வெநீர் வள்ளம்",
-        "gu": "પ્લાંક વલ્લમ",
-        "ml": "പ്ലാങ്ക് വള്ളം",
-        "bn": "প্ল্যাঙ্ক-বিল্ট ভালাম",
-        "or": "ପ୍ଲାଙ୍କ ବଲ୍ଲମ୍",
+        "hi": "तख्तों से बनी वल्लम",
+        "ta": "\u0bb5\u0bc6\u0ba8\u0bc0\u0bb0\u0bcd \u0bb5\u0bb3\u0bcd\u0bb3\u0bae\u0bcd",
+        "gu": "\u0aaa\u0acd\u0ab2\u0abe\u0a82\u0a95 \u0ab5\u0ab2\u0acd\u0ab2\u0aae",
+        "ml": "\u0d2a\u0d4d\u0d32\u0d3e\u0d19\u0d4d\u0d15\u0d4d \u0d35\u0d33\u0d4d\u0d33\u0d02",
+        "bn": "\u09aa\u09cd\u09b2\u09cd\u09af\u09be\u0999\u09cd\u0995-\u09ac\u09bf\u09b2\u09cd\u099f \u09ad\u09be\u09b2\u09be\u09ae",
+        "or": "\u0b2a\u0b4d\u0b32\u0b3e\u0b19\u0b4d\u0b15 \u0b2c\u0b32\u0b4d\u0b32\u0b2e\u0b4d",
         "en": "Plank-Built Vallam"
       },
-      "region": ["Tamil Nadu", "Kerala", "Puducherry"],
+      "region": [
+        "Tamil Nadu",
+        "Kerala",
+        "Puducherry"
+      ],
       "image": "/boats/plank_vallam.svg",
+      "modelUrl": "/boats/rowboat.glb",
       "L": 10.0,
       "B": 2.2,
       "T": 0.65,
-      "Cb": 0.60,
+      "depth": 1.15,
+      "Cb": 0.6,
       "Cwp": 0.75,
-      "KG_base": 0.50,
-      "GM_safe": 0.60,
-      "GM_caution": 0.20,
+      "KG_base": 0.5,
+      "GM_safe": 0.6,
+      "GM_caution": 0.2,
       "GZ_validation": [
-        { "angle": 10, "GZ_min": 0.18 },
-        { "angle": 20, "GZ_min": 0.32 },
-        { "angle": 30, "GZ_min": 0.40 }
+        {
+          "angle": 10,
+          "GZ_min": 0.18
+        },
+        {
+          "angle": 20,
+          "GZ_min": 0.32
+        },
+        {
+          "angle": 30,
+          "GZ_min": 0.4
+        }
       ],
-      "description": "Carvel-planked boat with frames. Higher freeboard and capacity. Common for medium-range fishing."
+      "description": "Carvel-planked boat with frames. Higher freeboard and capacity. Common for medium-range fishing.",
+      "deckType": "open"
     },
     {
       "id": "masula_boat",
       "name": "Masula Boat",
       "nameLocal": {
-        "ta": "மசுலா படுகை",
-        "gu": "માસુલા બોટ",
-        "ml": "മസുല ബോട്ട്",
-        "bn": "মাসুলা বোট",
-        "or": "ମସୁଲା ବୋଟ",
+        "hi": "मसुला नाव",
+        "ta": "\u0bae\u0b9a\u0bc1\u0bb2\u0bbe \u0baa\u0b9f\u0bc1\u0b95\u0bc8",
+        "gu": "\u0aae\u0abe\u0ab8\u0ac1\u0ab2\u0abe \u0aac\u0acb\u0a9f",
+        "ml": "\u0d2e\u0d38\u0d41\u0d32 \u0d2c\u0d4b\u0d1f\u0d4d\u0d1f\u0d4d",
+        "bn": "\u09ae\u09be\u09b8\u09c1\u09b2\u09be \u09ac\u09cb\u099f",
+        "or": "\u0b2e\u0b38\u0b41\u0b32\u0b3e \u0b2c\u0b4b\u0b1f",
         "en": "Masula Boat"
       },
-      "region": ["Andhra Pradesh", "Tamil Nadu", "Odisha"],
+      "region": [
+        "Andhra Pradesh",
+        "Tamil Nadu",
+        "Odisha"
+      ],
       "image": "/boats/masula_boat.svg",
+      "modelUrl": "/boats/rowboat.glb",
       "L": 8.5,
       "B": 2.4,
       "T": 0.55,
+      "depth": 1.0,
       "Cb": 0.55,
       "Cwp": 0.72,
       "KG_base": 0.45,
       "GM_safe": 0.55,
       "GM_caution": 0.18,
       "GZ_validation": [
-        { "angle": 10, "GZ_min": 0.16 },
-        { "angle": 20, "GZ_min": 0.28 },
-        { "angle": 30, "GZ_min": 0.35 }
+        {
+          "angle": 10,
+          "GZ_min": 0.16
+        },
+        {
+          "angle": 20,
+          "GZ_min": 0.28
+        },
+        {
+          "angle": 30,
+          "GZ_min": 0.35
+        }
       ],
-      "description": "Sewn-plank construction without frames. Flexible hull rides over waves. Traditional surf boat."
+      "description": "Sewn-plank construction without frames. Flexible hull rides over waves. Traditional surf boat.",
+      "deckType": "open"
     },
     {
       "id": "coracle",
       "name": "Coracle (Parisal)",
       "nameLocal": {
-        "ta": "பரிசால்",
-        "gu": "કોરાકલ (પેરીસાલ)",
-        "ml": "കൊറാക്ള് (പരിസാൽ)",
-        "bn": "কোরাকল (পেরিসাল)",
-        "or": "କୋରାକଲ (ପରିସାଲ)",
+        "hi": "कोरैकल (परिसाल)",
+        "ta": "\u0baa\u0bb0\u0bbf\u0b9a\u0bbe\u0bb2\u0bcd",
+        "gu": "\u0a95\u0acb\u0ab0\u0abe\u0a95\u0ab2 (\u0aaa\u0ac7\u0ab0\u0ac0\u0ab8\u0abe\u0ab2)",
+        "ml": "\u0d15\u0d4a\u0d31\u0d3e\u0d15\u0d4d\u0d33\u0d4d (\u0d2a\u0d30\u0d3f\u0d38\u0d3e\u0d7d)",
+        "bn": "\u0995\u09cb\u09b0\u09be\u0995\u09b2 (\u09aa\u09c7\u09b0\u09bf\u09b8\u09be\u09b2)",
+        "or": "\u0b15\u0b4b\u0b30\u0b3e\u0b15\u0b32 (\u0b2a\u0b30\u0b3f\u0b38\u0b3e\u0b32)",
         "en": "Coracle (Parisal)"
       },
-      "region": ["Tamil Nadu", "Karnataka", "Kerala (inland)"],
+      "region": [
+        "Tamil Nadu",
+        "Karnataka",
+        "Kerala (inland)"
+      ],
       "image": "/boats/coracle.svg",
+      "modelUrl": "/boats/rowboat.glb",
       "L": 2.5,
       "B": 2.5,
       "T": 0.6,
-      "Cb": 0.70,
+      "Cb": 0.7,
       "Cwp": 0.85,
-      "KG_base": 0.30,
-      "GM_safe": 0.30,
-      "GM_caution": 0.10,
+      "KG_base": 0.3,
+      "GM_safe": 0.3,
+      "GM_caution": 0.1,
       "GZ_validation": [
-        { "angle": 10, "GZ_min": 0.08 },
-        { "angle": 20, "GZ_min": 0.14 },
-        { "angle": 30, "GZ_min": 0.18 }
+        {
+          "angle": 10,
+          "GZ_min": 0.08
+        },
+        {
+          "angle": 20,
+          "GZ_min": 0.14
+        },
+        {
+          "angle": 30,
+          "GZ_min": 0.18
+        }
       ],
-      "description": "Circular basket frame covered with tarp/hide. Very stable but limited capacity. Inland/river use."
+      "description": "Circular basket frame covered with tarp/hide. Very stable but limited capacity. Inland/river use.",
+      "deckType": "open"
     },
     {
       "id": "padagu",
       "name": "Padagu",
       "nameLocal": {
-        "ta": "படக்கு",
-        "gu": "પડાગુ",
-        "ml": "പടഗു",
-        "bn": "পাদাগু",
-        "or": "ପଡାଗୁ",
+        "hi": "पडगु (पाल नाव)",
+        "ta": "\u0baa\u0b9f\u0b95\u0bcd\u0b95\u0bc1",
+        "gu": "\u0aaa\u0aa1\u0abe\u0a97\u0ac1",
+        "ml": "\u0d2a\u0d1f\u0d17\u0d41",
+        "bn": "\u09aa\u09be\u09a6\u09be\u0997\u09c1",
+        "or": "\u0b2a\u0b21\u0b3e\u0b17\u0b41",
         "en": "Padagu"
       },
-      "region": ["Kerala"],
+      "region": [
+        "Kerala"
+      ],
       "image": "/boats/padagu.svg",
+      "modelUrl": "/boats/sailboat.glb",
       "L": 11.5,
       "B": 2.6,
       "T": 0.8,
-      "Cb": 0.60,
+      "Cb": 0.6,
       "Cwp": 0.75,
       "KG_base": 0.55,
       "GM_safe": 0.65,
       "GM_caution": 0.22,
       "GZ_validation": [
-        { "angle": 10, "GZ_min": 0.20 },
-        { "angle": 20, "GZ_min": 0.35 },
-        { "angle": 30, "GZ_min": 0.44 }
+        {
+          "angle": 10,
+          "GZ_min": 0.2
+        },
+        {
+          "angle": 20,
+          "GZ_min": 0.35
+        },
+        {
+          "angle": 30,
+          "GZ_min": 0.44
+        }
       ],
-      "description": "Large plank-built boat with sharp bow. Used for offshore fishing with larger crew and catch capacity."
+      "description": "Large plank-built boat with sharp bow. Used for offshore fishing with larger crew and catch capacity.",
+      "deckType": "open"
     },
     {
       "id": "hodi",
       "name": "Hodi",
       "nameLocal": {
-        "ta": "ஹோடி",
-        "gu": "હોડી",
-        "ml": "ഹോഡി",
-        "bn": "হোডি",
-        "or": "ହୋଡି",
+        "hi": "होदी (मछली पकड़ने की नाव)",
+        "ta": "\u0bb9\u0bcb\u0b9f\u0bbf",
+        "gu": "\u0ab9\u0acb\u0aa1\u0ac0",
+        "ml": "\u0d39\u0d4b\u0d21\u0d3f",
+        "bn": "\u09b9\u09cb\u09a1\u09bf",
+        "or": "\u0b39\u0b4b\u0b21\u0b3f",
         "en": "Hodi"
       },
-      "region": ["Gujarat", "Maharashtra"],
+      "region": [
+        "Gujarat",
+        "Maharashtra"
+      ],
       "image": "/boats/hodi.svg",
+      "modelUrl": "/boats/fishing-boat.glb",
       "L": 7.5,
       "B": 1.75,
       "T": 0.5,
       "Cb": 0.54,
-      "Cwp": 0.70,
-      "KG_base": 0.40,
-      "GM_safe": 0.50,
+      "Cwp": 0.7,
+      "KG_base": 0.4,
+      "GM_safe": 0.5,
       "GM_caution": 0.16,
       "GZ_validation": [
-        { "angle": 10, "GZ_min": 0.14 },
-        { "angle": 20, "GZ_min": 0.25 },
-        { "angle": 30, "GZ_min": 0.32 }
+        {
+          "angle": 10,
+          "GZ_min": 0.14
+        },
+        {
+          "angle": 20,
+          "GZ_min": 0.25
+        },
+        {
+          "angle": 30,
+          "GZ_min": 0.32
+        }
       ],
-      "description": "Dugout base with added plank sides. Hybrid construction. Common in Gujarat for inshore fishing."
+      "description": "Dugout base with added plank sides. Hybrid construction. Common in Gujarat for inshore fishing.",
+      "deckType": "decked"
     },
     {
       "id": "chandipur_boat",
       "name": "Chandipur Boat",
       "nameLocal": {
-        "ta": "சண்டிபூர் படுகை",
-        "gu": "ચંડીપુર બોટ",
-        "ml": "ചണ്ടിപ്പൂർ ബോട്ട്",
-        "bn": "চন্ডিপুর বোট",
-        "or": "ଚନ୍ଦିପୁର ବୋଟ",
+        "hi": "चंदिपुर मछली नाव",
+        "ta": "\u0b9a\u0ba3\u0bcd\u0b9f\u0bbf\u0baa\u0bc2\u0bb0\u0bcd \u0baa\u0b9f\u0bc1\u0b95\u0bc8",
+        "gu": "\u0a9a\u0a82\u0aa1\u0ac0\u0aaa\u0ac1\u0ab0 \u0aac\u0acb\u0a9f",
+        "ml": "\u0d1a\u0d23\u0d4d\u0d1f\u0d3f\u0d2a\u0d4d\u0d2a\u0d42\u0d7c \u0d2c\u0d4b\u0d1f\u0d4d\u0d1f\u0d4d",
+        "bn": "\u099a\u09a8\u09cd\u09a1\u09bf\u09aa\u09c1\u09b0 \u09ac\u09cb\u099f",
+        "or": "\u0b1a\u0b28\u0b4d\u0b26\u0b3f\u0b2a\u0b41\u0b30 \u0b2c\u0b4b\u0b1f",
         "en": "Chandipur Boat"
       },
-      "region": ["Odisha", "West Bengal"],
+      "region": [
+        "Odisha",
+        "West Bengal"
+      ],
       "image": "/boats/chandipur_boat.svg",
+      "modelUrl": "/boats/fishing-boat.glb",
       "L": 9.5,
       "B": 2.25,
       "T": 0.65,
+      "depth": 1.25,
       "Cb": 0.56,
       "Cwp": 0.73,
       "KG_base": 0.48,
       "GM_safe": 0.58,
       "GM_caution": 0.19,
       "GZ_validation": [
-        { "angle": 10, "GZ_min": 0.17 },
-        { "angle": 20, "GZ_min": 0.30 },
-        { "angle": 30, "GZ_min": 0.38 }
+        {
+          "angle": 10,
+          "GZ_min": 0.17
+        },
+        {
+          "angle": 20,
+          "GZ_min": 0.3
+        },
+        {
+          "angle": 30,
+          "GZ_min": 0.38
+        }
       ],
-      "description": "Clinker-built (overlapping planks). Strong and seaworthy. Traditional boat of Odisha coast."
+      "description": "Clinker-built (overlapping planks). Strong and seaworthy. Traditional boat of Odisha coast.",
+      "deckType": "decked"
     }
   ],
   "customBoatTemplate": {
     "id": "custom",
     "name": "Custom Boat",
     "nameLocal": {
-      "ta": "தனிப்பயன் படகு",
-      "gu": "કસ્ટમ બોટ",
-      "ml": "കസ്റ്റം ബോട്ട്",
-      "bn": "কাস্টম বোট",
-      "or": "କଷ୍ଟମ୍ ବୋଟ",
+      "ta": "\u0ba4\u0ba9\u0bbf\u0baa\u0bcd\u0baa\u0baf\u0ba9\u0bcd \u0baa\u0b9f\u0b95\u0bc1",
+      "gu": "\u0a95\u0ab8\u0acd\u0a9f\u0aae \u0aac\u0acb\u0a9f",
+      "ml": "\u0d15\u0d38\u0d4d\u0d31\u0d4d\u0d31\u0d02 \u0d2c\u0d4b\u0d1f\u0d4d\u0d1f\u0d4d",
+      "bn": "\u0995\u09be\u09b8\u09cd\u099f\u09ae \u09ac\u09cb\u099f",
+      "or": "\u0b15\u0b37\u0b4d\u0b1f\u0b2e\u0b4d \u0b2c\u0b4b\u0b1f",
       "en": "Custom Boat"
     },
-    "region": ["Custom"],
+    "region": [
+      "Custom"
+    ],
     "image": "/boats/custom.svg",
     "L": 7.0,
     "B": 1.8,
     "T": 0.45,
     "Cb": 0.55,
-    "Cwp": 0.70,
-    "KG_base": 0.40,
-    "GM_safe": 0.50,
+    "Cwp": 0.7,
+    "KG_base": 0.4,
+    "GM_safe": 0.5,
     "GM_caution": 0.15,
-    "GZ_validation": []
+    "GZ_validation": [],
+    "deckType": "decked"
   }
 }

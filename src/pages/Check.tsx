@@ -1,19 +1,33 @@
 /**
- * NeerVahak - Premium Check Page
- * 4-Step Flow UI matching reference design
- * Integrated with IndexedDB Local Backend
+ * NeerVahak - Main Stability Check Page
+ * 4-Step sunlight-readable, low-literacy flow with full 7-language UI + voice packs,
+ * Wolfson MGN 526 zone, GLB 3D waterline viewer, GooeyGauge, and offline IndexedDB storage.
  */
 
-import React, { useState, useEffect } from 'react';
+import { lazy, Suspense, useState, useEffect, type ReactNode } from 'react';
+import { Volume2, Eye, Activity, Download } from 'lucide-react';
 import type { BoatSpec, LoadState, PhysicsResult } from '../engine/types';
-import { Boat3DViewer } from '../components/Boat3DViewer';
+import { generateActionAdvice } from '../engine/physics';
 import { LoadInput } from '../components/LoadInput';
 import { LanguageSelector } from '../components/LanguageSelector';
-import { calculatePhysics, estimateGMFromRollPeriod, fuseGM } from '../engine/physics';
 import { saveSession } from '../utils/storage';
+import { speakWithFallback, type LangCode } from '../utils/voice';
+import { t } from '../i18n/translations';
+import {
+  WaterButton,
+  WaterCard,
+  WaveDivider,
+  GooeyGauge,
+  LiquidWaterBackground,
+} from '../components';
+
+const LazyBoat3DViewer = lazy(() =>
+  import('../components/Boat3DViewer').then((m) => ({ default: m.Boat3DViewer }))
+);
 
 interface CheckProps {
   currentLanguage: string;
+  onLanguageChange?: (lang: string) => void;
   onBack: () => void;
   boat: BoatSpec;
   load: LoadState;
@@ -24,316 +38,526 @@ interface CheckProps {
   onCalibrationStop: () => void;
   showDemoMode: () => void;
   onLoadChange: (load: LoadState) => void;
+  showDetails?: () => void;
+  showAdvanced?: () => void;
+  showCalibratePage?: () => void;
 }
 
-const STEP_LABELS = {
-  1: { title: '01 • CRAFT & LOAD INPUT', subtitle: 'Step 1', color: 'text-sea-500' },
-  2: { title: '02 • MOTION CAPTURE', subtitle: 'Step 2', color: 'text-sea-400' },
-  3: { title: '03 • EXPLAINABLE REVIEW', subtitle: 'Step 3', color: 'text-success-600' },
-  4: { title: '04 • OFFLINE ARCHITECTURE', subtitle: 'Step 4', color: 'text-green-600' },
+const ZONE_MAP: Record<'PORT' | 'CENTER' | 'STBD', number> = {
+  PORT: -0.7,
+  CENTER: 0,
+  STBD: 0.7,
 };
 
 export function Check({
   currentLanguage,
+  onLanguageChange,
   onBack,
   boat,
   load,
   physics,
-  showCalibration,
-  calibrationComplete,
-  onCalibrationStart,
-  onCalibrationStop,
-  showDemoMode,
   onLoadChange,
-}: CheckProps): JSX.Element {
+  showDetails,
+  showAdvanced,
+  showCalibratePage,
+}: CheckProps): ReactNode {
   const [currentStep, setCurrentStep] = useState(1);
-  const [isSaving, setIsSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [deckZone, setDeckZone] = useState<'PORT' | 'CENTER' | 'STBD'>('CENTER');
+  const [show3DPreview, setShow3DPreview] = useState(false);
 
-  // Auto-save physics result to IndexedDB "Local Backend"
+  // Auto-save physics result to IndexedDB
   useEffect(() => {
     const saveRecord = async () => {
       try {
         await saveSession(boat.id, { load, physics });
         setSaved(true);
-        setTimeout(() => setSaved(false), 2000);
       } catch (e) {
         console.error('Local save failed:', e);
       }
     };
 
-    if (physics && !isSaving) {
-      saveRecord();
+    if (physics) {
+      void saveRecord();
     }
-  }, [physics, boat.id, load, isSaving]);
+  }, [physics, boat.id, load]);
 
-  const stepConfigs = [STEP_LABELS[1], STEP_LABELS[2], STEP_LABELS[3], STEP_LABELS[4]];
+  const adviceList = generateActionAdvice(load, physics);
+  const stepConfigs = [
+    { title: t('step1Title', currentLanguage), subtitle: t('step1Short', currentLanguage) },
+    { title: t('step2Title', currentLanguage), subtitle: t('step2Short', currentLanguage) },
+    { title: t('step3Title', currentLanguage), subtitle: t('step3Short', currentLanguage) },
+    { title: t('step4Title', currentLanguage), subtitle: t('step4Short', currentLanguage) },
+  ];
+
+  const handleExportSessionCSV = () => {
+    const wolfson = physics.wolfson;
+    const rows = [
+      'metric,value',
+      `boat,${boat.name}`,
+      `deckType,${boat.deckType}`,
+      `totalLoadKg,${load.totalWeight}`,
+      `looseCatchOnDeck,${load.freeSurfaceOptions?.looseCatchOnDeck ?? false}`,
+      `bilgeWaterDepthCm,${load.freeSurfaceOptions?.bilgeWaterDepthCm ?? 0}`,
+      `GM_m,${physics.GM.toFixed(3)}`,
+      `FSE_m,${(physics.freeSurface?.correctionM ?? 0).toFixed(3)}`,
+      `rollPeriod_s,${Number.isFinite(physics.rollPeriod) ? physics.rollPeriod.toFixed(2) : 'Infinity'}`,
+      `verdict,${physics.verdict}`,
+      `wolfsonZone,${wolfson?.wolfsonZone ?? 'n/a'}`,
+      `freeboard_cm,${wolfson?.freeboardCm.toFixed(1) ?? 'n/a'}`,
+      `HsAmber_m,${wolfson?.HsAmber.toFixed(2) ?? 'n/a'}`,
+      `HsRed_m,${wolfson?.HsRed.toFixed(2) ?? 'n/a'}`,
+    ];
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `neervahak-check-${boat.id}-${Date.now()}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const wolfsonBadgeClass =
+    physics.wolfson?.wolfsonZone === 'green'
+      ? 'bg-emerald-100 text-emerald-900 border-emerald-400'
+      : physics.wolfson?.wolfsonZone === 'amber'
+      ? 'bg-amber-100 text-amber-900 border-amber-400'
+      : 'bg-red-100 text-red-900 border-red-400';
+
+  const gmMaxScale = Math.max(0.6, boat.GM_safe * 1.4);
 
   return (
-    <div className="min-h-screen bg-bg-light text-fg-light dark:bg-navy-900 dark:text-white px-4 py-6 font-sans">
-      {/* Progress Header */}
-      <div className="flex items-center justify-between mb-6">
-        <button
-          className="text-sea-400 hover:text-sea-500 text-sm font-medium transition-colors"
-          onClick={onBack}
-        >
-          ← Back
-        </button>
-        <div className="flex -space-x-2">
+    <div className="relative min-h-screen bg-bg-light text-fg-light dark:bg-navy-950 dark:text-white px-4 py-6 font-sans overflow-x-hidden wave-enter">
+      {/* Subtle Ambient Water Background */}
+      <div className="fixed inset-0 z-0 pointer-events-none opacity-20 dark:opacity-45" aria-hidden="true">
+        <LiquidWaterBackground variant="calm" interactive />
+      </div>
+
+      <div className="relative z-10 max-w-3xl mx-auto">
+        {/* Progress & Language/Voice Header */}
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <WaterButton
+            variant="outline"
+            size="sm"
+            onClick={onBack}
+            className="rounded-xl"
+          >
+            {t('craftsBack', currentLanguage)}
+          </WaterButton>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {onLanguageChange && (
+              <LanguageSelector currentLanguage={currentLanguage} onChange={onLanguageChange} />
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5 mb-4">
           {stepConfigs.map((step, i) => (
-            <div key={i} className="relative z-10 bg-white dark:bg-navy-800 border border-sea-200 dark:border-sea-700 rounded-full px-4 py-2 flex items-center gap-2 shadow-md">
-              <span className="text-xs font-bold text-sea-600 dark:text-sea-400">{step.subtitle}</span>
-              <span className={['font-semibold text-sm', step.color].join(' ')}>
-                {i + 1 === currentStep ? step.title : ''}
-              </span>
-            </div>
+            <button
+              key={i}
+              type="button"
+              onClick={() => setCurrentStep(i + 1)}
+              className={`min-h-[44px] rounded-full px-3.5 py-1.5 text-xs font-bold border transition-all ${
+                i + 1 === currentStep
+                  ? 'bg-sea-600 text-white border-sea-700 shadow-sm'
+                  : 'bg-white/80 dark:bg-navy-800/80 border-border-light dark:border-border-dark text-muted-light dark:text-muted-dark'
+              }`}
+            >
+              {i + 1 === currentStep ? step.title : step.subtitle}
+            </button>
           ))}
         </div>
-      </div>
 
-      {/* Step Content */}
-      <div className="space-y-6">
+        {/* Honest Safety Scope */}
+        <div className="mb-4 px-3 py-2 rounded-xl bg-sea-50/90 dark:bg-sea-950/60 border border-sea-200 dark:border-sea-800 text-xs text-sea-900 dark:text-sea-100 backdrop-blur-sm">
+          {t('decisionAidNotice', currentLanguage)}
+        </div>
 
-        {/* Step 1: Craft & Load */}
-        {currentStep === 1 && (
-          <div className="bg-white dark:bg-navy-800 border border-sea-200 dark:border-sea-700 rounded-3xl p-6 shadow-xl">
-            <div className="flex justify-between items-start mb-4">
-              <div>
-                <h3 className="text-lg font-bold text-navy-900 dark:text-white">SELECT CRAFT PROFILE</h3>
-                <p className="text-success-600 font-medium text-sm">{boat.name} ✓</p>
-              </div>
-              <div className="w-10 h-10 rounded-full bg-sea-100 dark:bg-sea-900/30 flex items-center justify-center text-sea-600 dark:text-sea-400">
-                ⚓
-              </div>
-            </div>
-
-            <div className="border border-sea-100 dark:border-sea-800 rounded-xl p-4 mb-6">
-              <h4 className="text-xs font-bold text-muted mb-3 uppercase tracking-wider">Deck Zone Assignment</h4>
-              <div className="flex justify-between gap-3">
-                {['PORT', 'CENTER', 'STBD'].map((zone) => (
-                  <button key={zone} className="flex-1 py-2 rounded-lg border border-sea-200 dark:border-sea-700 bg-white dark:bg-navy-900 text-xs font-bold text-sea-600 dark:text-sea-400 hover:bg-sea-50 dark:hover:bg-sea-900/50 transition-colors">
-                    {zone}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <LoadInput load={load} onChange={onLoadChange} boat={boat} currentLanguage={currentLanguage} />
-
-            <div className="mt-8 flex justify-between items-center">
-              <span className="text-sm text-muted">Total Load: {load.totalWeight} kg</span>
-              <button
-                onClick={() => setCurrentStep(2)}
-                className="bg-sea-600 text-white px-8 py-3 rounded-xl font-bold text-lg hover:bg-sea-700 transition-all shadow-lg shadow-sea-200/50"
-              >
-                Proceed to Capture →
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Step 2: Motion Capture */}
-        {currentStep === 2 && (
-          <div className="bg-white dark:bg-navy-800 border border-sea-200 dark:border-sea-700 rounded-3xl p-6 shadow-xl">
-            <div className="text-center mb-6">
-              <div className="bg-sea-50 dark:bg-sea-900/30 border border-sea-200 dark:border-sea-700 rounded-2xl p-4">
-                <h4 className="text-sm font-bold text-navy-900 dark:text-white">"Place Phone Flat on Deck"</h4>
-                <p className="text-xs text-muted mt-1">Sensor check: IMU / Accelerometer OK</p>
-              </div>
-            </div>
-
-            <div className="flex justify-center my-8">
-              <div className="relative w-32 h-32">
-                <div className="absolute inset-0 rounded-full border-4 border-sea-200 dark:border-sea-700" />
-                <div
-                  className="absolute inset-0 rounded-full border-4 border-sea-500 border-t-transparent transition-all duration-300"
-                  style={{ transform: `rotate(${tiltDeg(physics)}deg)` }}
-                />
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <div className="w-8 h-8 rounded-full bg-sea-500 shadow-[0_0_15px_rgba(3,105,161,0.6)]" />
+        {/* Step Content */}
+        <div className="space-y-6">
+          {/* Step 1: Craft & Load */}
+          {currentStep === 1 && (
+            <WaterCard className="rounded-3xl space-y-5">
+              <div className="flex justify-between items-start gap-3">
+                <div>
+                  <h3 className="text-lg font-extrabold m-0">
+                    {boat.nameLocal?.[currentLanguage] || boat.name}
+                  </h3>
+                  <p className="text-xs text-muted-light dark:text-muted-dark m-0 tabular-nums">
+                    {boat.L}m × {boat.B}m •{' '}
+                    {boat.deckType === 'open' ? t('openCraft', currentLanguage) : t('deckedCraft', currentLanguage)}
+                  </p>
                 </div>
-              </div>
-            </div>
-
-            <div className="text-center mb-8">
-              <p className="text-xl font-bold text-navy-900 dark:text-white">Deck Tilt: <span className="text-sea-600 dark:text-sea-400">{tiltDeg(physics).toFixed(1)}°</span> Heel</p>
-              <p className="text-sm text-muted mt-1">Level threshold: < 3.0°</p>
-            </div>
-
-            {/* Roll Motion Waveform */}
-            <div className="bg-sea-50 dark:bg-navy-700 rounded-2xl p-6 mb-6">
-              <h4 className="text-xs font-bold text-muted mb-4 uppercase tracking-wider">Roll Motion Waveform</h4>
-              <div className="flex items-center justify-between mb-2 text-xs font-medium text-sea-600">
-                <span>50 Hz IMU</span>
-                <span>Damper Period: T = {physics.rollPeriod.toFixed(2)}s (Est)</span>
-              </div>
-              <div className="h-24 flex items-end gap-1 w-full overflow-hidden">
-                {[0, 1, 2, 3, 4, 5].map((i, idx) => (
-                  <div key={idx} className="flex-1 bg-sea-200 dark:bg-sea-800 rounded-t-sm animate-pulse" style={{ animationDelay: `${idx * 0.2}s` }} />
-                ))}
-              </div>
-            </div>
-
-            <div className="flex justify-between items-center">
-              <button
-                onClick={() => setCurrentStep(1)}
-                className="text-sea-600 dark:text-sea-400 font-medium text-sm hover:underline"
-              >
-                ← Adjust Load
-              </button>
-              <button
-                onClick={() => setCurrentStep(3)}
-                className="bg-success-600 text-white px-8 py-3 rounded-xl font-bold text-lg hover:bg-success-700 transition-all shadow-lg shadow-success-200/50"
-              >
-                Capture Complete (15s) ✓
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Step 3: Explainable Review */}
-        {currentStep === 3 && (
-          <div className="bg-white dark:bg-navy-800 border border-sea-200 dark:border-sea-700 rounded-3xl p-6 shadow-xl space-y-6">
-            <div className="flex justify-between items-center mb-2">
-              <div>
-                <h3 className="text-lg font-bold text-navy-900 dark:text-white">Stability Verdict</h3>
-                <p className="text-xs text-muted">{boat.name}</p>
-              </div>
-              <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ backgroundColor: physics.verdict === 'safe' ? '#dcfce7' : physics.verdict === 'caution' ? '#fef3c7' : '#fee2e2' }}>
-                <span className={physics.verdict === 'safe' ? 'text-success-600' : physics.verdict === 'caution' ? 'text-warning-600' : 'text-danger-600'} className="text-2xl">
-                  {physics.verdict === 'safe' ? '✓' : physics.verdict === 'caution' ? '⚠' : '✕'}
+                <span
+                  className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase border ${
+                    physics.verdict === 'safe'
+                      ? 'bg-emerald-100 text-emerald-900 border-emerald-400'
+                      : physics.verdict === 'caution'
+                      ? 'bg-amber-100 text-amber-900 border-amber-400'
+                      : 'bg-red-100 text-red-900 border-red-400'
+                  }`}
+                >
+                  {t(physics.verdict, currentLanguage)}
                 </span>
               </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-4 mb-6">
-              <div className="bg-sea-50 dark:bg-sea-900/30 rounded-xl p-3 border border-sea-100 dark:border-sea-700">
-                <p className="text-xs text-muted">GM Value</p>
-                <p className="text-lg font-bold text-navy-900 dark:text-white">{physics.GM.toFixed(2)} m</p>
-              </div>
-              <div className="bg-sea-50 dark:bg-sea-900/30 rounded-xl p-3 border border-sea-100 dark:border-sea-700">
-                <p className="text-xs text-muted">Confidence</p>
-                <p className="text-lg font-bold text-navy-900 dark:text-white">{Math.round(physics.confidence * 100)}%</p>
-              </div>
-            </div>
+              {/* Live Gooey Stability Feedback */}
+              <GooeyGauge
+                value={Math.max(0, physics.GM)}
+                max={gmMaxScale}
+                verdict={physics.verdict}
+                size="sm"
+                hapticOnVerdictChange
+              />
 
-            {/* Live Gauge */}
-            <div className="bg-navy-50 dark:bg-navy-800 rounded-2xl p-4 border border-sea-100 dark:border-sea-700 relative overflow-hidden">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-sea-100 dark:bg-sea-800 rounded-full -mr-16 -mt-16 blur-2xl" />
-              <h4 className="text-xs font-bold text-muted uppercase tracking-wider mb-3">Live Stability Gauge</h4>
-              <div className="relative h-6 bg-border-light dark:bg-navy-700 rounded-full overflow-hidden border border-sea-200 dark:border-sea-600 mb-4">
-                <div className="absolute top-0 bottom-0 w-1 border-4 bg-sea-500 rounded-full flex items-center justify-center transition-all duration-500 ease-out"
-                     style={{ left: `${Math.min(100, Math.max(0, (physics.GM / boat.GM_safe) * 100))}%` }}>
-                  <div className="w-2 h-2 rounded-full bg-white shadow-[0_0_8px_rgba(255,255,255,0.8)]" />
+              {/* Active Deck Zone Selector */}
+              <div className="border border-border-light dark:border-navy-700 rounded-xl p-3">
+                <h4 className="text-xs font-bold text-muted-light dark:text-slate-300 uppercase tracking-wider mb-2 mt-0">
+                  {t('loadPlacement', currentLanguage)}
+                </h4>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['PORT', 'CENTER', 'STBD'] as const).map((zone) => (
+                    <WaterButton
+                      key={zone}
+                      size="md"
+                      haptic
+                      variant={deckZone === zone ? 'primary' : 'secondary'}
+                      onClick={() => setDeckZone(zone)}
+                      className="rounded-xl text-xs font-extrabold"
+                    >
+                      {zone === 'PORT'
+                        ? t('port', currentLanguage)
+                        : zone === 'STBD'
+                        ? t('stbd', currentLanguage)
+                        : t('center', currentLanguage)}
+                    </WaterButton>
+                  ))}
                 </div>
               </div>
-              <div className="flex justify-between text-xs text-muted">
-                <span>Danger</span>
-                <span>Caution</span>
-                <span>Safe</span>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-4 mb-6">
-              <div className="bg-white dark:bg-navy-900 rounded-xl p-3 border border-sea-200 dark:border-sea-700 shadow-sm">
-                <p className="text-xs text-muted">Roll Period</p>
-                <p className="text-lg font-bold text-navy-900 dark:text-white">{physics.rollPeriod.toFixed(2)}s</p>
-              </div>
-              <div className="bg-white dark:bg-navy-900 rounded-xl p-3 border border-sea-200 dark:border-sea-700 shadow-sm">
-                <p className="text-xs text-muted">Max Righting Arm</p>
-                <p className="text-lg font-bold text-navy-900 dark:text-white">{physics.maxGZ.toFixed(2)}m</p>
-              </div>
-            </div>
+              <LoadInput
+                load={load}
+                onChange={onLoadChange}
+                boat={boat}
+                currentLanguage={currentLanguage}
+                deckZoneY={ZONE_MAP[deckZone]}
+              />
 
-            <div className="flex justify-between items-center">
-              <button
-                onClick={() => setCurrentStep(2)}
-                className="text-sea-600 dark:text-sea-400 font-medium text-sm hover:underline"
+              <WaveDivider color="sky" height="sm" />
+
+              <div className="pt-1 flex flex-wrap justify-between items-center gap-3">
+                <span className="text-sm font-bold tabular-nums">
+                  {t('totalLoad', currentLanguage)}: {load.totalWeight} kg
+                </span>
+                <WaterButton
+                  size="lg"
+                  variant="primary"
+                  haptic
+                  onClick={() => setCurrentStep(2)}
+                >
+                  {t('nextMotionCheck', currentLanguage)}
+                </WaterButton>
+              </div>
+            </WaterCard>
+          )}
+
+          {/* Step 2: Motion Capture */}
+          {currentStep === 2 && (
+            <WaterCard className="rounded-3xl space-y-5">
+              <div className="bg-sea-50/90 dark:bg-sea-950/40 border border-sea-200 dark:border-sea-800 rounded-2xl p-4 text-center">
+                <h4 className="text-base font-bold m-0">{t('placePhoneFlat', currentLanguage)}</h4>
+                <p className="text-xs text-muted-light dark:text-muted-dark mt-1 mb-0">
+                  {t('placePhoneSub', currentLanguage)}
+                </p>
+              </div>
+
+              <div className="flex justify-center my-4">
+                <div className="relative w-32 h-32">
+                  <div className="absolute inset-0 rounded-full border-4 border-sea-200 dark:border-sea-800" />
+                  <div
+                    className="absolute inset-0 rounded-full border-4 border-sea-500 border-t-transparent transition-all duration-300"
+                    style={{ transform: `rotate(${tiltDeg(physics)}deg)` }}
+                  />
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-full bg-sea-500" />
+                  </div>
+                </div>
+              </div>
+
+              <div className="text-center">
+                <p className="text-xl font-bold m-0 tabular-nums">
+                  {t('estimatedRollPeriod', currentLanguage)}:{' '}
+                  <span className="text-sea-600 dark:text-sea-300">
+                    {Number.isFinite(physics.rollPeriod) ? `${physics.rollPeriod.toFixed(2)}s` : '∞'}
+                  </span>
+                </p>
+              </div>
+
+              {showCalibratePage && (
+                <WaterButton
+                  size="lg"
+                  variant="outline"
+                  onClick={showCalibratePage}
+                  className="w-full"
+                >
+                  <Activity className="w-5 h-5" />
+                  {t('measureLiveRoll', currentLanguage)}
+                </WaterButton>
+              )}
+
+              <WaveDivider color="cyan" height="sm" />
+
+              <div className="flex justify-between items-center gap-3">
+                <WaterButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setCurrentStep(1)}
+                >
+                  {t('adjustLoad', currentLanguage)}
+                </WaterButton>
+                <WaterButton
+                  size="lg"
+                  variant="success"
+                  haptic
+                  onClick={() => {
+                    setCurrentStep(3);
+                    void speakWithFallback(physics.verdict, (currentLanguage || 'en') as LangCode);
+                  }}
+                >
+                  {t('seeSafetyVerdict', currentLanguage)}
+                </WaterButton>
+              </div>
+            </WaterCard>
+          )}
+
+          {/* Step 3: Explainable Review */}
+          {currentStep === 3 && (
+            <WaterCard className="rounded-3xl space-y-5">
+              {/* Verdict Banner */}
+              <div
+                className="rounded-2xl p-5 text-center border-2 text-slate-900"
+                style={{
+                  backgroundColor:
+                    physics.verdict === 'safe'
+                      ? '#d1fae5'
+                      : physics.verdict === 'caution'
+                      ? '#fef3c7'
+                      : '#fee2e2',
+                  borderColor:
+                    physics.verdict === 'safe'
+                      ? '#059669'
+                      : physics.verdict === 'caution'
+                      ? '#d97706'
+                      : '#dc2626',
+                }}
               >
-                ← Re-measure
-              </button>
-              <button
-                onClick={() => setCurrentStep(4)}
-                className="bg-warning-600 text-white px-8 py-3 rounded-xl font-bold text-lg hover:bg-warning-700 transition-all shadow-lg shadow-warning-200/50"
-              >
-                {saved ? 'Record Saved ✓' : 'Store Record Offline'}
-              </button>
-            </div>
-          </div>
-        )}
+                <div className="text-3xl font-extrabold uppercase mb-1">
+                  {physics.verdict === 'safe'
+                    ? t('safeToGo', currentLanguage)
+                    : physics.verdict === 'caution'
+                    ? t('cautionBanner', currentLanguage)
+                    : t('dangerBanner', currentLanguage)}
+                </div>
+                <div className="text-sm font-bold mb-3 tabular-nums">
+                  GM = {physics.GM.toFixed(2)} m • Roll ={' '}
+                  {Number.isFinite(physics.rollPeriod) ? `${physics.rollPeriod.toFixed(2)} s` : '∞'}
+                </div>
 
-        {/* Step 4: Offline Architecture */}
-        {currentStep === 4 && (
-          <div className="bg-white dark:bg-navy-800 border border-sea-200 dark:border-sea-700 rounded-3xl p-6 shadow-xl space-y-6">
-            <div className="flex justify-between items-start mb-4">
+                <WaterButton
+                  size="md"
+                  variant="secondary"
+                  onClick={() => void speakWithFallback(physics.verdict, (currentLanguage || 'en') as LangCode)}
+                  className="bg-white/95 text-slate-900 hover:bg-white border-slate-300"
+                >
+                  <Volume2 className="w-4 h-4" />
+                  {t('speakVerdict', currentLanguage)}
+                </WaterButton>
+              </div>
+
+              {/* Gooey Stability Gauge */}
+              <GooeyGauge
+                value={Math.max(0, physics.GM)}
+                max={gmMaxScale}
+                verdict={physics.verdict}
+                tiltDeg={tiltDeg(physics)}
+                size="lg"
+                hapticOnVerdictChange
+              />
+
+              {/* Wolfson Freeboard Status */}
+              {physics.wolfson && (
+                <div className={`p-3 rounded-xl border text-sm flex items-center justify-between gap-2 ${wolfsonBadgeClass}`}>
+                  <div>
+                    <div className="font-bold">
+                      Wolfson Freeboard: {physics.wolfson.wolfsonZone.toUpperCase()} ZONE
+                    </div>
+                    <div className="text-xs tabular-nums">
+                      Remaining Freeboard: {physics.wolfson.freeboardCm.toFixed(0)} cm • Max Wave Limit (Hs):{' '}
+                      {physics.wolfson.wolfsonZone === 'red'
+                        ? `< ${physics.wolfson.HsRed.toFixed(2)} m`
+                        : `${physics.wolfson.HsAmber.toFixed(2)} m`}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Simple Action Advice */}
+              <div className="bg-slate-50/90 dark:bg-navy-900/90 rounded-xl p-4 border border-border-light dark:border-navy-700 space-y-1.5">
+                <div className="text-xs font-bold uppercase text-muted-light dark:text-slate-300">
+                  {t('whatToDo', currentLanguage)}
+                </div>
+                {adviceList.map((tip, i) => (
+                  <div key={i} className="text-sm font-semibold">
+                    • {tip}
+                  </div>
+                ))}
+              </div>
+
+              {/* Toggleable 3D Waterline & Buoyancy Viewer (GLB + CAD) */}
               <div>
-                <h3 className="text-lg font-bold text-navy-900 dark:text-white">OFFLINE ARCHITECTURE</h3>
-                <p className="text-success-600 font-medium text-sm">Zero GSM Required 100% Local</p>
+                <WaterButton
+                  size="md"
+                  variant="outline"
+                  onClick={() => setShow3DPreview(!show3DPreview)}
+                  className="w-full"
+                >
+                  <Eye className="w-4 h-4" />
+                  {show3DPreview ? t('hide3DWaterline', currentLanguage) : t('view3DWaterline', currentLanguage)}
+                </WaterButton>
+                {show3DPreview && (
+                  <div className="mt-3">
+                    <Suspense
+                      fallback={
+                        <div className="h-[340px] rounded-3xl bg-navy-950 flex items-center justify-center text-sea-300 text-sm font-semibold">
+                          Loading 3D Waterline View…
+                        </div>
+                      }
+                    >
+                      <LazyBoat3DViewer boat={boat} physics={physics} load={load} className="h-[340px]" />
+                    </Suspense>
+                  </div>
+                )}
               </div>
-              <div className="w-10 h-10 rounded-full bg-green-50 dark:bg-green-900/30 flex items-center justify-center text-green-600 dark:text-green-400">
-                📱
+
+              {/* Expandable Technical Links */}
+              <div className="grid grid-cols-2 gap-2">
+                {showDetails && (
+                  <WaterButton
+                    size="sm"
+                    variant="secondary"
+                    onClick={showDetails}
+                    className="text-xs"
+                  >
+                    {t('showMathMark', currentLanguage)}
+                  </WaterButton>
+                )}
+                {showAdvanced && (
+                  <WaterButton
+                    size="sm"
+                    variant="secondary"
+                    onClick={showAdvanced}
+                    className="text-xs"
+                  >
+                    {t('whatIfCurves', currentLanguage)}
+                  </WaterButton>
+                )}
               </div>
-            </div>
 
-            <div className="space-y-4">
-              <featureCard(
-                'Local Craft Library',
-                'IndexedDB Vessel Store',
-                '4 Hull geometry templates cached'
-              )}
-              <featureCard(
-                'Offline Math Engine',
-                'Service Worker + Cache API',
-                'Client-side hydrostatic roll analysis'
-              )}
-              <featureCard(
-                'Manual Parameter Fallback',
-                'Heuristic balance guidelines',
-                'Operates if motion sensors fail'
-              )}
-            </div>
+              <WaveDivider color="sky" height="sm" />
 
-            <div className="bg-sea-50 dark:bg-sea-900/30 rounded-xl p-4 border border-sea-100 dark:border-sea-700">
-              <h4 className="text-xs font-bold text-sea-600 dark:text-sea-400 mb-2">Export Data</h4>
-              <button className="w-full py-3 rounded-xl border border-sea-300 dark:border-sea-600 text-sea-600 dark:text-sea-400 font-bold hover:bg-sea-100 dark:hover:bg-sea-800 transition-colors">
-                Export CSV / PDF Log
-              </button>
-            </div>
+              <div className="flex justify-between items-center gap-2 pt-1">
+                <WaterButton
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setCurrentStep(2)}
+                >
+                  ← {t('back', currentLanguage)}
+                </WaterButton>
+                <WaterButton
+                  size="lg"
+                  variant="primary"
+                  haptic
+                  onClick={() => setCurrentStep(4)}
+                >
+                  {saved ? t('savedOffline', currentLanguage) : t('saveOffline', currentLanguage)}
+                </WaterButton>
+              </div>
+            </WaterCard>
+          )}
 
-            <div className="text-center mt-6">
-              <button
-                onClick={() => setCurrentStep(1)}
-                className="bg-navy-900 text-white px-8 py-3 rounded-xl font-bold text-lg hover:bg-navy-800 transition-all"
+          {/* Step 4: Offline Architecture & Export */}
+          {currentStep === 4 && (
+            <WaterCard className="rounded-3xl space-y-5">
+              <div>
+                <h3 className="text-lg font-extrabold m-0">{t('offlineRecordSaved', currentLanguage)}</h3>
+                <p className="text-emerald-600 dark:text-emerald-400 font-medium text-sm m-0">
+                  {t('offlineSub', currentLanguage)}
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                <FeatureCard
+                  title="Local Craft Library"
+                  subtitle="IndexedDB Vessel Store"
+                  desc="8 traditional Indian craft profiles & calm-harbor baselines stored offline"
+                />
+                <FeatureCard
+                  title="Offline Physics & FFT Engine"
+                  subtitle="Zero Cloud / Zero GSM Required"
+                  desc="Wolfson MGN 526, Free-Surface Effect, and Radix-2 FFT run entirely on-device"
+                />
+              </div>
+
+              <WaterButton
+                size="lg"
+                variant="outline"
+                onClick={handleExportSessionCSV}
+                className="w-full"
               >
-                Start New Check
-              </button>
-            </div>
-          </div>
-        )}
+                <Download className="w-5 h-5" />
+                {t('exportCSV', currentLanguage)}
+              </WaterButton>
+
+              <WaveDivider color="teal" height="sm" />
+
+              <div className="text-center">
+                <WaterButton
+                  size="lg"
+                  variant="primary"
+                  haptic
+                  onClick={() => setCurrentStep(1)}
+                  className="w-full"
+                >
+                  {t('startNewCheck', currentLanguage)}
+                </WaterButton>
+              </div>
+            </WaterCard>
+          )}
+        </div>
       </div>
     </div>
   );
 }
 
-// Helper component inline for Step 4 cards
-function featureCard(title: string, subtitle: string, desc: string): JSX.Element {
+function FeatureCard({ title, subtitle, desc }: { title: string; subtitle: string; desc: string }): ReactNode {
   return (
-    <div className="flex items-start gap-4 bg-white dark:bg-navy-900 rounded-xl p-3 border border-sea-200 dark:border-sea-700 shadow-sm">
-      <div className="w-8 h-8 rounded-lg bg-sea-50 dark:bg-sea-800 flex items-center justify-center text-sea-600 dark:text-sea-400">
-        🔧
+    <div className="flex items-start gap-3 bg-slate-50/90 dark:bg-navy-900/90 rounded-xl p-3 border border-border-light dark:border-navy-700">
+      <div className="w-8 h-8 rounded-lg bg-sea-100 dark:bg-sea-900 flex items-center justify-center shrink-0">
+        ⚓
       </div>
       <div>
-        <h4 className="text-sm font-bold text-navy-900 dark:text-white">{title}</h4>
-        <p className="text-xs text-muted">{subtitle}</p>
-        <p className="text-[10px] text-muted/60 mt-1">{desc}</p>
+        <h4 className="text-sm font-bold m-0">{title}</h4>
+        <p className="text-xs text-muted-light dark:text-muted-dark m-0">{subtitle}</p>
+        <p className="text-[11px] text-muted-light/80 dark:text-muted-dark/80 mt-0.5 mb-0">{desc}</p>
       </div>
     </div>
   );
 }
 
-// Calculate tilt degree for visual indicator
 function tiltDeg(physics: PhysicsResult): number {
-  // Map GM to a tilt angle between -15 and +15 for visual effect
   const base = physics.GM > 0 ? Math.min(15, Math.max(-15, (0.5 - physics.GM) * 30)) : 15;
   return base;
 }

@@ -1,6 +1,8 @@
 import type { BoatSpec, LoadState } from '../engine/types';
+import type { ReactNode } from 'react';
 import { boats } from '../data/boats.json';
 import { calculatePhysics } from '../engine/physics';
+import { t } from '../i18n/translations';
 
 type DemoScenario = {
   id: string;
@@ -22,15 +24,15 @@ interface DemoModeProps {
   onScenarioSelect: (boat: BoatSpec, load: LoadState) => void;
 }
 
-export function DemoMode({ onBack, onScenarioSelect }: DemoModeProps): JSX.Element {
+export function DemoMode({ currentLanguage, onBack, onScenarioSelect }: DemoModeProps): ReactNode {
   return (
     <div className="min-h-screen bg-bg-light dark:bg-bg-dark text-fg-light dark:text-fg-dark">
-      <div className="max-w-md mx-auto px-4 py-8">
-        <button className="btn btn-outline btn-sm mb-6" onClick={onBack}>← Back</button>
+      <div className="max-w-lg mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <button className="btn btn-outline btn-sm mb-6" onClick={onBack}>← {t('back', currentLanguage)}</button>
         <div className="space-y-3">
-          <h1 className="text-2xl font-bold mb-4">Demo Scenarios</h1>
+          <h1 className="text-2xl font-bold mb-4">{t('demo', currentLanguage)}</h1>
           {demoScenarios.map((scenario) => {
-            const boat = boats.find((b) => b.id === scenario.boatId);
+            const boat = (boats as unknown as BoatSpec[]).find((b) => b.id === scenario.boatId);
             if (!boat) return null;
             const physics = calculatePhysics(boat, scenario.load);
             const color = physics.verdict === 'safe' ? '#059669' : physics.verdict === 'caution' ? '#d97706' : '#dc2626';

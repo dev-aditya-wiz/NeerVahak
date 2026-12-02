@@ -10,7 +10,8 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,json,mp3,woff2}'],
+        globPatterns: ['**/*.{js,css,html,ico,png,svg,json,mp3,woff2,glb}'],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
@@ -59,6 +60,21 @@ export default defineConfig({
             url: '/check',
             description: 'Fast stability check',
           },
+          {
+            name: 'Boat Gallery',
+            url: '/gallery',
+            description: 'Browse all boat types',
+          },
+          {
+            name: 'Safety History',
+            url: '/history',
+            description: 'View past checks',
+          },
+          {
+            name: 'Learn / FAQ',
+            url: '/faq',
+            description: 'Safety tips and help',
+          },
         ],
       },
       devOptions: {
@@ -67,6 +83,21 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules/three/build/three.core')) return 'three-core';
+          if (id.includes('node_modules/three/')) return 'three-math';
+          if (id.includes('node_modules/@react-three/')) return 'r3f-vendor';
+          if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-')) return 'charts-vendor';
+          if (id.includes('node_modules/framer-motion')) return 'motion-vendor';
+          if (id.includes('node_modules/lucide-react')) return 'icons-vendor';
+          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) return 'react-vendor';
+        },
+      },
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,

@@ -1,9 +1,8 @@
 /**
  * NeerVahak - Main Check View (4-Step Flow)
  */
-import React, { useState } from 'react';
+import type { ReactNode } from 'react';
 import type { BoatSpec, LoadState, PhysicsResult } from '../engine/types';
-import { BoatSelector } from '../components/BoatSelector';
 import { LoadInput } from '../components/LoadInput';
 import { StabilityMeter } from '../components/StabilityMeter';
 
@@ -14,7 +13,7 @@ interface NeerVahakFlowProps {
   step: number;
 }
 
-export function NeerVahakFlow({ boat, load, physics, step }: NeerVahakFlowProps) {
+export function NeerVahakFlow({ boat, load, physics, step }: NeerVahakFlowProps): ReactNode {
   return (
     <div className="max-w-md mx-auto p-4 space-y-6">
       {/* Step 1: Craft & Load */}

@@ -1,86 +1,112 @@
 /**
  * NeerVahak - Roll Period Sensor Hook
- * Uses DeviceOrientationEvent / Accelerometer API for real-time roll measurement
- * Implements band-pass filter, peak detection, and confidence scoring
+ * Uses DeviceOrientationEvent / Accelerometer API for 50 Hz roll & pitch capture
+ * Implements stable band-pass filtering, peak detection, offline Radix-2 FFT,
+ * parametric roll risk detection, and CSV export.
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { analyzeRollAndPitchSpectrum } from '../engine/fft';
 
-export interface RollPeriodResult {
-  period: number | null;       // seconds
-  confidence: number;          // 0-1 based on peak consistency
-  samples: number;             // number of cycles detected
-  isMeasuring: boolean;
-  peaks: number[];             // timestamps of detected peaks
-  currentAngle: number;        // current roll angle in degrees
+export interface RollSessionSample {
+  timestamp: number;
+  rawRollDeg: number;
+  filteredRollDeg: number;
+  pitchDeg: number;
 }
 
-interface SensorReading {
-  timestamp: number;
-  angle: number;  // roll angle in degrees
+export interface RollPeriodResult {
+  period: number | null;             // seconds (dominant roll period T_roll)
+  pitchPeriod: number | null;        // seconds (dominant pitch period T_pitch)
+  confidence: number;                // 0-1 combined confidence
+  spectralConfidence: number;        // 0-1 FFT peak-to-noise confidence
+  samples: number;                   // number of roll cycles / buffer count
+  isMeasuring: boolean;
+  peaks: number[];                   // timestamps of detected peaks
+  currentAngle: number;              // current roll angle in degrees
+  parametricRollRisk: boolean;       // T_roll ≈ 2 * T_pitch or wave resonance
+  parametricRollReason: string | null;
+  sessionSamples: RollSessionSample[];
 }
 
 const SAMPLE_RATE = 50; // Hz
 const SAMPLE_INTERVAL = 1000 / SAMPLE_RATE;
-const MIN_CYCLES = 3;
 const CALIBRATION_DURATION = 30000; // 30 seconds
-const BANDPASS_LOW = 0.1;  // Hz - minimum roll frequency (10s period)
-const BANDPASS_HIGH = 1.0; // Hz - maximum roll frequency (1s period)
+const BANDPASS_LOW = 0.08; // Hz - removes DC drift
+const BANDPASS_HIGH = 1.5; // Hz - attenuates >1.5 Hz engine vibration
 
-// Simple 2nd order Butterworth band-pass filter implementation
-class BandPassFilter {
-  private x1 = 0;
-  private x2 = 0;
-  private y1 = 0;
-  private y2 = 0;
-  private b0!: number;
-  private b1!: number;
-  private b2!: number;
-  private a1!: number;
-  private a2!: number;
+/**
+ * Unconditionally stable cascaded 1st-order high-pass + 2nd-order Butterworth low-pass filter
+ */
+export class BandPassFilter {
+  private hpAlpha: number;
+  private hpPrevInput = 0;
+  private hpPrevOutput = 0;
 
-  constructor(sampleRate: number, lowFreq: number, highFreq: number) {
-    // Simplified band-pass: cascade of high-pass and low-pass
-    // For simplicity, we'll use a basic IIR band-pass approximation
-    const omegaLow = 2 * Math.PI * lowFreq / sampleRate;
-    const omegaHigh = 2 * Math.PI * highFreq / sampleRate;
+  private lpB0: number;
+  private lpB1: number;
+  private lpB2: number;
+  private lpA1: number;
+  private lpA2: number;
+  private lpX1 = 0;
+  private lpX2 = 0;
+  private lpY1 = 0;
+  private lpY2 = 0;
 
-    // Using a simple 2nd order band-pass
-    const bw = omegaHigh - omegaLow;
-    const center = (omegaLow + omegaHigh) / 2;
-    const alpha = Math.sin(bw / 2) / Math.sin(center);
+  constructor(sampleRate: number = SAMPLE_RATE, lowFreq: number = BANDPASS_LOW, highFreq: number = BANDPASS_HIGH) {
+    // 1st-order high-pass RC filter
+    const dt = 1 / sampleRate;
+    const rc = 1 / (2 * Math.PI * Math.max(0.01, lowFreq));
+    this.hpAlpha = rc / (rc + dt);
 
-    this.b0 = alpha / 2;
-    this.b1 = 0;
-    this.b2 = -alpha / 2;
-    this.a1 = -2 * Math.cos(center);
-    this.a2 = 1 - alpha;
+    // 2nd-order Butterworth low-pass (bilinear transform)
+    const k = Math.tan((Math.PI * Math.min(highFreq, sampleRate * 0.45)) / sampleRate);
+    const norm = 1 / (1 + Math.SQRT2 * k + k * k);
+    this.lpB0 = k * k * norm;
+    this.lpB1 = 2 * this.lpB0;
+    this.lpB2 = this.lpB0;
+    this.lpA1 = 2 * (k * k - 1) * norm;
+    this.lpA2 = (1 - Math.SQRT2 * k + k * k) * norm;
   }
 
   process(input: number): number {
-    const output = this.b0 * input + this.b1 * this.x1 + this.b2 * this.x2
-                 - this.a1 * this.y1 - this.a2 * this.y2;
+    // High-pass stage
+    const hpOut = this.hpAlpha * (this.hpPrevOutput + input - this.hpPrevInput);
+    this.hpPrevInput = input;
+    this.hpPrevOutput = hpOut;
 
-    this.x2 = this.x1;
-    this.x1 = input;
-    this.y2 = this.y1;
-    this.y1 = output;
+    // Low-pass stage
+    const lpOut =
+      this.lpB0 * hpOut +
+      this.lpB1 * this.lpX1 +
+      this.lpB2 * this.lpX2 -
+      this.lpA1 * this.lpY1 -
+      this.lpA2 * this.lpY2;
 
-    return output;
+    this.lpX2 = this.lpX1;
+    this.lpX1 = hpOut;
+    this.lpY2 = this.lpY1;
+    this.lpY1 = lpOut;
+
+    return lpOut;
   }
 
-  reset() {
-    this.x1 = this.x2 = this.y1 = this.y2 = 0;
+  reset(): void {
+    this.hpPrevInput = 0;
+    this.hpPrevOutput = 0;
+    this.lpX1 = this.lpX2 = this.lpY1 = this.lpY2 = 0;
   }
 }
 
-// Peak detection with minimum distance constraint
-function detectPeaks(angles: number[], timestamps: number[], minDistanceMs = 1000): number[] {
+/**
+ * Peak detection over positive roll maxima with minimum distance constraint
+ */
+export function detectPeaks(angles: number[], timestamps: number[], minDistanceMs = 800): number[] {
   const peaks: number[] = [];
   let lastPeakTime = -Infinity;
 
   for (let i = 1; i < angles.length - 1; i++) {
-    if (angles[i] > angles[i - 1] && angles[i] > angles[i + 1]) {
+    if (angles[i] > 0 && angles[i] > angles[i - 1] && angles[i] > angles[i + 1]) {
       const timeSinceLastPeak = timestamps[i] - lastPeakTime;
       if (timeSinceLastPeak >= minDistanceMs) {
         peaks.push(timestamps[i]);
@@ -92,8 +118,12 @@ function detectPeaks(angles: number[], timestamps: number[], minDistanceMs = 100
   return peaks;
 }
 
-// Calculate period from peaks
-function calculatePeriodFromPeaks(peaks: number[]): number | null {
+/**
+ * Calculate roll period (seconds) from consecutive positive peaks.
+ * Consecutive positive peaks already span ONE full roll cycle T (no * 2 multiplier).
+ * Only set `halfCycles = true` if passing alternating peak-to-trough timestamps.
+ */
+export function calculatePeriodFromPeaks(peaks: number[], halfCycles: boolean = false): number | null {
   if (peaks.length < 2) return null;
 
   const intervals: number[] = [];
@@ -101,13 +131,14 @@ function calculatePeriodFromPeaks(peaks: number[]): number | null {
     intervals.push(peaks[i] - peaks[i - 1]);
   }
 
-  // Roll period is 2x the peak-to-peak interval (full cycle)
-  const meanInterval = intervals.reduce((a, b) => a + b, 0) / intervals.length;
-  return (meanInterval * 2) / 1000; // Convert to seconds
+  const meanIntervalMs = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+  return (halfCycles ? meanIntervalMs * 2 : meanIntervalMs) / 1000;
 }
 
-// Calculate confidence based on peak consistency
-function calculateConfidence(peaks: number[]): number {
+/**
+ * Calculate confidence based on peak-interval consistency
+ */
+export function calculatePeakConfidence(peaks: number[]): number {
   if (peaks.length < 3) return 0;
 
   const intervals: number[] = [];
@@ -116,12 +147,22 @@ function calculateConfidence(peaks: number[]): number {
   }
 
   const mean = intervals.reduce((a, b) => a + b, 0) / intervals.length;
+  if (mean <= 0) return 0;
   const variance = intervals.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / intervals.length;
   const stdDev = Math.sqrt(variance);
-
-  // Confidence = 1 - (coefficient of variation), clamped
   const cv = stdDev / mean;
   return Math.max(0, Math.min(1, 1 - cv));
+}
+
+/**
+ * Format recorded roll/pitch samples as CSV for inclinometer / wave-tank validation
+ */
+export function formatRollSessionCSV(samples: RollSessionSample[]): string {
+  const header = 'timestamp,rawRollDeg,filteredRollDeg,pitchDeg';
+  const rows = samples.map(
+    (s) => `${s.timestamp},${s.rawRollDeg.toFixed(4)},${s.filteredRollDeg.toFixed(4)},${s.pitchDeg.toFixed(4)}`
+  );
+  return [header, ...rows].join('\n');
 }
 
 export function useRollPeriod(
@@ -130,114 +171,157 @@ export function useRollPeriod(
 ): RollPeriodResult & {
   startCalibration: () => void;
   stopCalibration: () => void;
+  exportCSV: () => string;
   calibrationProgress: number;
   timeRemaining: number;
 } {
   const [result, setResult] = useState<RollPeriodResult>({
     period: null,
+    pitchPeriod: null,
     confidence: 0,
+    spectralConfidence: 0,
     samples: 0,
     isMeasuring: false,
     peaks: [],
     currentAngle: 0,
+    parametricRollRisk: false,
+    parametricRollReason: null,
+    sessionSamples: [],
   });
 
   const [calibrationProgress, setCalibrationProgress] = useState(0);
   const [timeRemaining, setTimeRemaining] = useState(0);
 
-  const readingsRef = useRef<SensorReading[]>([]);
-  const filterRef = useRef<BandPassFilter | null>(null);
+  const readingsRef = useRef<RollSessionSample[]>([]);
+  const rollFilterRef = useRef<BandPassFilter | null>(null);
+  const pitchFilterRef = useRef<BandPassFilter | null>(null);
   const animationFrameRef = useRef<number | null>(null);
   const calibrationStartRef = useRef<number>(0);
   const lastSampleTimeRef = useRef<number>(0);
   const isActiveRef = useRef(false);
 
-  // Initialize filter
   useEffect(() => {
-    filterRef.current = new BandPassFilter(SAMPLE_RATE, BANDPASS_LOW, BANDPASS_HIGH);
+    rollFilterRef.current = new BandPassFilter(SAMPLE_RATE, BANDPASS_LOW, BANDPASS_HIGH);
+    pitchFilterRef.current = new BandPassFilter(SAMPLE_RATE, BANDPASS_LOW, 2.0);
+  }, []);
+
+  const evaluateBuffer = useCallback((isMeasuringNow: boolean, currentAngle: number) => {
+    const buffer = readingsRef.current;
+    if (buffer.length < 10) {
+      setResult((prev) => ({
+        ...prev,
+        isMeasuring: isMeasuringNow,
+        currentAngle,
+        sessionSamples: [...buffer],
+      }));
+      return;
+    }
+
+    const filteredRoll = buffer.map((r) => r.filteredRollDeg);
+    const filteredPitch = buffer.map((r) => pitchFilterRef.current?.process(r.pitchDeg) ?? r.pitchDeg);
+    const timestamps = buffer.map((r) => r.timestamp);
+
+    const peaks = detectPeaks(filteredRoll, timestamps);
+    const peakPeriod = calculatePeriodFromPeaks(peaks);
+    const peakConfidence = calculatePeakConfidence(peaks);
+
+    // Run lightweight offline FFT when at least ~1.5s of samples exist
+    const fftResult =
+      filteredRoll.length >= 64
+        ? analyzeRollAndPitchSpectrum(filteredRoll, filteredPitch, SAMPLE_RATE)
+        : {
+            rollPeriod: null,
+            rollFreqHz: null,
+            pitchPeriod: null,
+            pitchFreqHz: null,
+            confidence: 0,
+            parametricRollRisk: false,
+            parametricRollReason: null,
+          };
+
+    const chosenPeriod =
+      fftResult.rollPeriod && fftResult.confidence >= 0.35
+        ? fftResult.rollPeriod
+        : peakPeriod;
+
+    const combinedConfidence =
+      fftResult.confidence > 0 && peakConfidence > 0
+        ? Math.min(1, 0.65 * fftResult.confidence + 0.35 * peakConfidence)
+        : Math.max(fftResult.confidence, peakConfidence);
+
+    setResult({
+      period: chosenPeriod,
+      pitchPeriod: fftResult.pitchPeriod,
+      confidence: combinedConfidence,
+      spectralConfidence: fftResult.confidence,
+      samples: Math.max(peaks.length - 1, 0),
+      isMeasuring: isMeasuringNow,
+      peaks,
+      currentAngle,
+      parametricRollRisk: fftResult.parametricRollRisk,
+      parametricRollReason: fftResult.parametricRollReason,
+      sessionSamples: [...buffer],
+    });
   }, []);
 
   // Sensor reading handler
-  const handleOrientation = useCallback((event: DeviceOrientationEvent) => {
-    if (!isActiveRef.current) return;
+  const handleOrientation = useCallback(
+    (event: DeviceOrientationEvent) => {
+      if (!isActiveRef.current) return;
 
-    const now = Date.now();
-    if (now - lastSampleTimeRef.current < SAMPLE_INTERVAL) return;
-    lastSampleTimeRef.current = now;
+      const now = Date.now();
+      if (now - lastSampleTimeRef.current < SAMPLE_INTERVAL) return;
+      lastSampleTimeRef.current = now;
 
-    // event.gamma = roll (left/right tilt) in degrees [-90, 90]
-    // event.beta = pitch (forward/back tilt) in degrees [-180, 180]
-    const rollAngle = event.gamma ?? 0;
+      const rawRollDeg = event.gamma ?? 0;
+      const pitchDeg = event.beta ?? 0;
+      const filteredRollDeg = rollFilterRef.current?.process(rawRollDeg) ?? rawRollDeg;
 
-    // Apply band-pass filter
-    const filtered = filterRef.current?.process(rollAngle) ?? rollAngle;
+      readingsRef.current.push({
+        timestamp: now,
+        rawRollDeg,
+        filteredRollDeg,
+        pitchDeg,
+      });
 
-    readingsRef.current.push({ timestamp: now, angle: filtered });
-
-    // Keep only recent readings (last 60 seconds)
-    const cutoff = now - 60000;
-    readingsRef.current = readingsRef.current.filter(r => r.timestamp > cutoff);
-
-    // Update current angle display
-    setResult(prev => ({ ...prev, currentAngle: rollAngle }));
-
-    // Detect peaks and calculate period
-    if (readingsRef.current.length >= 10) {
-      const angles = readingsRef.current.map(r => r.angle);
-      const timestamps = readingsRef.current.map(r => r.timestamp);
-      const peaks = detectPeaks(angles, timestamps);
-
-      if (peaks.length >= 2) {
-        const period = calculatePeriodFromPeaks(peaks);
-        const confidence = calculateConfidence(peaks);
-
-        setResult(prev => ({
-          ...prev,
-          period,
-          confidence,
-          samples: peaks.length - 1,
-          peaks,
-        }));
+      // Keep up to 120 seconds (6,000 samples at 50 Hz)
+      const cutoff = now - 120000;
+      if (readingsRef.current.length > 6000) {
+        readingsRef.current = readingsRef.current.filter((r) => r.timestamp > cutoff);
       }
-    }
-  }, []);
+
+      // Throttle heavy FFT evaluation to ~4 Hz while streaming angle smoothly
+      if (readingsRef.current.length % 12 === 0 || readingsRef.current.length < 20) {
+        evaluateBuffer(true, rawRollDeg);
+      } else {
+        setResult((prev) => ({ ...prev, currentAngle: rawRollDeg }));
+      }
+    },
+    [evaluateBuffer]
+  );
 
   // Accelerometer fallback
-  const handleAccelerometer = useCallback((event: any) => {
-    if (!isActiveRef.current) return;
+  const handleAccelerometer = useCallback(
+    (event: any) => {
+      if (!isActiveRef.current) return;
 
-    // Accelerometer gives m/s² in x, y, z
-    // When phone is flat, z ≈ 9.81, x=y≈0
-    // Roll = atan2(y, z) * 180/PI
-    const { x, y, z } = event.reading ?? event;
-    const rollAngle = Math.atan2(y, z) * (180 / Math.PI);
+      const { x = 0, y = 0, z = 9.81 } = event.reading ?? event;
+      const rollAngle = Math.atan2(y, z) * (180 / Math.PI);
+      const pitchAngle = Math.atan2(x, Math.sqrt(y * y + z * z)) * (180 / Math.PI);
 
-    // Create synthetic DeviceOrientationEvent
-    handleOrientation({ gamma: rollAngle, beta: 0, alpha: 0 } as DeviceOrientationEvent);
-  }, [handleOrientation]);
+      handleOrientation({ gamma: rollAngle, beta: pitchAngle, alpha: 0 } as DeviceOrientationEvent);
+    },
+    [handleOrientation]
+  );
 
   const startCalibration = useCallback(() => {
     if (isActiveRef.current) return;
 
-    // Check for Accelerometer API
-    if ('Accelerometer' in window) {
-      try {
-        const accelerometer = new (window as any).Accelerometer({ frequency: SAMPLE_RATE });
-        accelerometer.addEventListener('reading', handleAccelerometer);
-        accelerometer.start();
-        isActiveRef.current = true;
-        (window as any).__neervahak_accelerometer = accelerometer;
-      } catch (e) {
-        console.warn('Accelerometer API failed, falling back to DeviceOrientation');
-        fallbackToOrientation();
-      }
-    } else {
-      fallbackToOrientation();
-    }
-
     function fallbackToOrientation() {
-      if (typeof DeviceOrientationEvent !== 'undefined' &&
-          typeof (DeviceOrientationEvent as any).requestPermission === 'function') {
+      if (
+        typeof DeviceOrientationEvent !== 'undefined' &&
+        typeof (DeviceOrientationEvent as any).requestPermission === 'function'
+      ) {
         (DeviceOrientationEvent as any).requestPermission().then((permission: string) => {
           if (permission === 'granted') {
             window.addEventListener('deviceorientation', handleOrientation);
@@ -250,17 +334,44 @@ export function useRollPeriod(
       }
     }
 
-    // Reset state
+    if ('Accelerometer' in window) {
+      try {
+        const accelerometer = new (window as any).Accelerometer({ frequency: SAMPLE_RATE });
+        accelerometer.addEventListener('reading', handleAccelerometer);
+        accelerometer.start();
+        isActiveRef.current = true;
+        (window as any).__neervahak_accelerometer = accelerometer;
+      } catch {
+        fallbackToOrientation();
+      }
+    } else {
+      fallbackToOrientation();
+    }
+
     readingsRef.current = [];
-    filterRef.current?.reset();
+    rollFilterRef.current?.reset();
+    pitchFilterRef.current?.reset();
     calibrationStartRef.current = Date.now();
-    setResult(prev => ({ ...prev, isMeasuring: true }));
+    lastSampleTimeRef.current = 0;
+    setResult({
+      period: null,
+      pitchPeriod: null,
+      confidence: 0,
+      spectralConfidence: 0,
+      samples: 0,
+      isMeasuring: true,
+      peaks: [],
+      currentAngle: 0,
+      parametricRollRisk: false,
+      parametricRollReason: null,
+      sessionSamples: [],
+    });
   }, [handleOrientation, handleAccelerometer]);
 
   const stopCalibration = useCallback(() => {
+    const wasActive = isActiveRef.current;
     isActiveRef.current = false;
 
-    // Clean up accelerometer
     const accelerometer = (window as any).__neervahak_accelerometer;
     if (accelerometer) {
       accelerometer.removeEventListener('reading', handleAccelerometer);
@@ -268,36 +379,20 @@ export function useRollPeriod(
       (window as any).__neervahak_accelerometer = null;
     }
 
-    // Clean up orientation
     window.removeEventListener('deviceorientation', handleOrientation);
 
-    // Reset progress
     setCalibrationProgress(0);
     setTimeRemaining(0);
 
-    // Compute final result
-    if (readingsRef.current.length >= 10) {
-      const angles = readingsRef.current.map(r => r.angle);
-      const timestamps = readingsRef.current.map(r => r.timestamp);
-      const peaks = detectPeaks(angles, timestamps);
-
-      if (peaks.length >= 2) {
-        const period = calculatePeriodFromPeaks(peaks);
-        const confidence = calculateConfidence(peaks);
-
-        setResult({
-          period,
-          confidence,
-          samples: peaks.length - 1,
-          isMeasuring: false,
-          peaks,
-          currentAngle: 0,
-        });
-      }
+    if (wasActive) {
+      evaluateBuffer(false, 0);
     }
-  }, [handleOrientation, handleAccelerometer]);
+  }, [handleOrientation, handleAccelerometer, evaluateBuffer]);
 
-  // Calibration progress timer
+  const exportCSV = useCallback(() => {
+    return formatRollSessionCSV(readingsRef.current);
+  }, []);
+
   useEffect(() => {
     if (!isCalibrating || !isActiveRef.current) return;
 
@@ -325,7 +420,6 @@ export function useRollPeriod(
     };
   }, [isCalibrating, calibrationDuration, stopCalibration]);
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       stopCalibration();
@@ -339,6 +433,7 @@ export function useRollPeriod(
     ...result,
     startCalibration,
     stopCalibration,
+    exportCSV,
     calibrationProgress,
     timeRemaining,
   };

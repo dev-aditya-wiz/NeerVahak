@@ -1,152 +1,231 @@
 /**
- * NeerVahak - Voice (TTS) Utilities
- * Web Speech API wrapper with offline MP3 fallback support
+ * NeerVahak - Voice (TTS) Utilities & Regional Voice Pack Switcher
+ * Supports all 7 coastal languages (en, hi, ta, ml, gu, bn, or) with
+ * Web Speech API regional voice selection, MP3 offline fallback, and Web Audio chime fallback.
  */
 
 import type { PhraseKey } from '../engine/types';
-import { phrases } from '../data/phrases.json';
+import { phrases, languages } from '../data/phrases.json';
 
-type LangCode = 'ta' | 'gu' | 'ml' | 'bn' | 'or' | 'en';
+export type LangCode = 'en' | 'hi' | 'ta' | 'ml' | 'gu' | 'bn' | 'or';
 
-// Voice phrase cache
-const voiceCache: Map<string, SpeechSynthesisUtterance> = new Map();
+export interface VoicePackInfo {
+  langCode: LangCode;
+  bcp47: string;
+  nativeName: string;
+  voiceName: string;
+  mode: 'native-tts' | 'mp3-or-speech' | 'offline-tone';
+  nativeVoiceAvailable: boolean;
+}
+
+const VOICE_MATCHERS: Record<LangCode, { bcp47: string[]; names: string[] }> = {
+  en: { bcp47: ['en-in', 'en-gb', 'en-us', 'en'], names: ['rishi', 'veena', 'india', 'english'] },
+  hi: { bcp47: ['hi-in', 'hi'], names: ['lekha', 'neel', 'hindi', 'हिन्दी'] },
+  ta: { bcp47: ['ta-in', 'ta-sg', 'ta-lk', 'ta'], names: ['vani', 'valluvar', 'tamil', 'தமிழ்'] },
+  ml: { bcp47: ['ml-in', 'ml'], names: ['malayalam', 'മലയാളം'] },
+  gu: { bcp47: ['gu-in', 'gu'], names: ['gujarati', 'ગુજરાતી'] },
+  bn: { bcp47: ['bn-in', 'bn-bd', 'bn'], names: ['piya', 'bengali', 'bangla', 'বাংলা'] },
+  or: { bcp47: ['or-in', 'od-in', 'or', 'od'], names: ['odia', 'oriya', 'ଓଡ଼ିଆ'] },
+};
+
 let voicesLoaded = false;
 let cachedVoices: SpeechSynthesisVoice[] = [];
 
+export function normalizeLangCode(lang?: string): LangCode {
+  const valid: LangCode[] = ['en', 'hi', 'ta', 'ml', 'gu', 'bn', 'or'];
+  if (lang && valid.includes(lang as LangCode)) {
+    return lang as LangCode;
+  }
+  return 'en';
+}
+
 /**
- * Get available voices (may need to wait for loading)
+ * Get available speech synthesis voices with a non-blocking timeout.
  */
 export async function getAvailableVoices(): Promise<SpeechSynthesisVoice[]> {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return [];
+  }
+
   if (voicesLoaded && cachedVoices.length > 0) {
     return cachedVoices;
   }
 
+  const immediate = window.speechSynthesis.getVoices();
+  if (immediate.length > 0) {
+    cachedVoices = immediate;
+    voicesLoaded = true;
+    return immediate;
+  }
+
   return new Promise((resolve) => {
-    const voices = speechSynthesis.getVoices();
-    if (voices.length > 0) {
-      cachedVoices = voices;
-      voicesLoaded = true;
-      resolve(voices);
-    } else {
-      speechSynthesis.onvoiceschanged = () => {
-        cachedVoices = speechSynthesis.getVoices();
+    let settled = false;
+    const finish = (voices: SpeechSynthesisVoice[]) => {
+      if (settled) return;
+      settled = true;
+      if (voices.length > 0) {
+        cachedVoices = voices;
         voicesLoaded = true;
-        resolve(cachedVoices);
-      };
+      }
+      resolve(voices);
+    };
+
+    const timer = setTimeout(() => {
+      finish(window.speechSynthesis.getVoices());
+    }, 350);
+
+    const prevHandler = window.speechSynthesis.onvoiceschanged;
+    window.speechSynthesis.onvoiceschanged = (ev) => {
+      if (typeof prevHandler === 'function') {
+        prevHandler.call(window.speechSynthesis, ev);
+      }
+      clearTimeout(timer);
+      finish(window.speechSynthesis.getVoices());
+    };
+  });
+}
+
+/**
+ * Find the best available voice for the given language pack.
+ */
+export function findBestVoice(langCode: LangCode, voicesInput?: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return null;
+  const voices = voicesInput ?? (cachedVoices.length > 0 ? cachedVoices : window.speechSynthesis.getVoices());
+  if (voices.length === 0) return null;
+
+  const matcher = VOICE_MATCHERS[langCode] ?? VOICE_MATCHERS.en;
+
+  // 1. Exact BCP-47 locale match (e.g., ta-IN, hi-IN)
+  for (const tag of matcher.bcp47) {
+    const exact = voices.find((v) => v.lang.toLowerCase() === tag);
+    if (exact) return exact;
+  }
+
+  // 2. Prefix match (e.g., ta_IN, ta-LK)
+  for (const tag of matcher.bcp47) {
+    const prefix = tag.split('-')[0];
+    const match = voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
+    if (match) return match;
+  }
+
+  // 3. Name keyword match
+  const byName = voices.find((v) => {
+    const nameLower = v.name.toLowerCase();
+    return matcher.names.some((kw) => nameLower.includes(kw));
+  });
+
+  return byName ?? null;
+}
+
+/**
+ * Returns live status metadata for the selected language's voice pack.
+ */
+export function getVoicePackInfo(lang: string): VoicePackInfo {
+  const langCode = normalizeLangCode(lang);
+  const langMeta = languages.find((l) => l.code === langCode) ?? languages[0];
+  const voice = findBestVoice(langCode);
+
+  return {
+    langCode,
+    bcp47: langMeta.ttsLang,
+    nativeName: langMeta.nativeName,
+    voiceName: voice ? voice.name : `${langMeta.nativeName} (${langMeta.ttsLang})`,
+    mode: voice ? 'native-tts' : 'mp3-or-speech',
+    nativeVoiceAvailable: Boolean(voice),
+  };
+}
+
+/**
+ * Speak text using Web Speech API with the active language's voice pack.
+ */
+export async function speak(text: string, langCode: LangCode = 'en'): Promise<boolean> {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+    return false;
+  }
+
+  const voices = await getAvailableVoices();
+  const normalized = normalizeLangCode(langCode);
+  const langMeta = languages.find((l) => l.code === normalized);
+  const targetLocale = langMeta?.ttsLang || (normalized === 'en' ? 'en-IN' : `${normalized}-IN`);
+
+  window.speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(text);
+  const voice = findBestVoice(normalized, voices);
+  if (voice) {
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+  } else {
+    utterance.lang = targetLocale;
+  }
+
+  utterance.rate = 0.96;
+  utterance.pitch = 1.0;
+  utterance.volume = 1.0;
+
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (ok: boolean) => {
+      if (settled) return;
+      settled = true;
+      resolve(ok);
+    };
+    const guard = setTimeout(() => done(true), 6500);
+    utterance.onend = () => {
+      clearTimeout(guard);
+      done(true);
+    };
+    utterance.onerror = () => {
+      clearTimeout(guard);
+      done(false);
+    };
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      clearTimeout(guard);
+      done(false);
     }
   });
 }
 
 /**
- * Find the best available offline voice for a language
- */
-export function findBestVoice(langCode: LangCode): SpeechSynthesisVoice | null {
-  const voices = speechSynthesis.getVoices();
-
-  if (voices.length === 0) return null;
-
-  // Try exact language match first (e.g., ta-IN for Tamil India)
-  const exactMatch = voices.find(v =>
-    v.lang.toLowerCase() === `${langCode}-in` ||
-    v.lang.toLowerCase() === `pt-pt` ||
-    v.lang.includes(langCode)
-  );
-
-  if (exactMatch) return exactMatch;
-
-  // Fallback to any Indian voice or local language
-  const fallbackVoice = voices.find(v =>
-    v.lang.includes(langCode) ||
-    v.name.toLowerCase().includes(['tamil', 'gujarati', 'malayalam', 'bengali', 'oriya', 'odia'][langCode === 'en' ? 0 : ['ta', 'gu', 'ml', 'bn', 'or'].indexOf(langCode) || 0] as string) ||
-    ['tamil', 'gujarati', 'malayalam', 'bengali', 'odisha'][langCode === 'en' ? 0 : ['ta', 'gu', 'ml', 'bn', 'or'].indexOf(langCode) || 0]
-  );
-
-  return fallbackVoice || null;
-}
-
-/**
- * Speak text using Web Speech API with preferred language
- */
-export async function speak(text: string, langCode: LangCode = 'en'): Promise<boolean> {
-  if (!('speechSynthesis' in window)) {
-    console.warn('Web Speech API not available');
-    return false;
-  }
-
-  // Cancel any ongoing speech
-  speechSynthesis.cancel();
-
-  const utterance = new SpeechSynthesisUtterance(text);
-
-  // Set voice
-  const voice = findBestVoice(langCode);
-  if (voice) {
-    utterance.voice = voice;
-  }
-
-  // Set language
-  utterance.lang = langCode === 'en' ? 'en-US' : `${langCode}-IN`;
-  utterance.rate = 1.0;
-  utterance.pitch = 1.0;
-  utterance.volume = 1.0;
-
-  return new Promise((resolve) => {
-    utterance.onend = () => resolve(true);
-    utterance.onerror = () => resolve(false);
-    speechSynthesis.speak(utterance);
-  });
-}
-
-/**
- * Get phrase in selected language
+ * Get phrase in selected language from phrases.json
  */
 export function getPhrase(phraseKey: PhraseKey, langCode: LangCode = 'en'): string {
-  const phraseSet = phrases as Record<string, Record<LangCode, string>>;
+  const phraseSet = phrases as Record<string, Record<string, string>>;
+  const normalized = normalizeLangCode(langCode);
 
   if (!phraseSet[phraseKey]) {
-    console.warn(`Phrase key not found: ${phraseKey}`);
     return phraseKey;
   }
 
-  // Try requested language first
-  if (phraseSet[phraseKey][langCode]) {
-    return phraseSet[phraseKey][langCode];
-  }
-
-  // Fallback to English
-  return phraseSet[phraseKey]['en'] || phraseKey;
+  return phraseSet[phraseKey][normalized] || phraseSet[phraseKey].en || phraseKey;
 }
 
-/**
- * Get localized label for a phrase type
- */
 export function getVerdictLabel(verdict: 'safe' | 'caution' | 'danger', langCode: LangCode): string {
   return getPhrase(verdict, langCode);
 }
 
-/**
- * Get action advice in local language
- */
 export function getActionAdvice(verdict: 'safe' | 'caution' | 'danger', langCode: LangCode): string {
-  switch (verdict) {
-    case 'safe': return getPhrase('safe', langCode);
-    case 'caution': return getPhrase('caution', langCode);
-    case 'danger': return getPhrase('danger', langCode);
+  return getPhrase(verdict, langCode);
+}
+
+/**
+ * Play pre-recorded MP3 fallback if available in /public/voices/
+ */
+export async function playMP3Fallback(phraseKey: string, langCode: string): Promise<boolean> {
+  if (typeof Audio === 'undefined') return false;
+  try {
+    const audio = new Audio(`/voices/${langCode}_${phraseKey}.mp3`);
+    await audio.play();
+    return true;
+  } catch {
+    return false;
   }
 }
 
-/**
- * Play pre-recorded MP3 fallback if available
- */
-export function playMP3Fallback(phraseKey: string, langCode: string): void {
-  const audio = new Audio(`/voices/${langCode}_${phraseKey}.mp3`);
-  audio.play().catch(e => console.warn('MP3 playback failed:', e));
-}
-
-/**
- * Check if MP3 fallback exists
- */
 export async function checkMP3Exists(langCode: string, phraseKey: string): Promise<boolean> {
+  if (typeof Audio === 'undefined') return false;
   return new Promise((resolve) => {
     const audio = new Audio();
     audio.src = `/voices/${langCode}_${phraseKey}.mp3`;
@@ -156,54 +235,114 @@ export async function checkMP3Exists(langCode: string, phraseKey: string): Promi
   });
 }
 
+function playSafetyTone(verdict: 'safe' | 'caution' | 'danger'): void {
+  if (typeof window === 'undefined') return;
+  const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return;
+  try {
+    const ctx = new AudioCtx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = verdict === 'danger' ? 'sawtooth' : 'sine';
+    osc.frequency.value = verdict === 'safe' ? 660 : verdict === 'caution' ? 480 : 320;
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.3);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.32);
+  } catch {
+    // AudioContext blocked before user gesture
+  }
+}
+
 /**
- * Combined speak: prefer Web Speech API, fallback to MP3
+ * Combined speak: resolves ANY phrase key from phrases.json in the selected language,
+ * uses the regional Web Speech voice pack, and falls back to MP3 or safety chime.
  */
 export async function speakWithFallback(
   phraseKeyOrText: PhraseKey | string,
   langCode: LangCode = 'en'
 ): Promise<void> {
-  // Determine if phraseKeyOrText is a phrase key or direct text
-  const message = typeof phraseKeyOrText === 'string' && ['safe', 'caution', 'danger', 'greeting'].includes(phraseKeyOrText)
-    ? getPhrase(phraseKeyOrText as PhraseKey, langCode)
-    : (phraseKeyOrText as string);
+  const normalized = normalizeLangCode(langCode);
+  const phraseMap = phrases as Record<string, Record<string, string>>;
+  const isKnownKey = typeof phraseKeyOrText === 'string' && phraseKeyOrText in phraseMap;
 
-  // Try Web Speech API first
-  await speak(message, langCode);
-}
+  const message = isKnownKey
+    ? getPhrase(phraseKeyOrText as PhraseKey, normalized)
+    : String(phraseKeyOrText);
 
-/**
- * Preload critical voice phrases
- */
-export async function preloadCriticalVoicePhrases(langCode: LangCode): Promise<void> {
-  const criticalPhrases: PhraseKey[] = ['safe', 'caution', 'danger', 'greeting'];
+  const spoken = await speak(message, normalized);
+  if (spoken) return;
 
-  for (const phrase of criticalPhrases) {
-    checkMP3Exists(langCode, phrase).then(exists => {
-      if (!exists) {
-        console.log(`MP3 fallback needed for ${langCode}:${phrase}`);
-      }
-    });
+  if (isKnownKey) {
+    const playedMp3 = await playMP3Fallback(phraseKeyOrText, normalized);
+    if (playedMp3) return;
+  }
+
+  if (phraseKeyOrText === 'safe' || phraseKeyOrText === 'caution' || phraseKeyOrText === 'danger') {
+    playSafetyTone(phraseKeyOrText);
   }
 }
 
 /**
- * Stop any ongoing speech
+ * Switches the active language + voice pack globally, persists preference,
+ * updates <html lang="...">, and optionally announces the switch in the new voice pack.
  */
+export async function switchVoicePack(lang: string, announce = true): Promise<VoicePackInfo> {
+  const normalized = normalizeLangCode(lang);
+  stopSpeech();
+
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = normalized;
+  }
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem('neervahak_lang', normalized);
+    } catch {
+      // Storage unavailable
+    }
+  }
+
+  await getAvailableVoices();
+  const info = getVoicePackInfo(normalized);
+
+  if (announce) {
+    void speakWithFallback('language_switched', normalized);
+  }
+
+  return info;
+}
+
+export function loadSavedLanguage(): LangCode {
+  if (typeof localStorage === 'undefined') return 'en';
+  try {
+    const saved = localStorage.getItem('neervahak_lang');
+    return normalizeLangCode(saved ?? 'en');
+  } catch {
+    return 'en';
+  }
+}
+
+export async function preloadCriticalVoicePhrases(langCode: LangCode): Promise<void> {
+  const criticalPhrases: PhraseKey[] = ['safe', 'caution', 'danger', 'greeting'];
+  await Promise.all(criticalPhrases.map((phrase) => checkMP3Exists(langCode, phrase)));
+}
+
 export function stopSpeech(): void {
-  speechSynthesis.cancel();
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
 }
 
-/**
- * Pause speech
- */
 export function pauseSpeech(): void {
-  speechSynthesis.pause();
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.pause();
+  }
 }
 
-/**
- * Resume speech
- */
 export function resumeSpeech(): void {
-  speechSynthesis.resume();
+  if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+    window.speechSynthesis.resume();
+  }
 }

@@ -9,6 +9,7 @@ export interface BoatSpec {
   nameLocal: Record<string, string>;
   region: string[];
   image: string;
+  modelUrl?: string;
   // Hull geometry (meters)
   L: number;       // Length overall
   B: number;       // Beam
@@ -19,6 +20,16 @@ export interface BoatSpec {
   // Stability thresholds (meters)
   GM_safe: number;
   GM_caution: number;
+  // Hull type for Wolfson guidance
+  deckType: 'open' | 'decked';
+  deckConfiguration?: 'continuous' | 'stepped' | 'open';
+  // Optional molded depth & CAD styling
+  depth?: number;  // molded depth D (m), defaults to T * 1.5 for traditional craft
+  bowFlare?: number; // 0 (vertical) to 1 (strong flare)
+  sternType?: 'transom' | 'double_ended';
+  owner?: string;
+  regNo?: string;
+  isCustom?: boolean;
   // Optional validation points
   GZ_validation?: { angle: number; GZ_min: number }[];
   description: string;
@@ -49,6 +60,11 @@ export interface LoadState {
   totalFuelWeight: number;
   totalGearWeight: number;
   totalIceWeight: number;
+  // Free-surface effect options (MGN 526)
+  freeSurfaceOptions?: {
+    looseCatchOnDeck: boolean;
+    bilgeWaterDepthCm: number;
+  };
 }
 
 export interface GZPoint {
@@ -66,6 +82,9 @@ export interface PhysicsResult {
   GM: number;        // Metacentric Height (m)
   // Derived metrics
   displacement: number;      // tonnes
+  lightshipDisplacement?: number; // tonnes (empty vessel)
+  effectiveDraft?: number;   // meters (T + sinkage)
+  sinkageM?: number;         // meters from added load
   waterplaneArea: number;    // m²
   secondMomentWaterplane: number; // m⁴
   // GZ Curve
@@ -83,6 +102,22 @@ export interface PhysicsResult {
   // Verdict
   verdict: VerdictLevel;
   confidence: number; // 0-1
+  // Wolfson & Free-Surface (MGN 526)
+  wolfson?: {
+    wolfsonZone: 'green' | 'amber' | 'red';
+    HsAmber: number;           // Significant wave height threshold (m)
+    HsRed: number;             // Red zone threshold (m)
+    freeboardCm: number;       // Remaining operational freeboard (cm)
+    minFreeboardCm: number;    // Minimum operational freeboard (cm)
+    FAmberCm?: number;         // Amber freeboard threshold (cm, decked vessels)
+    FRedCm: number;            // Red freeboard threshold (cm)
+    freeboardMarkPositionM: number; // Position on hull (m from stern 25% LOA)
+  };
+  freeSurface?: {
+    correctionM: number;      // GM reduction from free-surface effect
+    looseCatchOnDeck: boolean;
+    bilgeWaterDepthCm: number;
+  };
 }
 
 export type VerdictLevel = 'safe' | 'caution' | 'danger';
@@ -156,7 +191,12 @@ export interface PhraseSet {
   move_weight_starboard: string;
   reduce_speed: string;
   greeting: string;
+  free_surface_warning: string;
+  sunlight_mode: string;
+  language_switched: string;
 }
+
+export type PhraseKey = keyof PhraseSet;
 
 export interface AppSettings {
   language: string;
@@ -166,4 +206,12 @@ export interface AppSettings {
   hapticsEnabled: boolean;
   highContrast: boolean;
   demoMode: boolean;
+}
+
+export interface StoredSession {
+  id: string;
+  boatId: string;
+  timestamp: number;
+  load: LoadState;
+  physics: PhysicsResult;
 }

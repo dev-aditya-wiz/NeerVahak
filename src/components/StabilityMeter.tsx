@@ -1,6 +1,8 @@
 import React from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle } from 'lucide-react';
 import type { BoatSpec, PhysicsResult } from '../engine/types';
+import { GooeyGauge } from './GooeyGauge';
+import { WaterCard } from './WaterCard';
 
 interface StabilityMeterProps {
   physics: PhysicsResult;
@@ -17,7 +19,6 @@ export const StabilityMeter: React.FC<StabilityMeterProps> = ({
 
   React.useEffect(() => {
     const handleOrientation = (e: DeviceOrientationEvent) => {
-      // Gamma is roll in degrees
       if (e.gamma !== null) setTilt(e.gamma);
     };
     window.addEventListener('deviceorientation', handleOrientation);
@@ -25,7 +26,6 @@ export const StabilityMeter: React.FC<StabilityMeterProps> = ({
   }, []);
 
   const getVerdictColor = (verdict: 'safe' | 'caution' | 'danger') => {
-    // ... (rest of the code)
     switch (verdict) {
       case 'safe': return '#059669';
       case 'caution': return '#d97706';
@@ -33,7 +33,6 @@ export const StabilityMeter: React.FC<StabilityMeterProps> = ({
     }
   };
 
-  // ... rest of the helper functions unchanged ...
   const getVerdictBg = (verdict: 'safe' | 'caution' | 'danger') => {
     switch (verdict) {
       case 'safe': return '#d1fae5';
@@ -51,32 +50,38 @@ export const StabilityMeter: React.FC<StabilityMeterProps> = ({
   };
 
   const verdictText = {
-    safe: currentLanguage === 'ta' ? 'நிலைமை பாதுகாப்பானது' :
+    safe: currentLanguage === 'hi' ? 'सुरक्षित' :
+          currentLanguage === 'ta' ? 'நிலைமை பாதுகாப்பானது' :
           currentLanguage === 'gu' ? 'સુરક્ષિત છે' :
           currentLanguage === 'ml' ? 'സുരക്ഷിതമാണ്' :
           currentLanguage === 'bn' ? 'নিরাপদ' :
           currentLanguage === 'or' ? 'ସୁରକ୍ଷିତ' :
           'SAFE',
-    caution: currentLanguage === 'ta' ? 'எச்சரிக்கை' :
+    caution: currentLanguage === 'hi' ? 'सावधानी' :
+             currentLanguage === 'ta' ? 'எச்சரிக்கை' :
              currentLanguage === 'gu' ? 'સાવચેતી' :
-             currentLanguage === 'ml' ? 'അവസരം' :
+             currentLanguage === 'ml' ? 'ജാഗ്രത' :
              currentLanguage === 'bn' ? 'সতর্ক' :
              currentLanguage === 'or' ? 'ସତର୍କ' :
              'CAUTION',
-    danger: currentLanguage === 'ta' ? 'ஆபத்து' :
-            currentLanguage === 'gu' ? 'અપાય' :
+    danger: currentLanguage === 'hi' ? 'खतरा' :
+            currentLanguage === 'ta' ? 'ஆபத்து' :
+            currentLanguage === 'gu' ? 'જોખમ' :
             currentLanguage === 'ml' ? 'അപകടം' :
             currentLanguage === 'bn' ? 'ঝুঁকি' :
-            currentLanguage === 'or' ? 'ଅପାୟ' :
+            currentLanguage === 'or' ? 'ବିପଦ' :
             'DANGER',
   };
 
   return (
     <div className="space-y-6">
-      {/* ... verdict banner unchanged ... */}
+      {/* Verdict Banner */}
       <div
-        className="border border-border-light dark:border-border-dark rounded-xl p-6 text-center"
-        style={{ backgroundColor: getVerdictBg(physics.verdict) }}
+        className="border-2 border-border-light dark:border-border-dark rounded-2xl p-6 text-center text-slate-900"
+        style={{
+          backgroundColor: getVerdictBg(physics.verdict),
+          borderColor: getVerdictColor(physics.verdict),
+        }}
       >
         <div className="flex items-center justify-center gap-3 mb-3">
           <div
@@ -85,16 +90,16 @@ export const StabilityMeter: React.FC<StabilityMeterProps> = ({
           >
             {getVerdictIcon(physics.verdict)}
           </div>
-          <h3 className="text-2xl font-bold text-fg-light dark:text-fg-dark">
+          <h3 className="text-2xl font-extrabold text-slate-900 m-0">
             {verdictText[physics.verdict]}
           </h3>
         </div>
 
-        <p className="text-lg font-medium text-fg-light dark:text-fg-dark">
+        <p className="text-lg font-bold text-slate-900 m-0">
           GM: {physics.GM.toFixed(2)} m
         </p>
 
-        <p className="text-sm text-muted-light dark:text-muted-dark mt-2">
+        <p className="text-sm text-slate-700 mt-1 mb-0">
           Confidence: {Math.round(physics.confidence * 100)}%
           {physics.GM_measured && (
             <span className="block">
@@ -104,24 +109,20 @@ export const StabilityMeter: React.FC<StabilityMeterProps> = ({
         </p>
       </div>
 
-      {/* Stability Gauge - Now with live tilt */}
-      <div className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-6">
-        <h3 className="font-semibold mb-4">Live Stability Gauge</h3>
-        <p className="text-xs text-muted-light mb-2">Tilt phone to simulate boat roll: {tilt.toFixed(1)}°</p>
-
-        <div className="mb-2">
-          <div className="relative h-12 bg-bg-light dark:bg-bg-dark rounded-full overflow-hidden border border-border-light dark:border-border-dark">
-            {/* Pointer with tilt influence */}
-            <div
-              className="absolute top-0 h-full w-1 border-4 border-accent-light bg-accent-light rounded-full flex items-center justify-center transition-transform"
-              style={{
-                left: `${Math.min(100, Math.max(0, (physics.GM / boat.GM_safe) * 100 + tilt * 0.5))}%`,
-              }}
-            />
-          </div>
-        </div>
-      </div>
-      {/* ... rest of the component unchanged ... */}
+      {/* Gooey Liquid Stability Gauge with Live Tilt */}
+      <WaterCard
+        title="Live Stability Gauge"
+        subtitle={`Tilt phone to simulate boat roll: ${tilt.toFixed(1)}°`}
+      >
+        <GooeyGauge
+          value={Math.max(0, physics.GM)}
+          max={Math.max(0.6, boat.GM_safe * 1.4)}
+          verdict={physics.verdict}
+          tiltDeg={tilt}
+          size="lg"
+          hapticOnVerdictChange
+        />
+      </WaterCard>
     </div>
   );
 };

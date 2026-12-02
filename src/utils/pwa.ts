@@ -3,6 +3,7 @@
  * Service worker registration, install prompt, and offline handling
  */
 
+import React from 'react';
 import { savePreferences, loadPreferences } from './storage';
 
 let deferredPrompt: any = null;
@@ -169,7 +170,7 @@ function dispatchEvent(event: CustomEvent): void {
 
 // Export hooks for React components
 export const usePWAState = () => {
-  const [canInstall, setCanInstall] = React.useState(canInstall());
+  const [canInstallPrompt, setCanInstall] = React.useState(canInstall());
   const [isInstalledState, setIsInstalled] = React.useState(checkIfInstalled());
   const [isOnlineState, setIsOnline] = React.useState(isOnline());
 
@@ -187,10 +188,6 @@ export const usePWAState = () => {
     // Network status
     const Unsubscribe = onNetworkChange(setIsOnline);
 
-    // Check initial state
-    setIsInstalled(checkIfInstalled());
-    setCanInstall(canInstall());
-
     return () => {
       Unsubscribe();
       window.removeEventListener('pwa-install-available', handleInstallAvailable);
@@ -198,5 +195,5 @@ export const usePWAState = () => {
     };
   }, []);
 
-  return { canInstall, isInstalled: isInstalledState, isOnline: isOnlineState };
+  return { canInstall: canInstallPrompt, isInstalled: isInstalledState, isOnline: isOnlineState };
 };

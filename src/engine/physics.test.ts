@@ -19,7 +19,24 @@ import {
   findMaxGZ,
   findVanishingStabilityAngle,
   calculateAreaUnderGZCurve,
+  calculateWaveHeightThresholds,
+  calculateWolfsonFreeboard,
+  calculateMinFreeboard,
+  getFreeboardMarkDimensions,
 } from './physics';
+import { extractDominantPeriodFFT, analyzeRollAndPitchSpectrum } from './fft';
+import { BandPassFilter, calculatePeriodFromPeaks, detectPeaks } from '../hooks/useRollPeriod';
+import { checkRollPeriodDrift } from '../utils/storage';
+import { calculateVesselJsPhysics } from './vesseljsAdapter';
+import {
+  calculateAnnex1FreeboardRequirement,
+  checkMgn503OperationalLimit,
+  calculateWolfsonFullStability,
+  simulateDerrickLift,
+  calculateSubdividedFSE,
+  evaluateFigure1Flowchart,
+} from './mgn526';
+import { calculateExtendedHydrostatics, generateHullSTL, generateLinesPlan } from './cadGeometry';
 import type { BoatSpec, LoadItem, LoadState } from './types';
 
 // Test data: Common boat specs
@@ -37,6 +54,7 @@ const testBoat: BoatSpec = {
   KG_base: 0.35,
   GM_safe: 0.50,
   GM_caution: 0.15,
+  deckType: 'decked',
   description: 'Test boat for unit tests',
 };
 
@@ -517,5 +535,290 @@ describe('Integration with Known Data', () => {
     // Note: the physics engine may not reduce GM for symmetric load at center
     // This test verifies the calculation runs without error
     expect(loaded.GM).toBeDefined();
+  });
+});
+
+// ===========================================
+// Phase 5: MGN 526, FSE, FFT, Drift & Vessel.js Benchmarks
+// ===========================================
+
+describe('MGN 526 (F) Wolfson Benchmarks (Appendix 1)', () => {
+  it('matches 13.91 m decked vessel benchmark (Hs_amber ≈ 1.56 m, F_amber ≈ 55 cm)', () => {
+    const deckedVessel: BoatSpec = {
+      ...testBoat,
+      id: 'mgn526_decked_13_91',
+      L: 13.91,
+      B: 4.89,
+      T: 1.4,
+      depth: 2.1,
+      deckType: 'decked',
+    };
+
+    const { HsAmber, HsRed } = calculateWaveHeightThresholds(deckedVessel.L);
+    expect(HsAmber).toBeCloseTo(1.56, 2);
+    expect(HsRed).toBeCloseTo(0.78, 2);
+
+    const wolfson = calculateWolfsonFreeboard(deckedVessel, HsAmber, HsRed, 0.70);
+    expect(wolfson.FAmberCm).toBeCloseTo(54.91, 1); // ~55 cm
+    expect(wolfson.FRedCm).toBeCloseTo(27.45, 1);
+    expect(wolfson.wolfsonZone).toBe('green');
+    expect(wolfson.freeboardMarkPositionM).toBeCloseTo(0.25 * 13.91, 2);
+
+    const markDims = getFreeboardMarkDimensions(wolfson);
+    expect(markDims.heightCm).toBeCloseTo(0.5 * wolfson.FRedCm, 2);
+    expect(markDims.widthCm).toBeCloseTo(0.25 * wolfson.FRedCm, 2);
+  });
+
+  it('matches 6.44 m open vessel benchmark (Hs_red ≈ 0.45 m, F_red ≈ 48 cm) and never assigns green', () => {
+    const openVessel: BoatSpec = {
+      ...testBoat,
+      id: 'mgn526_open_6_44',
+      L: 6.44,
+      B: 2.66,
+      T: 0.45,
+      depth: 1.05,
+      deckType: 'open',
+    };
+
+    const { HsAmber, HsRed } = calculateWaveHeightThresholds(openVessel.L);
+    expect(HsAmber).toBeCloseTo(0.89, 2);
+    expect(HsRed).toBeCloseTo(0.45, 2);
+
+    // Even with generous freeboard (0.60 m = 60 cm), open vessels are restricted to amber/red (never green)
+    const highFreeboard = calculateWolfsonFreeboard(openVessel, HsAmber, HsRed, 0.60);
+    expect(highFreeboard.FRedCm).toBeCloseTo(47.84, 1); // ~48 cm
+    expect(highFreeboard.wolfsonZone).toBe('amber');
+
+    // Freeboard below F_red (~48 cm) -> red zone
+    const lowFreeboard = calculateWolfsonFreeboard(openVessel, HsAmber, HsRed, 0.40);
+    expect(lowFreeboard.wolfsonZone).toBe('red');
+  });
+
+  it('interpolates minimum operational freeboard per MGN 526 Annex 1 & 2', () => {
+    expect(calculateMinFreeboard(6.44, 'open')).toBe(40);
+    expect(calculateMinFreeboard(14.99, 'open')).toBeCloseTo(69, 1);
+    expect(calculateMinFreeboard(7.0, 'decked')).toBe(30);
+    expect(calculateMinFreeboard(14.99, 'decked')).toBeCloseTo(62.7, 1);
+  });
+});
+
+describe('Free-Surface Effect (FSE) GM & GZ Reduction', () => {
+  it('reduces GM and max GZ when looseCatchOnDeck is toggled on', () => {
+    const baseLoad: LoadState = {
+      items: [
+        {
+          id: 'catch1',
+          type: 'catch',
+          name: 'Catch',
+          count: 10,
+          weightPerUnit: 15,
+          totalWeight: 150,
+          position: { x: 0, y: 0, z: 0 },
+        },
+      ],
+      totalWeight: 150,
+      totalCatchWeight: 150,
+      totalCrewWeight: 0,
+      totalFuelWeight: 0,
+      totalGearWeight: 0,
+      totalIceWeight: 0,
+      freeSurfaceOptions: { looseCatchOnDeck: false, bilgeWaterDepthCm: 0 },
+    };
+
+    const fseLoad: LoadState = {
+      ...baseLoad,
+      freeSurfaceOptions: { looseCatchOnDeck: true, bilgeWaterDepthCm: 0 },
+    };
+
+    const dryPhysics = calculatePhysics(testBoat, baseLoad);
+    const wetPhysics = calculatePhysics(testBoat, fseLoad);
+
+    expect(wetPhysics.freeSurface?.correctionM).toBeGreaterThan(0.05);
+    expect(wetPhysics.KG).toBeGreaterThan(dryPhysics.KG);
+    expect(wetPhysics.GM).toBeLessThan(dryPhysics.GM);
+    expect(wetPhysics.maxGZ).toBeLessThan(dryPhysics.maxGZ);
+  });
+});
+
+describe('FFT Roll Period & MARIN Peak-to-Peak Fixes', () => {
+  it('extracts T = 3.2 s from synthetic 50 Hz roll signal with 12 Hz engine-vibration noise', () => {
+    const fs = 50; // Hz
+    const durationSec = 20;
+    const totalSamples = fs * durationSec;
+    const truePeriod = 3.2; // seconds (0.3125 Hz)
+    const engineFreq = 12.0; // Hz engine vibration
+
+    const filter = new BandPassFilter(fs, 0.08, 1.5);
+    const rawRoll: number[] = [];
+    const filteredRoll: number[] = [];
+    const timestamps: number[] = [];
+
+    for (let i = 0; i < totalSamples; i++) {
+      const t = i / fs;
+      const signal = 8 * Math.sin((2 * Math.PI * t) / truePeriod) + 3 * Math.sin(2 * Math.PI * engineFreq * t);
+      rawRoll.push(signal);
+      filteredRoll.push(filter.process(signal));
+      timestamps.push(i * (1000 / fs));
+    }
+
+    // FFT extraction over filtered buffer
+    const fftResult = extractDominantPeriodFFT(filteredRoll, fs, 0.1, 1.5);
+    expect(fftResult.dominantPeriod).not.toBeNull();
+    expect(fftResult.dominantPeriod!).toBeCloseTo(truePeriod, 1);
+    expect(fftResult.confidence).toBeGreaterThan(0.7);
+
+    // Peak-to-peak period fix verification (no erroneous *2 multiplier)
+    const peaks = detectPeaks(filteredRoll.slice(100), timestamps.slice(100));
+    const peakPeriod = calculatePeriodFromPeaks(peaks);
+    expect(peakPeriod).not.toBeNull();
+    expect(peakPeriod!).toBeCloseTo(truePeriod, 1);
+  });
+
+  it('flags parametric roll risk when T_roll ≈ 2 * T_pitch', () => {
+    const fs = 50;
+    const n = 1000; // 20s
+    const roll = Array.from({ length: n }, (_, i) => 6 * Math.sin((2 * Math.PI * (i / fs)) / 4.0));
+    const pitch = Array.from({ length: n }, (_, i) => 3 * Math.sin((2 * Math.PI * (i / fs)) / 2.0));
+
+    const spectrum = analyzeRollAndPitchSpectrum(roll, pitch, fs);
+    expect(spectrum.rollPeriod).toBeCloseTo(4.0, 1);
+    expect(spectrum.pitchPeriod).toBeCloseTo(2.0, 1);
+    expect(spectrum.parametricRollRisk).toBe(true);
+  });
+
+  it('detects calm-harbor baseline roll-period drift >= 15%', () => {
+    const okDrift = checkRollPeriodDrift(2.0, 2.1);
+    expect(okDrift.drifted).toBe(false);
+
+    const warnDrift = checkRollPeriodDrift(2.0, 2.45);
+    expect(warnDrift.drifted).toBe(true);
+    expect(warnDrift.driftPct).toBeCloseTo(22.5, 1);
+  });
+});
+
+describe('Vessel.js Adapter Consistency & Fallback', () => {
+  it('returns consistent stability metrics and preserves FSE without throwing', () => {
+    const load: LoadState = {
+      items: [
+        {
+          id: 'crew1',
+          type: 'crew',
+          name: '2 Crew',
+          count: 2,
+          weightPerUnit: 70,
+          totalWeight: 140,
+          position: { x: 0, y: 0, z: 0 },
+        },
+      ],
+      totalWeight: 140,
+      totalCatchWeight: 0,
+      totalCrewWeight: 140,
+      totalFuelWeight: 0,
+      totalGearWeight: 0,
+      totalIceWeight: 0,
+      freeSurfaceOptions: { looseCatchOnDeck: true, bilgeWaterDepthCm: 0 },
+    };
+
+    const analytical = calculatePhysics(testBoat, load);
+    const vesseljsRes = calculateVesselJsPhysics(testBoat, load);
+
+    expect(Number.isFinite(vesseljsRes.GM)).toBe(true);
+    expect(vesseljsRes.KB).toBeGreaterThan(0);
+    expect(vesseljsRes.BM).toBeGreaterThan(0);
+    expect(vesseljsRes.displacement).toBeGreaterThan(0.5);
+    expect(vesseljsRes.freeSurface?.correctionM).toBeCloseTo(analytical.freeSurface?.correctionM ?? 0, 3);
+  });
+});
+
+describe('Complete MGN 526 (F) Engine & Naval CAD Prototyping', () => {
+  it('evaluates Annex 1 stepped vs continuous decked requirements and MGN 503 20-mile limit', () => {
+    const stepped = calculateAnnex1FreeboardRequirement(10.0, 'decked', 'stepped');
+    expect(stepped.minFreeboardCm).toBeGreaterThan(20);
+    expect(stepped.stations.length).toBe(7);
+
+    const openUnder40 = checkMgn503OperationalLimit(32, 'open');
+    expect(openUnder40.restrictedTo20Miles).toBe(true);
+    const deckedOver30 = checkMgn503OperationalLimit(35, 'decked');
+    expect(deckedOver30.restrictedTo20Miles).toBe(false);
+  });
+
+  it('calculates Wolfson §3.1 residual Range * sqrt(RM_max) and tank 1/n^2 FSE reduction', () => {
+    const physics = calculatePhysics(testBoat, {
+      items: [],
+      totalWeight: 0,
+      totalCatchWeight: 0,
+      totalCrewWeight: 0,
+      totalFuelWeight: 0,
+      totalGearWeight: 0,
+      totalIceWeight: 0,
+    });
+
+    const fullStab = calculateWolfsonFullStability(testBoat, physics, 60, 0);
+    expect(fullStab.wolfsonNumber).toBeGreaterThan(0);
+    expect(fullStab.requiredAmber).toBeCloseTo(20 * testBoat.B * fullStab.HsAmber, 2);
+
+    const sub1 = calculateSubdividedFSE(3.0, 1.2, physics.displacement, 1);
+    const sub2 = calculateSubdividedFSE(3.0, 1.2, physics.displacement, 2);
+    expect(sub2.subdividedDeltaKGM).toBeCloseTo(sub1.undividedDeltaKGM / 4, 4);
+    expect(sub2.reductionPct).toBe(75);
+  });
+
+  it('simulates derrick point-of-suspension lifting and flags 50% freeboard rule', () => {
+    const boatWithDepth: BoatSpec = { ...testBoat, depth: 0.9 };
+    const physics = calculatePhysics(boatWithDepth, {
+      items: [],
+      totalWeight: 0,
+      totalCatchWeight: 0,
+      totalCrewWeight: 0,
+      totalFuelWeight: 0,
+      totalGearWeight: 0,
+      totalIceWeight: 0,
+    });
+
+    const heavyLift = simulateDerrickLift(boatWithDepth, physics, {
+      liftWeightKg: 450,
+      suspensionHeightM: 2.5,
+      outreachM: 1.2,
+    });
+
+    expect(heavyLift.newKG).toBeGreaterThan(physics.KG);
+    expect(heavyLift.heelAngleDeg).toBeGreaterThan(5);
+    expect(heavyLift.exceeds50PctRule).toBe(true);
+  });
+
+  it('evaluates Annex 2 Figure 1 flowchart and generates MetaCAD KN curves + ASCII STL', () => {
+    const flowSmall = evaluateFigure1Flowchart({
+      loaUnder15m: true,
+      newUnder12mPostOct2017: false,
+      towing: false,
+      warpPullOver10Tonnes: false,
+      lifting: true,
+      beamTrawler: false,
+    });
+    expect(flowSmall.requiresFreeboardMark).toBe(true);
+    expect(flowSmall.requiresStabilityBooklet).toBe(false);
+
+    const physics = calculatePhysics(testBoat, {
+      items: [],
+      totalWeight: 0,
+      totalCatchWeight: 0,
+      totalCrewWeight: 0,
+      totalFuelWeight: 0,
+      totalGearWeight: 0,
+      totalIceWeight: 0,
+    });
+
+    const ext = calculateExtendedHydrostatics(testBoat, physics);
+    expect(ext.knCurve.length).toBe(6);
+    expect(ext.tpcTonnesPerCm).toBeGreaterThan(0);
+
+    const lines = generateLinesPlan(testBoat);
+    expect(lines.profile.length).toBeGreaterThan(10);
+    expect(lines.bodyStations.length).toBe(5);
+
+    const stl = generateHullSTL(testBoat);
+    expect(stl.startsWith('solid ')).toBe(true);
+    expect(stl.includes('facet normal')).toBe(true);
+    expect(stl.trim().endsWith(`endsolid ${testBoat.id}`)).toBe(true);
   });
 });

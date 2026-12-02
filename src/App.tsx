@@ -1,82 +1,174 @@
-import { useState, useEffect, useMemo } from 'react';
+/**
+ * NeerVahak - Main App with Hash-based Routing
+ * PWA-ready URL routing for all 14 pages + browser Back button support
+ */
+
+import { lazy, Suspense, useState, useEffect, useMemo } from 'react';
 import { Home } from './pages/Home';
 import { Check } from './pages/Check';
-import { DemoMode } from './pages/DemoMode';
-import { Details } from './pages/Details';
-import { Calibrate } from './pages/Calibrate';
 import { useRollPeriod } from './hooks/useRollPeriod';
 import { calculatePhysics, estimateGMFromRollPeriod, fuseGM } from './engine/physics';
 import type { BoatSpec, LoadState, PhysicsResult } from './engine/types';
-import { speakWithFallback } from './utils/voice';
+import {
+  loadSavedLanguage,
+  normalizeLangCode,
+  speakWithFallback,
+  switchVoicePack,
+  type LangCode,
+} from './utils/voice';
+import { loadCustomBoats } from './utils/storage';
+import { boats } from './data/boats.json';
+import type { ReactNode } from 'react';
 
-export function App(): JSX.Element {
-  const [currentLanguage, setCurrentLanguage] = useState('en');
+const DemoMode = lazy(() => import('./pages/DemoMode').then((m) => ({ default: m.DemoMode })));
+const Details = lazy(() => import('./pages/Details').then((m) => ({ default: m.Details })));
+const Calibrate = lazy(() => import('./pages/Calibrate').then((m) => ({ default: m.Calibrate })));
+const AdvancedStability = lazy(() => import('./pages/AdvancedStability').then((m) => ({ default: m.AdvancedStability })));
+const HullStudio = lazy(() => import('./pages/HullStudio').then((m) => ({ default: m.HullStudio })));
+const About = lazy(() => import('./pages/About').then((m) => ({ default: m.About })));
+const BoatGallery = lazy(() => import('./pages/BoatGallery').then((m) => ({ default: m.BoatGallery })));
+const FAQ = lazy(() => import('./pages/FAQ').then((m) => ({ default: m.FAQ })));
+const History = lazy(() => import('./pages/History').then((m) => ({ default: m.History })));
+const Contact = lazy(() => import('./pages/Contact').then((m) => ({ default: m.Contact })));
+const Tutorial = lazy(() => import('./pages/Tutorial').then((m) => ({ default: m.Tutorial })));
+const RegionGuide = lazy(() => import('./pages/RegionGuide').then((m) => ({ default: m.RegionGuide })));
+
+const _boats = boats as unknown as BoatSpec[];
+
+const EMPTY_LOAD: LoadState = {
+  items: [],
+  totalWeight: 0,
+  totalCatchWeight: 0,
+  totalCrewWeight: 0,
+  totalFuelWeight: 0,
+  totalGearWeight: 0,
+  totalIceWeight: 0,
+  freeSurfaceOptions: {
+    looseCatchOnDeck: false,
+    bilgeWaterDepthCm: 0,
+  },
+};
+
+// Hash router map
+const routeMap: Record<string, 'home' | 'check' | 'demo' | 'details' | 'calibrate' | 'advanced' | 'studio' | 'about' | 'gallery' | 'faq' | 'history' | 'contact' | 'tutorial' | 'region'> = {
+  '': 'home',
+  '#/': 'home',
+  '#/check': 'check',
+  '#/demo': 'demo',
+  '#/details': 'details',
+  '#/calibrate': 'calibrate',
+  '#/advanced': 'advanced',
+  '#/studio': 'studio',
+  '#/about': 'about',
+  '#/gallery': 'gallery',
+  '#/faq': 'faq',
+  '#/history': 'history',
+  '#/contact': 'contact',
+  '#/tutorial': 'tutorial',
+  '#/region': 'region',
+};
+
+function getPhaseFromHash(): string {
+  const hash = window.location.hash || '#/';
+  return routeMap[hash] || 'home';
+}
+
+function setHash(phase: string) {
+  const hash = `#/${phase === 'home' ? '' : phase}`;
+  window.history.pushState(null, '', hash);
+}
+
+export function App(): ReactNode {
+  const [currentLanguage, setCurrentLanguage] = useState<LangCode>(() => loadSavedLanguage());
   const [selectedBoat, setSelectedBoat] = useState<BoatSpec | null>(null);
-  const [load, setLoad] = useState<LoadState>({
-    items: [],
-    totalWeight: 0,
-    totalCatchWeight: 0,
-    totalCrewWeight: 0,
-    totalFuelWeight: 0,
-    totalGearWeight: 0,
-    totalIceWeight: 0,
-  });
-  const [currentPhysics, setCurrentPhysics] = useState<PhysicsResult | null>(null);
-  const [currentPhase, setCurrentPhase] = useState<'home' | 'check' | 'demo' | 'demo-detail' | 'details' | 'calibrate'>('home');
+
+  useEffect(() => {
+    document.documentElement.lang = currentLanguage;
+  }, [currentLanguage]);
+
+  const handleLanguageChange = (lang: string) => {
+    const next = normalizeLangCode(lang);
+    setCurrentLanguage(next);
+    void switchVoicePack(next, true);
+  };
+  const [load, setLoad] = useState<LoadState>(EMPTY_LOAD);
+  const [calibratedGM, setCalibratedGM] = useState<{ gm: number; confidence: number } | null>(null);
+  const [customBoats, setCustomBoats] = useState<BoatSpec[]>([]);
+
+  // URL routing
+  const [urlPhase, setUrlPhase] = useState(getPhaseFromHash());
+  const [currentPhase, setCurrentPhase] = useState(urlPhase);
   const [showCalibration, setShowCalibration] = useState(false);
-  const [calibrationComplete, setCalibrationComplete] = useState(false);
+
+  // Browser Back button handling
+  useEffect(() => {
+    const handlePopState = () => {
+      setUrlPhase(getPhaseFromHash());
+      setCurrentPhase(getPhaseFromHash());
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  // Sync phase changes to URL
+  useEffect(() => {
+    setHash(currentPhase);
+    if (currentPhase !== 'check' && currentPhase !== 'details' && currentPhase !== 'advanced' && currentPhase !== 'calibrate') {
+      setSelectedBoat(null);
+      setCalibratedGM(null);
+    }
+  }, [currentPhase]);
+
+  const refreshCustomBoats = () => {
+    loadCustomBoats()
+      .then(setCustomBoats)
+      .catch(() => {});
+  };
+
+  useEffect(() => {
+    refreshCustomBoats();
+  }, []);
 
   // Sensor integration
   const rollPeriodResult = useRollPeriod(showCalibration, 30000);
 
-  const physics = useMemo(() => {
+  const currentPhysics = useMemo<PhysicsResult | null>(() => {
     if (!selectedBoat) return null;
 
     const basePhysics = calculatePhysics(selectedBoat, load);
 
-    if (rollPeriodResult.period && rollPeriodResult.confidence > 0.5) {
-      const measuredGM = estimateGMFromRollPeriod(
-        rollPeriodResult.period,
-        selectedBoat.B
-      );
-      const { fusedGM } = fuseGM(
-        basePhysics.GM,
-        measuredGM,
-        rollPeriodResult.confidence
-      );
-
+    if (calibratedGM && calibratedGM.confidence > 0.3) {
+      const { fusedGM } = fuseGM(basePhysics.GM, calibratedGM.gm, calibratedGM.confidence);
       return {
         ...basePhysics,
         GM: fusedGM,
-        verdict: basePhysics.verdict,
+        confidence: calibratedGM.confidence,
+        GM_measured: calibratedGM.gm,
+      };
+    }
+
+    if (rollPeriodResult.period && rollPeriodResult.confidence > 0.5) {
+      const measuredGM = estimateGMFromRollPeriod(rollPeriodResult.period, selectedBoat.B);
+      const { fusedGM } = fuseGM(basePhysics.GM, measuredGM, rollPeriodResult.confidence);
+      return {
+        ...basePhysics,
+        GM: fusedGM,
         confidence: rollPeriodResult.confidence,
         GM_measured: measuredGM,
       };
     }
 
     return basePhysics;
-  }, [selectedBoat, load, rollPeriodResult.period, rollPeriodResult.confidence]);
+  }, [selectedBoat, load, calibratedGM, rollPeriodResult.period, rollPeriodResult.confidence]);
 
-  useEffect(() => {
-    if (physics) setCurrentPhysics(physics);
-  }, [physics]);
+  const calibrationComplete = calibratedGM !== null || (rollPeriodResult.confidence > 0.7 && rollPeriodResult.period !== null);
 
-  // Handle calibration completion
-  useEffect(() => {
-    if (rollPeriodResult.confidence > 0.7 && rollPeriodResult.period) {
-      setCalibrationComplete(true);
-    }
-    if (!rollPeriodResult.isMeasuring && rollPeriodResult.confidence > 0) {
-      setCalibrationComplete(true);
-    }
-  }, [rollPeriodResult]);
-
-  // Trigger voice alert on verdict change
+  // Trigger voice alert on verdict change after calibration
   useEffect(() => {
     if (currentPhysics && calibrationComplete) {
-      speakWithFallback(currentPhysics.verdict as any, currentLanguage);
+      void speakWithFallback(currentPhysics.verdict, currentLanguage);
     }
-  }, [currentPhysics?.verdict, currentLanguage, calibrationComplete]);
+  }, [currentPhysics, currentLanguage, calibrationComplete]);
 
   const handleLoadChange = (newLoad: LoadState) => {
     setLoad(newLoad);
@@ -84,7 +176,6 @@ export function App(): JSX.Element {
 
   const handleStartCalibration = () => {
     setShowCalibration(true);
-    setCalibrationComplete(false);
     rollPeriodResult.startCalibration();
   };
 
@@ -95,21 +186,14 @@ export function App(): JSX.Element {
 
   const handleCalibrationComplete = (measuredGM: number, confidence: number) => {
     setShowCalibration(false);
-    if (selectedBoat) {
-      const basePhysics = calculatePhysics(selectedBoat, load);
-      const fusedGM = fuseGM(basePhysics.GM, measuredGM, confidence).fusedGM;
-      setCurrentPhysics({
-        ...basePhysics,
-        GM: fusedGM,
-        confidence,
-        GM_measured: measuredGM,
-      });
-    }
+    setCalibratedGM({ gm: measuredGM, confidence });
+    setCurrentPhase('check');
   };
 
   const handleDemoScenario = (boat: BoatSpec, demoLoad: LoadState) => {
     setSelectedBoat(boat);
     setLoad(demoLoad);
+    setCalibratedGM(null);
     setCurrentPhase('check');
   };
 
@@ -118,48 +202,59 @@ export function App(): JSX.Element {
       {currentPhase === 'home' && (
         <Home
           currentLanguage={currentLanguage}
+          onLanguageChange={handleLanguageChange}
           onSelectBoat={(boat) => {
             setSelectedBoat(boat);
+            setCalibratedGM(null);
             setCurrentPhase('check');
           }}
+          onOpenDemo={() => setCurrentPhase('demo')}
+          onOpenStudio={() => setCurrentPhase('studio')}
+          onOpenAbout={() => setCurrentPhase('about')}
+          onOpenGallery={() => setCurrentPhase('gallery')}
+          onOpenFAQ={() => setCurrentPhase('faq')}
+          onOpenHistory={() => setCurrentPhase('history')}
+          onOpenRegionGuide={() => setCurrentPhase('region')}
+          customBoats={customBoats}
         />
       )}
 
-      {currentPhase === 'check' && selectedBoat && (() => {
-        const physics = calculatePhysics(selectedBoat, load);
-        if (!physics) return null;
-        return (
-          <Check
-            currentLanguage={currentLanguage}
-            onBack={() => {
-              setSelectedBoat(null);
-              setLoad({
-                items: [],
-                totalWeight: 0,
-                totalCatchWeight: 0,
-                totalCrewWeight: 0,
-                totalFuelWeight: 0,
-                totalGearWeight: 0,
-                totalIceWeight: 0,
-              });
-              setCurrentPhase('home');
-            }}
-            boat={selectedBoat}
-            load={load}
-            physics={physics}
-            showCalibration={showCalibration}
-            calibrationComplete={calibrationComplete}
-            onCalibrationStart={handleStartCalibration}
-            onCalibrationStop={handleStopCalibration}
-            showDemoMode={() => setCurrentPhase('demo')}
-            onLoadChange={handleLoadChange}
-          />
-        );
-      })()}
-      {currentPhase === 'demo' && (
+      {currentPhase === 'check' && selectedBoat && currentPhysics && (
+        <Check
+          currentLanguage={currentLanguage}
+          onLanguageChange={handleLanguageChange}
+          onBack={() => {
+            setSelectedBoat(null);
+            setLoad(EMPTY_LOAD);
+            setCalibratedGM(null);
+            setCurrentPhase('home');
+          }}
+          boat={selectedBoat}
+          load={load}
+          physics={currentPhysics}
+          showCalibration={showCalibration}
+          calibrationComplete={calibrationComplete}
+          onCalibrationStart={handleStartCalibration}
+          onCalibrationStop={handleStopCalibration}
+          showDemoMode={() => setCurrentPhase('demo')}
+          onLoadChange={handleLoadChange}
+          showDetails={() => setCurrentPhase('details')}
+          showAdvanced={() => setCurrentPhase('advanced')}
+          showCalibratePage={() => setCurrentPhase('calibrate')}
+        />
+      )}
+
+      <Suspense
+        fallback={
+          <div className="min-h-screen flex items-center justify-center bg-slate-950 text-sky-300 text-sm font-semibold">
+            Loading…
+          </div>
+        }
+      >
+        {currentPhase === 'demo' && (
         <DemoMode
           currentLanguage={currentLanguage}
-          onBack={() => setCurrentPhase('check')}
+          onBack={() => setCurrentPhase(selectedBoat ? 'check' : 'home')}
           onScenarioSelect={handleDemoScenario}
         />
       )}
@@ -168,8 +263,25 @@ export function App(): JSX.Element {
         <Details
           physics={currentPhysics}
           boat={selectedBoat}
+          load={load}
           currentLanguage={currentLanguage}
           onBack={() => setCurrentPhase('check')}
+          onAdvanced={() => setCurrentPhase('advanced')}
+          onOpenStudio={() => setCurrentPhase('studio')}
+        />
+      )}
+
+      {currentPhase === 'studio' && (
+        <HullStudio
+          initialBoat={selectedBoat}
+          customBoats={customBoats}
+          onCustomBoatsChanged={refreshCustomBoats}
+          onUseInCheck={(prototypeBoat) => {
+            setSelectedBoat(prototypeBoat);
+            setCalibratedGM(null);
+            setCurrentPhase('check');
+          }}
+          onBack={() => setCurrentPhase(selectedBoat ? 'check' : 'home')}
         />
       )}
 
@@ -186,8 +298,85 @@ export function App(): JSX.Element {
           }}
         />
       )}
+
+      {currentPhase === 'advanced' && selectedBoat && currentPhysics && (
+        <AdvancedStability
+          physics={currentPhysics}
+          boat={selectedBoat}
+          load={load}
+          currentLanguage={currentLanguage}
+          onBack={() => setCurrentPhase('check')}
+        />
+      )}
+
+      {currentPhase === 'about' && (
+        <About
+          currentLanguage={currentLanguage}
+          onBack={() => setCurrentPhase('home')}
+          onOpenGallery={() => setCurrentPhase('gallery')}
+          onOpenTutorial={() => setCurrentPhase('tutorial')}
+        />
+      )}
+
+      {currentPhase === 'gallery' && (
+        <BoatGallery
+          currentLanguage={currentLanguage}
+          onLanguageChange={handleLanguageChange}
+          onBack={() => setCurrentPhase('home')}
+          onSelectBoat={(boat) => {
+            setSelectedBoat(boat);
+            setCalibratedGM(null);
+            setCurrentPhase('check');
+          }}
+        />
+      )}
+
+      {currentPhase === 'faq' && (
+        <FAQ currentLanguage={currentLanguage} onBack={() => setCurrentPhase('home')} />
+      )}
+
+      {currentPhase === 'history' && (
+        <History
+          currentLanguage={currentLanguage}
+          onBack={() => setCurrentPhase('home')}
+          onSelectSession={(session) => {
+            const boat = _boats.find(b => b.id === session.boatId);
+            if (boat) {
+              setSelectedBoat(boat);
+              setLoad(session.load);
+              setCalibratedGM({ gm: session.physics.GM, confidence: 1 });
+              setCurrentPhase('details');
+            } else {
+              setCurrentPhase('home');
+            }
+          }}
+        />
+      )}
+
+      {currentPhase === 'contact' && (
+        <Contact currentLanguage={currentLanguage} onBack={() => setCurrentPhase('home')} />
+      )}
+
+      {currentPhase === 'tutorial' && (
+        <Tutorial
+          currentLanguage={currentLanguage}
+          onBack={() => setCurrentPhase('home')}
+          onComplete={() => setCurrentPhase('home')}
+        />
+      )}
+
+      {currentPhase === 'region' && (
+        <RegionGuide
+          currentLanguage={currentLanguage}
+          onBack={() => setCurrentPhase('home')}
+          onSelectBoat={(boat) => {
+            setSelectedBoat(boat);
+            setCalibratedGM(null);
+            setCurrentPhase('check');
+          }}
+        />
+      )}
+      </Suspense>
     </div>
   );
 }
-
-export default App;
