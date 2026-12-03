@@ -16,6 +16,8 @@ export {
   WaveAccent,
 } from './LiquidWaterLayout';
 export { AnimatedBoat3D } from './AnimatedBoat3D';
+export { BoatBalanceVisual } from './BoatBalanceVisual';
+export { VesselDeckSection } from './VesselDeckSection';
 export { MotionWave } from './MotionWave';
 export { GlassCard } from './GlassCard';
 export { StabilityNoticeCard } from './StabilityNoticeCard';

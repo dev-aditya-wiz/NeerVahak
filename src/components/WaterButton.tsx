@@ -1,13 +1,9 @@
 /**
- * NeerVahak - Water Ripple Button Component
- * Glove-friendly (min 48px+) button with click/touch water ripples,
- * hover wave pulse, and optional haptic tactile feedback.
+ * NeerVahak - Apple Liquid Glass Button with Animated Water-Fill Hover
  */
 
-import type { ReactNode, MouseEvent, TouchEvent, KeyboardEvent } from 'react';
-import { useRef, useCallback } from 'react';
+import type { ReactNode } from 'react';
 import { cn } from '../utils/cn';
-import { useRippleEffect } from '../hooks/useWaterAnimation';
 import { triggerHaptic } from '../utils/accessibility';
 
 export interface WaterButtonProps {
@@ -23,24 +19,33 @@ export interface WaterButtonProps {
 }
 
 const SIZE_CONFIG = {
-  sm: 'min-h-[48px] min-w-[48px] px-4 py-2 text-sm',
-  md: 'min-h-[56px] min-w-[56px] px-5 py-3 text-base',
-  lg: 'min-h-[64px] min-w-[64px] px-7 py-4 text-lg font-bold',
+  sm: 'min-h-[48px] min-w-[48px] px-4 py-2 text-sm rounded-2xl',
+  md: 'min-h-[56px] min-w-[56px] px-5 py-2.5 text-base rounded-2xl',
+  lg: 'min-h-[64px] min-w-[64px] px-7 py-3.5 text-base font-bold rounded-full',
 };
 
 const VARIANT_CONFIG = {
   primary:
-    'bg-gradient-to-r from-sky-600 to-cyan-600 hover:from-sky-500 hover:to-cyan-500 text-white shadow-lg shadow-sky-500/25 hover:shadow-xl hover:shadow-sky-500/35 border border-sky-400/30',
+    'bg-sky-500 text-white border border-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.42),0_10px_26px_-6px_rgba(2,132,199,0.55)]',
   secondary:
-    'bg-white/10 hover:bg-white/20 text-fg-light dark:text-white border border-sky-400/25 dark:border-white/20 backdrop-blur-md',
+    'bg-white/12 hover:bg-white/20 text-white border border-white/22 backdrop-blur-xl shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]',
   outline:
-    'bg-transparent hover:bg-sky-500/15 text-sky-700 dark:text-cyan-300 border-2 border-sky-500/50 hover:border-sky-400',
+    'bg-sky-500/12 hover:bg-sky-500/20 text-sky-100 border border-sky-300/35 backdrop-blur-xl',
   success:
-    'bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white shadow-lg shadow-emerald-500/25 border border-emerald-400/30',
+    'bg-emerald-600 text-white border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_10px_24px_-6px_rgba(5,150,105,0.48)]',
   danger:
-    'bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white shadow-lg shadow-red-500/25 border border-red-400/30',
+    'bg-red-600 text-white border border-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_10px_24px_-6px_rgba(220,38,38,0.48)]',
   warning:
-    'bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-extrabold shadow-lg shadow-amber-500/25 border border-amber-300/40',
+    'bg-amber-500 text-slate-950 font-bold border border-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.45)]',
+};
+
+const FILL_COLOR = {
+  primary: 'rgba(125, 211, 252, 0.38)',
+  secondary: 'rgba(56, 189, 248, 0.30)',
+  outline: 'rgba(56, 189, 248, 0.32)',
+  success: 'rgba(110, 231, 183, 0.32)',
+  danger: 'rgba(252, 165, 165, 0.30)',
+  warning: 'rgba(254, 240, 138, 0.42)',
 };
 
 export function WaterButton({
@@ -54,67 +59,22 @@ export function WaterButton({
   type = 'button',
   'aria-label': ariaLabel,
 }: WaterButtonProps): ReactNode {
-  const buttonRef = useRef<HTMLButtonElement>(null);
-  const { ripples, addRipple } = useRippleEffect(650);
-
-  const spawnRippleFromCoords = useCallback(
-    (clientX: number, clientY: number) => {
-      const rect = buttonRef.current?.getBoundingClientRect();
-      if (!rect) return;
-      addRipple(clientX - rect.left, clientY - rect.top);
-    },
-    [addRipple]
-  );
-
-  const handleTouchStart = useCallback(
-    (e: TouchEvent<HTMLButtonElement>) => {
-      if (disabled || e.touches.length === 0) return;
-      spawnRippleFromCoords(e.touches[0].clientX, e.touches[0].clientY);
-    },
-    [disabled, spawnRippleFromCoords]
-  );
-
-  const handleClick = useCallback(
-    (e: MouseEvent<HTMLButtonElement>) => {
-      if (disabled) return;
-      if (e.clientX || e.clientY) {
-        spawnRippleFromCoords(e.clientX, e.clientY);
-      } else if (buttonRef.current) {
-        const rect = buttonRef.current.getBoundingClientRect();
-        addRipple(rect.width / 2, rect.height / 2);
-      }
-      if (haptic) {
-        triggerHaptic('SUCCESS');
-      }
-      onClick?.();
-    },
-    [disabled, spawnRippleFromCoords, addRipple, haptic, onClick]
-  );
-
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent<HTMLButtonElement>) => {
-      if (disabled || (e.key !== 'Enter' && e.key !== ' ')) return;
-      const button = buttonRef.current;
-      if (!button) return;
-      const rect = button.getBoundingClientRect();
-      addRipple(rect.width / 2, rect.height / 2);
-    },
-    [disabled, addRipple]
-  );
+  const fillTint = FILL_COLOR[variant];
 
   return (
     <button
-      ref={buttonRef}
       type={type}
       disabled={disabled}
       aria-label={ariaLabel}
-      onTouchStart={handleTouchStart}
-      onClick={handleClick}
-      onKeyDown={handleKeyDown}
+      onClick={() => {
+        if (disabled) return;
+        if (haptic) triggerHaptic('SUCCESS');
+        onClick?.();
+      }}
       className={cn(
-        'group relative overflow-hidden rounded-2xl font-bold',
+        'group relative overflow-hidden font-semibold tracking-tight select-none water-fill-surface',
         'inline-flex items-center justify-center gap-2',
-        'water-distort select-none',
+        'transition-all duration-200 ease-out active:scale-[0.97]',
         'focus:outline-none focus:ring-2 focus:ring-sky-400 focus:ring-offset-2',
         SIZE_CONFIG[size],
         VARIANT_CONFIG[variant],
@@ -122,35 +82,14 @@ export function WaterButton({
         className
       )}
     >
-      {/* Interactive Water Ripples */}
-      <span className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
-        {ripples.map((ripple) => (
-          <span
-            key={ripple.id}
-            className="absolute rounded-full bg-white/40 pointer-events-none"
-            style={{
-              left: ripple.x - 24,
-              top: ripple.y - 24,
-              width: 48,
-              height: 48,
-              animation: 'ripple-grow 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards',
-            }}
-          />
-        ))}
-      </span>
-
-      {/* Hover Wave Pulse & Sheen */}
+      {/* Smooth Water-Fill Hover Rise */}
       <span
-        className="absolute inset-0 overflow-hidden pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+        className="water-fill-layer"
+        style={{ background: `linear-gradient(to top, ${fillTint}, transparent)` }}
         aria-hidden="true"
-      >
-        <span className="absolute inset-0 liquid-sheen" />
-      </span>
+      />
 
-      {/* Button Content */}
-      <span className="relative z-10 flex items-center justify-center gap-2">
-        {children}
-      </span>
+      <span className="relative z-10 flex items-center justify-center gap-2">{children}</span>
     </button>
   );
 }

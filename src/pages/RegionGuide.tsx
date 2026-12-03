@@ -6,7 +6,9 @@
 import type { ReactNode } from 'react';
 import { boats } from '../data/boats.json';
 import type { BoatSpec } from '../engine/types';
-import { MapPin, Fish, Wind, Waves, Calendar } from 'lucide-react';
+import { MapPin, Fish, Wind, Waves, Calendar, ChevronRight, ArrowLeft } from 'lucide-react';
+import { LiquidWaterLayout, WaterCard, WaterButton } from '../components';
+import { t } from '../i18n/translations';
 
 const _boats = boats as unknown as BoatSpec[];
 
@@ -176,154 +178,177 @@ export function RegionGuide({ currentLanguage, onBack, onSelectBoat }: RegionGui
     : { ...selectedData, regions: [] };
 
   return (
-    <div className="min-h-screen bg-bg-light dark:bg-bg-dark text-fg-light dark:text-fg-dark">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Header */}
-        <div className="flex justify-between items-center mb-6">
-          <button
-            className="btn btn-outline btn-sm flex items-center gap-2"
-            onClick={onBack}
-          >
-            ← Back
-          </button>
-          <h1 className="text-2xl font-bold">{data.title}</h1>
+    <LiquidWaterLayout backgroundVariant="calm" className="text-white">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {/* Top Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <WaterButton variant="secondary" size="sm" onClick={onBack}>
+            <ArrowLeft className="w-4 h-4" />
+            <span>{t('back', currentLanguage)}</span>
+          </WaterButton>
+          <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-sky-400/15 border border-sky-300/30 text-sky-100">
+            {t('regionGuide', currentLanguage)}
+          </span>
         </div>
 
-        <p className="text-muted-light dark:text-muted-dark mb-6 text-center">{data.description}</p>
+        {/* Hero Title */}
+        <div className="text-center max-w-2xl mx-auto space-y-2">
+          <h1 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+            {data.title}
+          </h1>
+          <p className="text-sm sm:text-base text-sky-100/90">
+            {data.description}
+          </p>
+        </div>
 
-        {/* Region Grid */}
-        <div className="space-y-4 mb-6">
+        {/* Region Cards */}
+        <div className="space-y-5">
           {data.regions.map((region, idx) => {
-            const regionBoats = _boats.filter(b => region.boats.includes(b.id));
+            const regionBoats = _boats.filter((b) => region.boats.includes(b.id));
             return (
-              <div
-                key={idx}
-                className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-2xl p-4"
-              >
-                <div className="flex items-start gap-4">
-                  <MapPin className="w-5 h-5 text-sky-600 mt-0.5" />
-                  <div className="flex-1">
-                    <h2 className="text-lg font-bold mb-2">{region.name}</h2>
-
-                    {/* Craft Types */}
-                    <div className="mb-3">
-                      <h3 className="text-sm font-semibold text-muted-light mb-2">Local Craft Types</h3>
-                      <div className="grid md:grid-cols-2 gap-2">
-                        {regionBoats.map(boat => (
-                          <div
-                            key={boat.id}
-                            className="bg-bg-light dark:bg-navy-900 rounded-lg p-3 cursor-pointer hover:shadow-md transition-shadow"
-                            onClick={() => onSelectBoat(boat)}
-                          >
-                            <div className="font-medium text-sm">
-                              {boat.nameLocal?.[currentLanguage as keyof typeof boat.nameLocal] || boat.name}
-                            </div>
-                            <div className="text-xs text-muted-light">
-                              {boat.L}m × {boat.B}m • {boat.deckType === 'open' ? 'Open' : 'Decked'}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    {/* Safety Tips */}
-                    <div className="mb-3">
-                      <h3 className="text-sm font-semibold text-muted-light mb-2 flex items-center gap-2">
-                        <Fish className="w-4 h-4" />
-                        Safety Tips
-                      </h3>
-                      <ul className="space-y-1 text-xs text-muted-light">
-                        {region.tips.map((tip, tidx) => (
-                          <li key={tidx} className="flex items-start gap-1.5">
-                            <span className="text-amber-500">*</span>
-                            {tip}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    {/* Weather */}
-                    <div>
-                      <h3 className="text-sm font-semibold text-muted-light mb-2 flex items-center gap-2">
-                        <Waves className="w-4 h-4" />
-                        Typical Weather
-                      </h3>
-                      <div className="text-xs text-muted-light">{region.weather}</div>
+              <WaterCard key={idx} className="p-5 sm:p-6 text-white space-y-5">
+                <div className="flex items-start gap-3">
+                  <div className="w-11 h-11 rounded-2xl bg-sky-500/20 border border-sky-300/35 flex items-center justify-center shrink-0">
+                    <MapPin className="w-5 h-5 text-sky-300" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-white m-0">
+                      {region.name}
+                    </h2>
+                    <div className="inline-flex items-center gap-1.5 mt-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs font-medium text-sky-100">
+                      <Waves className="w-3.5 h-3.5 text-cyan-300 shrink-0" />
+                      <span>{region.weather}</span>
                     </div>
                   </div>
                 </div>
-              </div>
+
+                {/* Craft Types with Real 3D Images */}
+                <div>
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-sky-200 mb-3">
+                    Local Craft Types
+                  </h3>
+                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {regionBoats.map((boat) => {
+                      const localName =
+                        boat.nameLocal?.[currentLanguage as keyof typeof boat.nameLocal] ||
+                        boat.name;
+                      return (
+                        <button
+                          key={boat.id}
+                          type="button"
+                          onClick={() => onSelectBoat(boat)}
+                          className="group min-h-[64px] w-full flex items-center gap-3 p-3 rounded-2xl bg-slate-950/55 hover:bg-sky-500/20 border border-white/15 hover:border-sky-300/50 text-left transition-all"
+                        >
+                          <img
+                            src={boat.image || '/boats/fishing-boat.png'}
+                            alt={localName}
+                            className="w-14 h-11 rounded-xl object-cover border border-white/20 shrink-0"
+                          />
+                          <div className="flex-1 min-w-0">
+                            <div className="font-bold text-sm text-white truncate">
+                              {localName}
+                            </div>
+                            <div className="text-xs text-slate-200 tabular-nums">
+                              {boat.L}m × {boat.B}m •{' '}
+                              {boat.deckType === 'open'
+                                ? t('openCraft', currentLanguage)
+                                : t('deckedCraft', currentLanguage)}
+                            </div>
+                          </div>
+                          <ChevronRight className="w-4 h-4 text-sky-300 shrink-0 group-hover:translate-x-0.5 transition-transform" />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Safety Tips */}
+                <div className="rounded-2xl bg-slate-950/40 border border-white/10 p-4">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-emerald-300 mb-2.5 flex items-center gap-2">
+                    <Fish className="w-4 h-4" />
+                    Safety Tips
+                  </h3>
+                  <ul className="space-y-2 text-sm text-slate-100">
+                    {region.tips.map((tip, tidx) => (
+                      <li key={tidx} className="flex items-start gap-2.5">
+                        <span className="mt-1.5 w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+                        <span>{tip}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </WaterCard>
             );
           })}
         </div>
 
         {/* Seasonal Calendar */}
-        <section className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-2xl p-4 mb-6">
-          <h2 className="text-lg font-bold mb-3 flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-sky-600" />
-            Seasonal Fishing Calendar
+        <WaterCard className="p-5 sm:p-6 text-white">
+          <h2 className="text-xl font-extrabold text-white mb-4 flex items-center gap-2.5">
+            <Calendar className="w-5 h-5 text-sky-300" />
+            <span>Seasonal Fishing Calendar</span>
           </h2>
           <div className="overflow-x-auto">
-            <table className="min-w-full text-xs">
+            <table className="min-w-full text-sm">
               <thead>
-                <tr className="border-b border-border-light dark:border-border-dark">
-                  <th className="text-left py-2 pr-4">Region</th>
-                  <th className="py-2 pr-4">Monsoon</th>
-                  <th className="py-2 pr-4">Best Fishing</th>
-                  <th className="py-2 pr-4">Key Tips</th>
+                <tr className="border-b border-white/15 text-sky-200 text-xs uppercase tracking-wider">
+                  <th className="text-left py-3 pr-4">Region</th>
+                  <th className="text-left py-3 pr-4">Monsoon</th>
+                  <th className="text-left py-3 pr-4">Best Fishing</th>
+                  <th className="text-left py-3 pr-4">Key Tips</th>
                 </tr>
               </thead>
-              <tbody className="text-muted-light">
-                <tr className="border-b border-border-light dark:border-border-dark">
-                  <td className="py-2 pr-4">Tamil Nadu</td>
-                  <td className="py-2 pr-4">May-Sep</td>
-                  <td className="py-2 pr-4">Oct-Dec, Mar-Apr</td>
-                  <td className="py-2 pr-4">Check freeboard in surf</td>
+              <tbody className="divide-y divide-white/10">
+                <tr className="hover:bg-white/5">
+                  <td className="py-3 pr-4 font-bold text-white">Tamil Nadu</td>
+                  <td className="py-3 pr-4 text-amber-200 tabular-nums">May-Sep</td>
+                  <td className="py-3 pr-4 text-emerald-300 font-medium tabular-nums">Oct-Dec, Mar-Apr</td>
+                  <td className="py-3 pr-4 text-slate-100">Check freeboard in surf</td>
                 </tr>
-                <tr className="border-b border-border-light dark:border-border-dark">
-                  <td className="py-2 pr-4">Kerala</td>
-                  <td className="py-2 pr-4">Jun-Sep, Dec-Mar</td>
-                  <td className="py-2 pr-4">Sep-Nov, Feb-Apr</td>
-                  <td className="py-2 pr-4">Backwater craft stable</td>
+                <tr className="hover:bg-white/5">
+                  <td className="py-3 pr-4 font-bold text-white">Kerala</td>
+                  <td className="py-3 pr-4 text-amber-200 tabular-nums">Jun-Sep, Dec-Mar</td>
+                  <td className="py-3 pr-4 text-emerald-300 font-medium tabular-nums">Sep-Nov, Feb-Apr</td>
+                  <td className="py-3 pr-4 text-slate-100">Backwater craft stable</td>
                 </tr>
-                <tr className="border-b border-border-light dark:border-border-dark">
-                  <td className="py-2 pr-4">Goa</td>
-                  <td className="py-2 pr-4">Jun-Sep</td>
-                  <td className="py-2 pr-4">Oct-Apr</td>
-                  <td className="py-2 pr-4">Morning fishing popular</td>
+                <tr className="hover:bg-white/5">
+                  <td className="py-3 pr-4 font-bold text-white">Goa</td>
+                  <td className="py-3 pr-4 text-amber-200 tabular-nums">Jun-Sep</td>
+                  <td className="py-3 pr-4 text-emerald-300 font-medium tabular-nums">Oct-Apr</td>
+                  <td className="py-3 pr-4 text-slate-100">Morning fishing popular</td>
                 </tr>
-                <tr className="border-b border-border-light dark:border-border-dark">
-                  <td className="py-2 pr-4">Gujarat</td>
-                  <td className="py-2 pr-4">Jun-Sep</td>
-                  <td className="py-2 pr-4">Oct-Feb</td>
-                  <td className="py-2 pr-4">Winter season longest</td>
+                <tr className="hover:bg-white/5">
+                  <td className="py-3 pr-4 font-bold text-white">Gujarat</td>
+                  <td className="py-3 pr-4 text-amber-200 tabular-nums">Jun-Sep</td>
+                  <td className="py-3 pr-4 text-emerald-300 font-medium tabular-nums">Oct-Feb</td>
+                  <td className="py-3 pr-4 text-slate-100">Winter season longest</td>
                 </tr>
-                <tr>
-                  <td className="py-2 pr-4">Odisha</td>
-                  <td className="py-2 pr-4">Jun-Oct</td>
-                  <td className="py-2 pr-4">Oct-Mar</td>
-                  <td className="py-2 pr-4">Hilsa season special</td>
+                <tr className="hover:bg-white/5">
+                  <td className="py-3 pr-4 font-bold text-white">Odisha</td>
+                  <td className="py-3 pr-4 text-amber-200 tabular-nums">Jun-Oct</td>
+                  <td className="py-3 pr-4 text-emerald-300 font-medium tabular-nums">Oct-Mar</td>
+                  <td className="py-3 pr-4 text-slate-100">Hilsa season special</td>
                 </tr>
               </tbody>
             </table>
           </div>
-        </section>
+        </WaterCard>
 
         {/* Safety Notes */}
-        <section className="bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-2xl p-4">
-          <h2 className="text-sm font-bold mb-2 flex items-center gap-2">
-            <Wind className="w-4 h-4 text-amber-600" />
-            Important Safety Notes
+        <WaterCard className="p-5 sm:p-6 bg-amber-500/12 border-amber-300/35 text-white">
+          <h2 className="text-base font-extrabold text-amber-200 mb-3 flex items-center gap-2">
+            <Wind className="w-5 h-5 text-amber-300" />
+            <span>Important Safety Notes</span>
           </h2>
-          <ul className="text-xs text-amber-900 dark:text-amber-200 space-y-1">
-            <li>Always check local fishermen guild advisories before departing.</li>
-            <li>Weather can change rapidly - check forecasts throughout the day.</li>
-            <li>Plan trips around tidal patterns for maximum safety.</li>
-            <li>Share your fishing plans with family or friends.</li>
-            <li>Use NeerVahak as a pre-departure checklist, not a guarantee.</li>
+          <ul className="text-sm text-amber-50/95 space-y-2">
+            <li>• Always check local fishermen guild advisories before departing.</li>
+            <li>• Weather can change rapidly — check forecasts throughout the day.</li>
+            <li>• Plan trips around tidal patterns for maximum safety.</li>
+            <li>• Share your fishing plans with family or friends.</li>
+            <li>• Use NeerVahak as a pre-departure checklist, not a guarantee.</li>
           </ul>
-        </section>
+        </WaterCard>
       </div>
-    </div>
+    </LiquidWaterLayout>
   );
 }

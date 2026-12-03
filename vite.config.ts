@@ -57,28 +57,28 @@ export default defineConfig({
         shortcuts: [
           {
             name: 'Quick Check',
-            url: '/check',
+            url: '/#/check',
             description: 'Fast stability check',
           },
           {
             name: 'Boat Gallery',
-            url: '/gallery',
+            url: '/#/gallery',
             description: 'Browse all boat types',
           },
           {
             name: 'Safety History',
-            url: '/history',
+            url: '/#/history',
             description: 'View past checks',
           },
           {
             name: 'Learn / FAQ',
-            url: '/faq',
+            url: '/#/faq',
             description: 'Safety tips and help',
           },
         ],
       },
       devOptions: {
-        enabled: true,
+        enabled: false,
         type: 'module',
       },
     }),

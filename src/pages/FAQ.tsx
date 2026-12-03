@@ -4,7 +4,9 @@
  */
 
 import { useState, type ReactNode } from 'react';
-import { ChevronDown, AlertCircle, HelpCircle, Shield, Fish, Waves, Settings } from 'lucide-react';
+import { ChevronDown, AlertCircle, HelpCircle, Shield, Fish, Waves, Settings, ArrowLeft } from 'lucide-react';
+import { LiquidWaterLayout, WaterCard, WaterButton } from '../components';
+import { t } from '../i18n/translations';
 
 interface FAQProps {
   currentLanguage: string;
@@ -152,82 +154,77 @@ export function FAQ({ currentLanguage, onBack }: FAQProps): ReactNode {
   const [openQuestion, setOpenQuestion] = useState<string | null>(null);
 
   return (
-    <div className="min-h-screen bg-bg-light dark:bg-bg-dark text-fg-light dark:text-fg-dark">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <LiquidWaterLayout backgroundVariant="calm" className="text-white">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {/* Header */}
-        <div className="flex justify-between items-center mb-6">
-          <button
-            className="btn btn-outline btn-sm flex items-center gap-2"
-            onClick={onBack}
-          >
-            ← Back
-          </button>
-          <h1 className="text-2xl font-bold">FAQ & Safety Guide</h1>
+        <div className="flex justify-between items-center gap-3">
+          <WaterButton variant="secondary" size="sm" onClick={onBack}>
+            <ArrowLeft className="w-4 h-4" />
+            <span>{t('back', currentLanguage)}</span>
+          </WaterButton>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white">FAQ &amp; Safety Guide</h1>
         </div>
 
         {/* Quick Help Banner */}
-        <div className="bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 rounded-2xl p-4 mb-6">
+        <WaterCard className="p-5 bg-sky-500/12 border-sky-300/35 text-white">
           <div className="flex items-start gap-3">
-            <AlertCircle className="w-5 h-5 text-sky-600 dark:text-sky-400 shrink-0" />
+            <AlertCircle className="w-5 h-5 text-sky-300 shrink-0 mt-0.5" />
             <div>
-              <h2 className="font-bold text-sm mb-1">Quick Safety Reminder</h2>
-              <p className="text-xs text-muted-light dark:text-muted-dark m-0">
+              <h2 className="font-bold text-base text-white mb-1">Quick Safety Reminder</h2>
+              <p className="text-sm text-sky-100/90 m-0">
                 NeerVahak is a pre-departure decision-support tool. It helps estimate stability but cannot guarantee safety. Always exercise caution and check local regulations.
               </p>
             </div>
           </div>
-        </div>
+        </WaterCard>
 
         {/* FAQ Categories */}
-        <div className="space-y-3 mb-6">
+        <div className="space-y-3">
           {faqCategories.map((category) => {
             const Icon = category.icon;
             const isActive = openCategory === category.id;
             return (
-              <div
-                key={category.id}
-                className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-2xl overflow-hidden"
-              >
+              <WaterCard key={category.id} className="p-0 overflow-hidden text-white">
                 <button
                   type="button"
-                  className="w-full px-4 py-3 flex justify-between items-center"
+                  className="w-full px-5 py-4 flex justify-between items-center hover:bg-white/5 transition-colors text-left"
                   onClick={() => setOpenCategory(isActive ? null : category.id)}
                 >
-                  <div className="flex items-center gap-2">
-                    <Icon className="w-5 h-5 text-sky-600" />
-                    <h3 className="font-bold text-left">
+                  <div className="flex items-center gap-3">
+                    <Icon className="w-5 h-5 text-sky-300 shrink-0" />
+                    <h3 className="font-bold text-base text-white m-0">
                       {category.title[currentLanguage as keyof typeof category.title] || category.title.en}
                     </h3>
                   </div>
                   <ChevronDown
-                    className={`w-5 h-5 transition-transform ${isActive ? 'rotate-180' : ''}`}
+                    className={`w-5 h-5 text-sky-200 transition-transform ${isActive ? 'rotate-180' : ''}`}
                   />
                 </button>
 
                 {isActive && (
-                  <div className="px-4 pb-3">
+                  <div className="px-5 pb-4 space-y-1">
                     {category.questions.map((qitem, qidx) => {
                       const questionKey = `${category.id}-${qidx}`;
                       const isQuestionOpen = openQuestion === questionKey;
                       return (
                         <div
                           key={questionKey}
-                          className="border-t border-border-light dark:border-border-dark pt-3"
+                          className="border-t border-white/12 pt-3"
                         >
                           <button
                             type="button"
-                            className="w-full flex justify-between items-center text-left py-2"
+                            className="w-full flex justify-between items-center text-left py-1.5 text-white hover:text-sky-200 transition-colors"
                             onClick={() => setOpenQuestion(isQuestionOpen ? null : questionKey)}
                           >
-                            <span className="font-medium text-sm">
+                            <span className="font-semibold text-sm">
                               {qitem.q[currentLanguage as keyof typeof qitem.q] || qitem.q.en}
                             </span>
                             <ChevronDown
-                              className={`w-4 h-4 transition-transform ${isQuestionOpen ? 'rotate-180' : ''}`}
+                              className={`w-4 h-4 text-sky-300 shrink-0 transition-transform ${isQuestionOpen ? 'rotate-180' : ''}`}
                             />
                           </button>
                           {isQuestionOpen && (
-                            <div className="mt-2 mb-3 pl-4 border-l-2 border-sky-200 dark:border-sky-800 text-xs text-muted-light dark:text-muted-dark">
+                            <div className="mt-2 mb-3 pl-4 border-l-2 border-sky-400/50 text-sm text-slate-100">
                               {qitem.a[currentLanguage as keyof typeof qitem.a] || qitem.a.en}
                             </div>
                           )}
@@ -236,56 +233,56 @@ export function FAQ({ currentLanguage, onBack }: FAQProps): ReactNode {
                     })}
                   </div>
                 )}
-              </div>
+              </WaterCard>
             );
           })}
         </div>
 
         {/* Emergency Contacts Section */}
-        <section className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-2xl p-4 mb-6">
-          <h2 className="text-lg font-bold mb-3 flex items-center gap-2">
-            <HelpCircle className="w-5 h-5 text-amber-600" />
-            Emergency Contacts
+        <WaterCard className="p-5 text-white space-y-3">
+          <h2 className="text-lg font-extrabold text-white flex items-center gap-2 m-0">
+            <HelpCircle className="w-5 h-5 text-amber-300" />
+            <span>Emergency Contacts</span>
           </h2>
-          <div className="grid md:grid-cols-2 gap-3 text-sm">
-            <div className="bg-bg-light dark:bg-navy-900 rounded-xl p-3">
-              <div className="font-semibold mb-1">Coast Guard</div>
-              <div className="text-muted-light">100</div>
+          <div className="grid sm:grid-cols-2 md:grid-cols-4 gap-3 text-sm tabular-nums">
+            <div className="bg-slate-950/55 border border-white/15 rounded-2xl p-3.5">
+              <div className="font-bold text-white mb-0.5">Coast Guard</div>
+              <div className="text-sky-300 font-mono text-base font-bold">1554 / 100</div>
             </div>
-            <div className="bg-bg-light dark:bg-navy-900 rounded-xl p-3">
-              <div className="font-semibold mb-1">Marine Rescue</div>
-              <div className="text-muted-light">108</div>
+            <div className="bg-slate-950/55 border border-white/15 rounded-2xl p-3.5">
+              <div className="font-bold text-white mb-0.5">Marine Rescue</div>
+              <div className="text-emerald-300 font-mono text-base font-bold">108</div>
             </div>
-            <div className="bg-bg-light dark:bg-navy-900 rounded-xl p-3">
-              <div className="font-semibold mb-1">Hospital / Ambulance</div>
-              <div className="text-muted-light">102</div>
+            <div className="bg-slate-950/55 border border-white/15 rounded-2xl p-3.5">
+              <div className="font-bold text-white mb-0.5">Ambulance</div>
+              <div className="text-amber-300 font-mono text-base font-bold">102</div>
             </div>
-            <div className="bg-bg-light dark:bg-navy-900 rounded-xl p-3">
-              <div className="font-semibold mb-1">Police</div>
-              <div className="text-muted-light">100</div>
+            <div className="bg-slate-950/55 border border-white/15 rounded-2xl p-3.5">
+              <div className="font-bold text-white mb-0.5">Police</div>
+              <div className="text-sky-200 font-mono text-base font-bold">100</div>
             </div>
           </div>
-        </section>
+        </WaterCard>
 
         {/* Regional Craft Reference */}
-        <section className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-2xl p-4">
-          <h2 className="text-lg font-bold mb-3">Regional Craft Safety Tips</h2>
-          <div className="space-y-2 text-sm">
+        <WaterCard className="p-5 text-white space-y-2.5">
+          <h2 className="text-lg font-extrabold text-white m-0">Regional Craft Safety Tips</h2>
+          <div className="space-y-2 text-sm text-slate-100">
             <div>
-              <strong>Coastal Tamil Nadu:</strong> Kattumarams good for 2-3 people max. Watch freeboard in surf zones.
+              <strong className="text-sky-200">Coastal Tamil Nadu:</strong> Kattumarams good for 2–3 people max. Watch freeboard in surf zones.
             </div>
             <div>
-              <strong>Kerala Backwaters:</strong> Plank vallams stable in sheltered waters. Avoid during gusts.
+              <strong className="text-sky-200">Kerala Backwaters:</strong> Plank vallams stable in sheltered waters. Avoid during gusts.
             </div>
             <div>
-              <strong>Gujarat Coast:</strong> Hodi and similar craft have good reserve buoyancy. Load toward center.
+              <strong className="text-sky-200">Gujarat Coast:</strong> Hodi and similar craft have good reserve buoyancy. Load toward center.
             </div>
             <div>
-              <strong>West Bengal/Odisha:</strong> Chandipur boats handle swells well. Check tide timing.
+              <strong className="text-sky-200">West Bengal / Odisha:</strong> Chandipur boats handle swells well. Check tide timing.
             </div>
           </div>
-        </section>
+        </WaterCard>
       </div>
-    </div>
+    </LiquidWaterLayout>
   );
 }

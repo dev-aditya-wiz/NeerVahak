@@ -10,6 +10,7 @@ import { ShowMathAccordion } from '../components/ShowMathAccordion';
 import { HullPaintMarkCard } from '../components/HullPaintMarkCard';
 import { StabilityNoticeCard } from '../components/StabilityNoticeCard';
 import { Mgn526ReferenceDrawer } from '../components/Mgn526ReferenceDrawer';
+import { LiquidWaterBackground } from '../components/LiquidWaterBackground';
 
 interface DetailsProps {
   physics: PhysicsResult;
@@ -104,8 +105,11 @@ export function Details({
   };
 
   return (
-    <div className="min-h-screen bg-bg-light dark:bg-bg-dark text-fg-light dark:text-fg-dark">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div className="relative min-h-screen bg-[#041627] text-white overflow-x-hidden">
+      <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
+        <LiquidWaterBackground variant="calm" />
+      </div>
+      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="flex justify-between items-center mb-4">
           <button
             className="btn btn-outline btn-sm flex items-center gap-2"
@@ -135,8 +139,8 @@ export function Details({
         </div>
 
         {/* Honest Safety Scope */}
-        <div className="mb-6 p-3 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 text-xs text-sky-900 dark:text-sky-200">
-          <strong>Pre-Departure Decision-Support Aid:</strong> Estimates are based on parametric hull geometry, UK MCA MGN 526 (F), and IMO IS Code 2008. Not an IMO or classification-approved stability instrument.
+        <div className="mb-6 p-3.5 rounded-2xl bg-sky-500/15 border border-sky-300/35 text-xs sm:text-sm text-sky-100">
+          <strong className="text-white">Pre-Departure Decision-Support Aid:</strong> Estimates are based on parametric hull geometry, UK MCA MGN 526 (F), and IMO IS Code 2008. Not an IMO or classification-approved stability instrument.
         </div>
 
         <div className="space-y-6">
@@ -257,18 +261,18 @@ export function Details({
           {/* Safety Thresholds */}
           <div className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-4">
             <h2 className="text-xl font-bold mb-4">Safety Thresholds</h2>
-            <div className="space-y-2">
+            <div className="space-y-2 text-sm">
               <div className="flex justify-between">
-                <span className="text-muted-light">Safe Zone:</span>
-                <span className="font-medium text-green-600">GM &gt; {boat.GM_safe}m</span>
+                <span className="text-slate-200">Safe Zone:</span>
+                <span className="font-bold text-emerald-300 tabular-nums">GM &gt; {boat.GM_safe}m</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-light">Caution Zone:</span>
-                <span className="font-medium text-yellow-600">{boat.GM_caution}m &lt; GM &le; {boat.GM_safe}m</span>
+                <span className="text-slate-200">Caution Zone:</span>
+                <span className="font-bold text-amber-300 tabular-nums">{boat.GM_caution}m &lt; GM &le; {boat.GM_safe}m</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-muted-light">Danger Zone:</span>
-                <span className="font-medium text-red-600">GM &le; {boat.GM_caution}m</span>
+                <span className="text-slate-200">Danger Zone:</span>
+                <span className="font-bold text-red-300 tabular-nums">GM &le; {boat.GM_caution}m</span>
               </div>
             </div>
           </div>

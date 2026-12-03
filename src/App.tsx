@@ -80,7 +80,14 @@ function setHash(phase: string) {
 
 export function App(): ReactNode {
   const [currentLanguage, setCurrentLanguage] = useState<LangCode>(() => loadSavedLanguage());
-  const [selectedBoat, setSelectedBoat] = useState<BoatSpec | null>(null);
+  const [selectedBoat, setSelectedBoat] = useState<BoatSpec | null>(() => {
+    try {
+      const savedId = localStorage.getItem('neervahak_last_boat');
+      return _boats.find((b) => b.id === savedId) ?? _boats[0];
+    } catch {
+      return _boats[0];
+    }
+  });
 
   useEffect(() => {
     document.documentElement.lang = currentLanguage;
@@ -110,14 +117,19 @@ export function App(): ReactNode {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Sync phase changes to URL
+  // Sync phase changes to URL and remember selected boat
   useEffect(() => {
     setHash(currentPhase);
-    if (currentPhase !== 'check' && currentPhase !== 'details' && currentPhase !== 'advanced' && currentPhase !== 'calibrate') {
-      setSelectedBoat(null);
-      setCalibratedGM(null);
-    }
   }, [currentPhase]);
+
+  useEffect(() => {
+    if (!selectedBoat) return;
+    try {
+      localStorage.setItem('neervahak_last_boat', selectedBoat.id);
+    } catch {
+      // Ignore storage failures
+    }
+  }, [selectedBoat]);
 
   const refreshCustomBoats = () => {
     loadCustomBoats()
@@ -132,10 +144,12 @@ export function App(): ReactNode {
   // Sensor integration
   const rollPeriodResult = useRollPeriod(showCalibration, 30000);
 
-  const currentPhysics = useMemo<PhysicsResult | null>(() => {
-    if (!selectedBoat) return null;
+  const activeBoat = selectedBoat ?? _boats[0];
 
-    const basePhysics = calculatePhysics(selectedBoat, load);
+  const currentPhysics = useMemo<PhysicsResult | null>(() => {
+    if (!activeBoat) return null;
+
+    const basePhysics = calculatePhysics(activeBoat, load);
 
     if (calibratedGM && calibratedGM.confidence > 0.3) {
       const { fusedGM } = fuseGM(basePhysics.GM, calibratedGM.gm, calibratedGM.confidence);
@@ -148,7 +162,7 @@ export function App(): ReactNode {
     }
 
     if (rollPeriodResult.period && rollPeriodResult.confidence > 0.5) {
-      const measuredGM = estimateGMFromRollPeriod(rollPeriodResult.period, selectedBoat.B);
+      const measuredGM = estimateGMFromRollPeriod(rollPeriodResult.period, activeBoat.B);
       const { fusedGM } = fuseGM(basePhysics.GM, measuredGM, rollPeriodResult.confidence);
       return {
         ...basePhysics,
@@ -159,7 +173,7 @@ export function App(): ReactNode {
     }
 
     return basePhysics;
-  }, [selectedBoat, load, calibratedGM, rollPeriodResult.period, rollPeriodResult.confidence]);
+  }, [activeBoat, load, calibratedGM, rollPeriodResult.period, rollPeriodResult.confidence]);
 
   const calibrationComplete = calibratedGM !== null || (rollPeriodResult.confidence > 0.7 && rollPeriodResult.period !== null);
 
@@ -198,7 +212,7 @@ export function App(): ReactNode {
   };
 
   return (
-    <div className="min-h-screen bg-bg-light dark:bg-bg-dark text-fg-light dark:text-fg-dark">
+    <div className="min-h-screen bg-[#041627] text-white antialiased">
       {currentPhase === 'home' && (
         <Home
           currentLanguage={currentLanguage}
@@ -219,17 +233,16 @@ export function App(): ReactNode {
         />
       )}
 
-      {currentPhase === 'check' && selectedBoat && currentPhysics && (
+      {currentPhase === 'check' && activeBoat && currentPhysics && (
         <Check
           currentLanguage={currentLanguage}
           onLanguageChange={handleLanguageChange}
           onBack={() => {
-            setSelectedBoat(null);
             setLoad(EMPTY_LOAD);
             setCalibratedGM(null);
             setCurrentPhase('home');
           }}
-          boat={selectedBoat}
+          boat={activeBoat}
           load={load}
           physics={currentPhysics}
           showCalibration={showCalibration}
@@ -259,10 +272,10 @@ export function App(): ReactNode {
         />
       )}
 
-      {currentPhase === 'details' && selectedBoat && currentPhysics && (
+      {currentPhase === 'details' && activeBoat && currentPhysics && (
         <Details
           physics={currentPhysics}
-          boat={selectedBoat}
+          boat={activeBoat}
           load={load}
           currentLanguage={currentLanguage}
           onBack={() => setCurrentPhase('check')}
@@ -273,7 +286,7 @@ export function App(): ReactNode {
 
       {currentPhase === 'studio' && (
         <HullStudio
-          initialBoat={selectedBoat}
+          initialBoat={activeBoat}
           customBoats={customBoats}
           onCustomBoatsChanged={refreshCustomBoats}
           onUseInCheck={(prototypeBoat) => {
@@ -285,9 +298,9 @@ export function App(): ReactNode {
         />
       )}
 
-      {currentPhase === 'calibrate' && selectedBoat && currentPhysics && (
+      {currentPhase === 'calibrate' && activeBoat && currentPhysics && (
         <Calibrate
-          boat={selectedBoat}
+          boat={activeBoat}
           load={load}
           physics={currentPhysics}
           currentLanguage={currentLanguage}
@@ -299,10 +312,10 @@ export function App(): ReactNode {
         />
       )}
 
-      {currentPhase === 'advanced' && selectedBoat && currentPhysics && (
+      {currentPhase === 'advanced' && activeBoat && currentPhysics && (
         <AdvancedStability
           physics={currentPhysics}
-          boat={selectedBoat}
+          boat={activeBoat}
           load={load}
           currentLanguage={currentLanguage}
           onBack={() => setCurrentPhase('check')}

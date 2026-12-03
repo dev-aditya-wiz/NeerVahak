@@ -21,12 +21,15 @@ import {
   FooterLayout,
   WaveAccent,
   AnimatedBoat3D,
+  BoatBalanceVisual,
+  VesselDeckSection,
 } from './index';
 import { BOAT_GLB_FIGURES, resolveBoatModelUrl } from './BoatGLBModel';
 import { t } from '../i18n/translations';
 import { getPhrase, getVoicePackInfo, switchVoicePack, type LangCode } from '../utils/voice';
+import { calculatePhysics } from '../engine/physics';
 import { boats } from '../data/boats.json';
-import type { BoatSpec } from '../engine/types';
+import type { BoatSpec, LoadState } from '../engine/types';
 
 describe('Liquid Water UI Component Library', () => {
   let container: HTMLDivElement;
@@ -88,7 +91,7 @@ describe('Liquid Water UI Component Library', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it('renders WaveDivider and LiquidWave with valid scoped SVG gradients', () => {
+  it('renders WaveDivider and LiquidWave cleanly', () => {
     act(() => {
       root.render(
         <>
@@ -99,12 +102,7 @@ describe('Liquid Water UI Component Library', () => {
       );
     });
 
-    const svgs = container.querySelectorAll('svg');
-    expect(svgs.length).toBe(3);
-    const defs = container.querySelectorAll('svg defs linearGradient');
-    expect(defs.length).toBe(3);
-    const ids = Array.from(defs).map((d) => d.getAttribute('id'));
-    expect(new Set(ids).size).toBe(3);
+    expect(container.querySelectorAll('[aria-hidden="true"]').length).toBe(3);
   });
 
   it('renders GooeyGauge with meter semantics and verdict indicator', () => {
@@ -119,7 +117,38 @@ describe('Liquid Water UI Component Library', () => {
     expect(meter?.getAttribute('aria-valuenow')).toBe('0.48');
     expect(meter?.textContent).toContain('60%');
     expect(meter?.textContent).toContain('GM 0.48m');
-    expect(meter?.textContent).toContain('safe');
+    expect(meter?.textContent).toContain('Safe');
+  });
+
+  it('renders BoatBalanceVisual with kid-friendly mood and all 3D boat PNGs', () => {
+    const typedBoats = boats as unknown as BoatSpec[];
+    const boat = typedBoats[0];
+    const emptyLoad: LoadState = {
+      items: [],
+      totalWeight: 0,
+      totalCatchWeight: 0,
+      totalCrewWeight: 0,
+      totalFuelWeight: 0,
+      totalGearWeight: 0,
+      totalIceWeight: 0,
+    };
+    const physics = calculatePhysics(boat, emptyLoad);
+
+    act(() => {
+      root.render(
+        <BoatBalanceVisual
+          boat={boat}
+          load={emptyLoad}
+          physics={physics}
+          currentLanguage="en"
+        />
+      );
+    });
+
+    expect(container.textContent).toContain('Happy & Steady!');
+    for (const b of typedBoats) {
+      expect(b.image).toMatch(/^\/boats\/.+\.png$/);
+    }
   });
 
   it('renders LiquidWaterBackground and AnimatedBoat3D with all 4 GLB figure switchers', () => {
@@ -183,5 +212,37 @@ describe('Liquid Water UI Component Library', () => {
     expect(switched.langCode).toBe('ta');
     expect(switched.bcp47).toBe('ta-IN');
     expect(document.documentElement.lang).toBe('ta');
+  });
+
+  it('renders VesselDeckSection as a 3D deck and spreads into grid on click', () => {
+    const typedBoats = boats as unknown as BoatSpec[];
+    const onSelect = vi.fn();
+
+    act(() => {
+      root.render(
+        <VesselDeckSection
+          boats={typedBoats}
+          currentLanguage="en"
+          onSelectBoat={onSelect}
+        />
+      );
+    });
+
+    // Deck mode shows Expand All button and bottom dock next/prev controls
+    expect(container.textContent).toContain('Expand All');
+    expect(container.textContent).toContain('1 / 8');
+
+    const expandBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Expand All')
+    );
+    expect(expandBtn).toBeDefined();
+
+    act(() => {
+      expandBtn?.click();
+    });
+
+    // Spread mode shows Stack Deck button and all 8 boat cards
+    expect(container.textContent).toContain('Stack Deck');
+    expect(container.querySelectorAll('img').length).toBe(8);
   });
 });

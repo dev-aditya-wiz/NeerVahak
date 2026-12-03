@@ -8,7 +8,7 @@ import { lazy, Suspense, useState, useEffect, type ReactNode } from 'react';
 import { motion } from 'framer-motion';
 import {
   Shield, Waves, Globe, Zap, Users, Award, Ship,
-  TrendingUp, Anchor, Fish, Sun, Moon,
+  TrendingUp, Anchor, Fish,
   BarChart3, Target, Compass, Home,
   CheckCircle, XCircle, AlertTriangle, Info,
   Volume2, MapPin, BookOpen, HelpCircle, History as HistoryIcon,
@@ -248,13 +248,7 @@ export function LandingPage({
   onOpenRegionGuide,
   onOpenContact,
 }: LandingPageProps): ReactNode {
-  const [highContrast, setHighContrast] = useState(false);
-  const [showWaveChart, setShowWaveChart] = useState(true);
   const [showEngineerMode, setShowEngineerMode] = useState(false);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('high-contrast', highContrast);
-  }, [highContrast]);
 
   const mockWaveData = [
     { time: '06:00', height: 0.8, period: 4.2, direction: 180 },
@@ -276,7 +270,7 @@ export function LandingPage({
 
   return (
     <SmoothScrollProvider>
-      <div className={`min-h-screen bg-slate-900 text-white relative ${highContrast ? 'high-contrast' : ''}`}>
+      <div className="min-h-screen bg-slate-900 text-white relative">
         {/* Persistent Header */}
         <header className="fixed top-0 left-0 right-0 z-50 flex justify-between items-center max-w-7xl mx-auto px-4 py-4">
           {/* Left: Logo + Menu */}
@@ -354,21 +348,6 @@ export function LandingPage({
                 <span className="hidden sm:inline">Engineer Mode</span>
               </motion.button>
             )}
-
-            {/* High-Contrast Sunlight Mode */}
-            <motion.button
-              onClick={() => setHighContrast(!highContrast)}
-              className={`min-h-[44px] px-4 py-2 rounded-xl transition-all ${
-                highContrast
-                  ? 'bg-amber-500/30 text-amber-200 border border-amber-400/50'
-                  : 'bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10'
-              }`}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-            >
-              {highContrast ? <Sun className="w-4 h-4 mr-1" /> : <Moon className="w-4 h-4 mr-1" />}
-              <span className="hidden sm:inline">{t('sunlight', currentLanguage)}</span>
-            </motion.button>
 
             {/* Voice Button */}
             <motion.button

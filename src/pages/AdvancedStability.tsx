@@ -18,6 +18,7 @@ import {
 import { ShowMathAccordion } from '../components/ShowMathAccordion';
 import { HullPaintMarkCard } from '../components/HullPaintMarkCard';
 import { Boat3DViewer } from '../components/Boat3DViewer';
+import { LiquidWaterBackground } from '../components/LiquidWaterBackground';
 
 interface AdvancedStabilityProps {
   physics: PhysicsResult;
@@ -86,8 +87,11 @@ export function AdvancedStability({
   }, [GZCurve, previewHeelDeg]);
 
   return (
-    <div className="min-h-screen bg-bg-light dark:bg-bg-dark text-fg-light dark:text-fg-dark">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div className="relative min-h-screen bg-[#041627] text-white overflow-x-hidden">
+      <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
+        <LiquidWaterBackground variant="calm" />
+      </div>
+      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Header */}
         <div className="flex justify-between items-center mb-4">
           <button
@@ -106,23 +110,24 @@ export function AdvancedStability({
 
         {/* Quick Verdict Banner */}
         <div
-          className="border border-border-light dark:border-border-dark rounded-xl p-6 text-center mb-6 text-slate-900"
-          style={{
-            backgroundColor:
-              verdict.color === '#059669' ? '#d1fae5' :
-              verdict.color === '#d97706' ? '#fef3c7' : '#fee2e2',
-          }}
+          className={`border rounded-2xl p-6 text-center mb-6 text-white backdrop-blur-xl ${
+            verdict.level === 'safe'
+              ? 'bg-emerald-500/18 border-emerald-400/45'
+              : verdict.level === 'caution'
+              ? 'bg-amber-500/18 border-amber-400/45'
+              : 'bg-red-500/18 border-red-400/45'
+          }`}
         >
           <div className="flex items-center justify-center gap-3 mb-2">
             <div
-              className="w-12 h-12 rounded-full flex items-center justify-center text-white text-2xl"
+              className="w-12 h-12 rounded-full flex items-center justify-center text-white text-2xl shadow-lg"
               style={{ backgroundColor: verdict.color }}
             >
               {verdict.level === 'safe' ? '✓' : verdict.level === 'caution' ? '⚠' : '✕'}
             </div>
-            <h3 className="text-2xl font-bold">{verdict.message}</h3>
+            <h3 className="text-2xl font-extrabold text-white m-0">{verdict.message}</h3>
           </div>
-          <p className="text-lg font-medium">
+          <p className="text-base sm:text-lg font-medium text-sky-100 m-0 tabular-nums">
             GM: {previewPhysics.GM.toFixed(3)}m • Max GZ: {maxGZ.toFixed(3)}m @ {maxGZAngle}°
             {topLoadShiftPct > 0 && ` (+${topLoadShiftPct}% KG simulation)`}
           </p>

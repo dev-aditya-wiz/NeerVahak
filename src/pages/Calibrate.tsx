@@ -15,6 +15,7 @@ import {
   saveCalibration,
   checkRollPeriodDrift,
 } from '../utils/storage';
+import { LiquidWaterBackground } from '../components/LiquidWaterBackground';
 
 interface CalibrateProps {
   boat: BoatSpec;
@@ -123,8 +124,11 @@ export function Calibrate({
     : physics.GM;
 
   return (
-    <div className="min-h-screen bg-bg-light dark:bg-bg-dark text-fg-light dark:text-fg-dark">
-      <div className="max-w-lg mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="relative min-h-screen bg-[#041627] text-white overflow-x-hidden">
+      <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
+        <LiquidWaterBackground variant="calm" />
+      </div>
+      <div className="relative z-10 max-w-lg mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <button className="btn btn-outline btn-sm mb-6" onClick={onCancel}>
           ← Cancel
         </button>
@@ -137,8 +141,8 @@ export function Calibrate({
             </p>
 
             {baselinePeriod && (
-              <div className="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 text-xs text-left">
-                <strong>Calm-Harbor Baseline ({boat.name}):</strong> T₀ = {baselinePeriod.toFixed(2)} s
+              <div className="p-3 rounded-xl bg-sky-500/15 border border-sky-300/35 text-xs text-left text-sky-100">
+                <strong className="text-white">Calm-Harbor Baseline ({boat.name}):</strong> T₀ = {baselinePeriod.toFixed(2)} s
               </div>
             )}
 

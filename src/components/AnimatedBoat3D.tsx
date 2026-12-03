@@ -4,11 +4,12 @@
  * with animated hull reflection, waterline foam wake, and interactive figure selector.
  */
 
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import type { BoatSpec } from '../engine/types';
 import { useWaterAnimation } from '../hooks/useWaterAnimation';
 import { cn } from '../utils/cn';
-import { BOAT_GLB_FIGURES, preloadAllBoatGLBs, type BoatFigureId } from './BoatGLBModel';
+import { BOAT_GLB_FIGURES, type BoatFigureId } from './BoatGLBModel';
+import { ErrorBoundary } from './ErrorBoundary';
 
 const LazyAnimatedBoatCanvas = lazy(() => import('./AnimatedBoat3DCanvas'));
 
@@ -35,12 +36,6 @@ export function AnimatedBoat3D({
     figureId?: BoatFigureId;
   }>({});
   const use3D = supportsWebGL && performanceMode !== 'low' && animationEnabled;
-
-  useEffect(() => {
-    if (use3D) {
-      preloadAllBoatGLBs();
-    }
-  }, [use3D]);
 
   const selectedFigure =
     selectedOverride.modelKey === model?.id ? selectedOverride.figureId : figureId;
@@ -89,14 +84,16 @@ export function AnimatedBoat3D({
         )}
       >
         {use3D ? (
-          <Suspense fallback={fallback}>
-            <LazyAnimatedBoatCanvas
-              boat={model ?? undefined}
-              figureId={selectedFigure}
-              dpr={waveConfig.dpr}
-              foamIntensity={waveConfig.foamIntensity}
-            />
-          </Suspense>
+          <ErrorBoundary fallback={fallback}>
+            <Suspense fallback={fallback}>
+              <LazyAnimatedBoatCanvas
+                boat={model ?? undefined}
+                figureId={selectedFigure}
+                dpr={waveConfig.dpr}
+                foamIntensity={waveConfig.foamIntensity}
+              />
+            </Suspense>
+          </ErrorBoundary>
         ) : (
           fallback
         )}

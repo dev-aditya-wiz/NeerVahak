@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import type { BoatSpec, PhysicsResult, LoadState, LoadItem } from '../engine/types';
 import { resolveDeckType } from '../engine/stability';
 import { BoatGLBModel, resolveBoatModelUrl } from './BoatGLBModel';
+import { ErrorBoundary } from './ErrorBoundary';
 
 const CARGO_COLORS: Record<LoadItem['type'], string> = {
   catch: '#38bdf8',
@@ -404,7 +405,19 @@ export const Boat3DViewer = ({
 
   return (
     <div className={`h-[400px] w-full bg-navy-950 rounded-3xl relative overflow-hidden shadow-2xl border border-sea-500/30 ${className}`}>
-      <Canvas>
+      <ErrorBoundary
+        fallback={
+          <div className="h-full w-full flex flex-col items-center justify-center gap-3 p-4 text-center bg-slate-950">
+            <img
+              src={boat.image || '/boats/fishing-boat.png'}
+              alt={boat.name}
+              className="max-h-56 rounded-2xl object-contain"
+            />
+            <span className="text-xs text-slate-300">3D preview unavailable on this device</span>
+          </div>
+        }
+      >
+        <Canvas>
         <PerspectiveCamera makeDefault position={[camDist * 0.7, camDist * 0.5, camDist * 0.85]} fov={45} />
         <ambientLight intensity={0.85} />
         <directionalLight position={[6, 10, 6]} intensity={1.25} color="#f0f9ff" />
@@ -428,7 +441,8 @@ export const Boat3DViewer = ({
           maxDistance={18}
           maxPolarAngle={Math.PI * 0.48}
         />
-      </Canvas>
+        </Canvas>
+      </ErrorBoundary>
 
       {/* Top Legend Toggle + GLB/CAD Toggle + K/B/G/M Legend */}
       <div className="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none">

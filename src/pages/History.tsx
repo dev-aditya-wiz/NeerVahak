@@ -7,7 +7,9 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { loadAllSessions, deleteSession } from '../utils/storage';
 import type { BoatSpec, PhysicsResult, StoredSession } from '../engine/types';
 import { boats } from '../data/boats.json';
-import { Calendar, Trash2, FileDown } from 'lucide-react';
+import { Calendar, Trash2, FileDown, ArrowLeft } from 'lucide-react';
+import { LiquidWaterLayout, WaterCard, WaterButton } from '../components';
+import { t } from '../i18n/translations';
 
 function formatDate(date: Date): string {
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -71,186 +73,185 @@ export function History({ currentLanguage, onBack, onSelectSession }: HistoryPro
     URL.revokeObjectURL(url);
   };
 
-  const getVerdictColor = (verdict: PhysicsResult['verdict']) => {
-    if (verdict === 'safe') return 'text-emerald-600 dark:text-emerald-400';
-    if (verdict === 'caution') return 'text-amber-600 dark:text-amber-400';
-    return 'text-red-600 dark:text-red-400';
-  };
-
   const getVerdictBadge = (verdict: PhysicsResult['verdict']) => {
-    if (verdict === 'safe') return 'bg-emerald-100 text-emerald-900';
-    if (verdict === 'caution') return 'bg-amber-100 text-amber-900';
-    return 'bg-red-100 text-red-900';
+    if (verdict === 'safe') return 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/40';
+    if (verdict === 'caution') return 'bg-amber-500/20 text-amber-200 border border-amber-400/40';
+    return 'bg-red-500/20 text-red-200 border border-red-400/40';
   };
 
   return (
-    <div className="min-h-screen bg-bg-light dark:bg-bg-dark text-fg-light dark:text-fg-dark">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <LiquidWaterLayout backgroundVariant="calm" className="text-white">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {/* Header */}
-        <div className="flex justify-between items-center mb-6">
-          <button
-            className="btn btn-outline btn-sm flex items-center gap-2"
-            onClick={onBack}
-          >
-            ← Back
-          </button>
-          <h1 className="text-2xl font-bold">Check History</h1>
+        <div className="flex justify-between items-center gap-3">
+          <WaterButton variant="secondary" size="sm" onClick={onBack}>
+            <ArrowLeft className="w-4 h-4" />
+            <span>{t('back', currentLanguage)}</span>
+          </WaterButton>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white">
+            {t('history', currentLanguage)}
+          </h1>
         </div>
 
         {/* Stats */}
         {sessions.length > 0 && (
-          <div className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-2xl p-4 mb-6">
-            <div className="grid grid-cols-3 gap-4 text-center">
+          <WaterCard className="p-5 text-white">
+            <div className="grid grid-cols-3 gap-4 text-center tabular-nums">
               <div>
-                <div className={`text-xl font-bold ${sessions.filter(s => s.physics.verdict === 'safe').length > 0 ? getVerdictColor('safe') : 'text-muted-light'}`}>
-                  {sessions.filter(s => s.physics.verdict === 'safe').length}
+                <div className="text-2xl font-extrabold text-emerald-300">
+                  {sessions.filter((s) => s.physics.verdict === 'safe').length}
                 </div>
-                <div className="text-xs text-muted-light">Safe Departures</div>
+                <div className="text-xs text-sky-100/80">Safe Departures</div>
               </div>
               <div>
-                <div className={`text-xl font-bold ${sessions.filter(s => s.physics.verdict === 'caution').length > 0 ? getVerdictColor('caution') : 'text-muted-light'}`}>
-                  {sessions.filter(s => s.physics.verdict === 'caution').length}
+                <div className="text-2xl font-extrabold text-amber-300">
+                  {sessions.filter((s) => s.physics.verdict === 'caution').length}
                 </div>
-                <div className="text-xs text-muted-light">Cautious</div>
+                <div className="text-xs text-sky-100/80">Cautious</div>
               </div>
               <div>
-                <div className={`text-xl font-bold ${sessions.filter(s => s.physics.verdict === 'danger').length > 0 ? getVerdictColor('danger') : 'text-muted-light'}`}>
-                  {sessions.filter(s => s.physics.verdict === 'danger').length}
+                <div className="text-2xl font-extrabold text-red-300">
+                  {sessions.filter((s) => s.physics.verdict === 'danger').length}
                 </div>
-                <div className="text-xs text-muted-light">Danger / Not Departed</div>
+                <div className="text-xs text-sky-100/80">Danger / Not Departed</div>
               </div>
             </div>
-          </div>
+          </WaterCard>
         )}
 
         {/* History List */}
         {loading ? (
           <div className="text-center py-12">
-            <div className="animate-spin w-8 h-8 border-2 border-sky-500 border-t-transparent rounded-full mx-auto" />
-            <p className="text-sm text-muted-light mt-3">Loading sessions...</p>
+            <div className="animate-spin w-8 h-8 border-2 border-sky-400 border-t-transparent rounded-full mx-auto" />
+            <p className="text-sm text-sky-100 mt-3">Loading sessions...</p>
           </div>
         ) : sessions.length === 0 ? (
-          <div className="text-center py-12 bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-2xl">
-            <Calendar className="w-12 h-12 mx-auto text-muted-light mb-2" />
-            <h3 className="font-bold mb-2">No History Found</h3>
-            <p className="text-sm text-muted-light dark:text-muted-dark mb-4">
-              Never taken a safety check? Start one to see your history here.
+          <WaterCard className="text-center py-12 px-6 text-white space-y-3">
+            <Calendar className="w-12 h-12 mx-auto text-sky-300" />
+            <h3 className="font-extrabold text-lg text-white">No History Found</h3>
+            <p className="text-sm text-sky-100/85 max-w-md mx-auto">
+              Never taken a safety check? Start one to see your saved history here.
             </p>
-            <button
-              type="button"
-              onClick={onBack}
-              className="btn btn-outline btn-sm"
-            >
-              Take a Safety Check
-            </button>
-          </div>
+            <div className="pt-2">
+              <WaterButton variant="primary" size="md" onClick={onBack}>
+                {t('checkStability', currentLanguage)}
+              </WaterButton>
+            </div>
+          </WaterCard>
         ) : (
-          <div className="space-y-3">
+          <div className="space-y-4">
             {sessions.map((session) => {
-              const boat = _boats.find(b => b.id === session.boatId);
+              const boat = _boats.find((b) => b.id === session.boatId);
               const date = new Date(session.timestamp);
               return (
-                <div
-                  key={session.id}
-                  className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-2xl p-4"
-                >
-                  <div className="flex justify-between items-start mb-3">
+                <WaterCard key={session.id} className="relative p-5 text-white space-y-4">
+                  <div className="flex justify-between items-start gap-3">
                     <div>
-                      <h3 className="font-bold text-sm">
-                        {boat?.nameLocal?.[currentLanguage as keyof typeof boat.nameLocal] || boat?.name || session.boatId}
+                      <h3 className="font-bold text-base text-white m-0">
+                        {boat?.nameLocal?.[currentLanguage as keyof typeof boat.nameLocal] ||
+                          boat?.name ||
+                          session.boatId}
                       </h3>
-                      <div className="text-xs text-muted-light flex items-center gap-2">
-                        <Calendar className="w-3 h-3" />
-                        {formatDate(date)}
+                      <div className="text-xs text-sky-100/80 flex items-center gap-1.5 mt-1">
+                        <Calendar className="w-3.5 h-3.5 text-sky-300" />
+                        <span>{formatDate(date)}</span>
                       </div>
                     </div>
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-extrabold uppercase ${getVerdictBadge(session.physics.verdict)}`}>
+                    <span
+                      className={`px-3 py-1 rounded-full text-xs font-extrabold uppercase ${getVerdictBadge(
+                        session.physics.verdict
+                      )}`}
+                    >
                       {session.physics.verdict}
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs mb-3">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs p-3 rounded-2xl bg-slate-950/50 border border-white/10 tabular-nums">
                     <div>
-                      <div className="text-muted-light">Total Load</div>
-                      <div className="font-medium">{session.load.totalWeight} kg</div>
+                      <div className="text-sky-200/80">Total Load</div>
+                      <div className="font-bold text-sm text-white">{session.load.totalWeight} kg</div>
                     </div>
                     <div>
-                      <div className="text-muted-light">GM</div>
-                      <div className="font-medium">{session.physics.GM.toFixed(3)} m</div>
+                      <div className="text-sky-200/80">GM</div>
+                      <div className="font-bold text-sm text-white">{session.physics.GM.toFixed(3)} m</div>
                     </div>
                     <div>
-                      <div className="text-muted-light">Roll Period</div>
-                      <div className="font-medium">
+                      <div className="text-sky-200/80">Roll Period</div>
+                      <div className="font-bold text-sm text-white">
                         {Number.isFinite(session.physics.rollPeriod)
                           ? `${session.physics.rollPeriod.toFixed(2)}s`
                           : '∞'}
                       </div>
                     </div>
                     <div>
-                      <div className="text-muted-light">Freeboard</div>
-                      <div className="font-medium">
-                        {session.physics.wolfson ? `${session.physics.wolfson.freeboardCm.toFixed(1)}cm` : '—'}
+                      <div className="text-sky-200/80">Freeboard</div>
+                      <div className="font-bold text-sm text-white">
+                        {session.physics.wolfson ? `${session.physics.wolfson.freeboardCm.toFixed(1)} cm` : '—'}
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
+                  <div className="flex flex-wrap gap-2">
+                    <WaterButton
+                      variant="primary"
+                      size="sm"
                       onClick={() => onSelectSession(session)}
-                      className="btn btn-outline btn-sm flex-1 flex items-center gap-1.5"
+                      className="flex-1"
                     >
-                      <FileDown className="w-3.5 h-3.5" />
-                      View Details
-                    </button>
-                    <button
-                      type="button"
+                      <FileDown className="w-4 h-4" />
+                      <span>View Details</span>
+                    </WaterButton>
+                    <WaterButton
+                      variant="secondary"
+                      size="sm"
                       onClick={() => handleExport(session)}
-                      className="btn btn-outline btn-sm flex-1 flex items-center gap-1.5"
+                      className="flex-1"
                     >
-                      <FileDown className="w-3.5 h-3.5" />
-                      Export CSV
-                    </button>
-                    <button
-                      type="button"
+                      <FileDown className="w-4 h-4" />
+                      <span>Export CSV</span>
+                    </WaterButton>
+                    <WaterButton
+                      variant="danger"
+                      size="sm"
+                      aria-label="Delete session"
                       onClick={() => setShowDeleteConfirm(session.id)}
-                      className="btn btn-outline btn-sm flex items-center gap-1.5 text-red-600 hover:text-red-700"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
+                      <Trash2 className="w-4 h-4" />
+                    </WaterButton>
                   </div>
 
-                  {/* Delete Confirmation Modal */}
                   {showDeleteConfirm === session.id && (
-                    <div className="absolute inset-0 bg-black/50 dark:bg-black/70 rounded-2xl flex items-center justify-center">
-                      <div className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-4 max-w-xs mx-4">
-                        <h3 className="font-bold mb-2">Delete Session?</h3>
-                        <p className="text-xs text-muted-light mb-3">This cannot be undone.</p>
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
+                    <div className="absolute inset-0 bg-slate-950/85 backdrop-blur-md rounded-3xl flex items-center justify-center z-20 p-4">
+                      <div className="liquid-glass-ocean rounded-2xl p-5 max-w-xs w-full text-center space-y-3">
+                        <h3 className="font-extrabold text-white m-0">Delete Session?</h3>
+                        <p className="text-xs text-slate-200 m-0">This cannot be undone.</p>
+                        <div className="flex gap-2 pt-1">
+                          <WaterButton
+                            variant="secondary"
+                            size="sm"
                             onClick={() => setShowDeleteConfirm(null)}
-                            className="flex-1 btn btn-outline btn-sm"
+                            className="flex-1"
                           >
                             Cancel
-                          </button>
-                          <button
-                            type="button"
+                          </WaterButton>
+                          <WaterButton
+                            variant="danger"
+                            size="sm"
                             onClick={() => handleDelete(session.id)}
-                            className="flex-1 btn btn-danger btn-sm"
+                            className="flex-1"
                           >
                             Delete
-                          </button>
+                          </WaterButton>
                         </div>
                       </div>
                     </div>
                   )}
-                </div>
+                </WaterCard>
               );
             })}
           </div>
         )}
       </div>
-    </div>
+    </LiquidWaterLayout>
   );
 }

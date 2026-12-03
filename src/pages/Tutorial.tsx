@@ -5,6 +5,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { Home, Ship, Weight, Activity, Shield, CheckCircle, BarChart3 } from 'lucide-react';
+import { LiquidWaterBackground } from '../components/LiquidWaterBackground';
 
 interface TutorialProps {
   currentLanguage: string;
@@ -105,14 +106,17 @@ export function Tutorial({ currentLanguage, onBack, onComplete }: TutorialProps)
 
   if (completed) {
     return (
-      <div className="min-h-screen bg-bg-light dark:bg-bg-dark text-fg-light dark:text-fg-dark flex items-center justify-center">
-        <div className="max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-4 text-center">
-          <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-900 rounded-full flex items-center justify-center mx-auto mb-4">
-            <CheckCircle className="w-8 h-8 text-emerald-600" />
+      <div className="relative min-h-screen bg-[#041627] text-white flex items-center justify-center overflow-x-hidden">
+        <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
+          <LiquidWaterBackground variant="calm" />
+        </div>
+        <div className="relative z-10 max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center liquid-glass-ocean rounded-3xl">
+          <div className="w-16 h-16 bg-emerald-500/20 border border-emerald-400/40 rounded-full flex items-center justify-center mx-auto mb-4">
+            <CheckCircle className="w-8 h-8 text-emerald-300" />
           </div>
-          <h2 className="text-2xl font-bold mb-3">Tutorial Complete!</h2>
-          <p className="text-muted-light mb-6">
-            You've learned the basics of using NeerVahak for safe fishing.
+          <h2 className="text-2xl font-extrabold text-white mb-3">Tutorial Complete!</h2>
+          <p className="text-slate-100 mb-6">
+            You&apos;ve learned the basics of using NeerVahak for safe fishing.
           </p>
           <button
             type="button"
@@ -127,7 +131,7 @@ export function Tutorial({ currentLanguage, onBack, onComplete }: TutorialProps)
               setCurrentStep(0);
               setCompleted(false);
             }}
-            className="block mt-3 text-sm text-muted-light hover:underline"
+            className="block mx-auto mt-3 text-sm text-sky-200 hover:underline"
           >
             Review Tutorial
           </button>
@@ -137,8 +141,11 @@ export function Tutorial({ currentLanguage, onBack, onComplete }: TutorialProps)
   }
 
   return (
-    <div className="min-h-screen bg-bg-light dark:bg-bg-dark text-fg-light dark:text-fg-dark">
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <div className="relative min-h-screen bg-[#041627] text-white overflow-x-hidden">
+      <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
+        <LiquidWaterBackground variant="calm" />
+      </div>
+      <div className="relative z-10 max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         {/* Progress */}
         <div className="flex justify-between items-center mb-6">
           <button
@@ -154,21 +161,21 @@ export function Tutorial({ currentLanguage, onBack, onComplete }: TutorialProps)
         <div className="space-y-6">
           {/* Step Header */}
           <div className="text-center space-y-4">
-            <div className="w-20 h-20 bg-cyan-100 dark:bg-cyan-900/40 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Icon className="w-10 h-10 text-cyan-600 dark:text-cyan-400" />
+            <div className="w-20 h-20 bg-cyan-500/20 border border-cyan-300/35 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Icon className="w-10 h-10 text-cyan-300" />
             </div>
-            <h2 className="text-2xl font-bold">
+            <h2 className="text-2xl font-bold text-white">
               {step.title[currentLanguage as keyof typeof step.title] || step.title.en}
             </h2>
-            <p className="text-muted-light dark:text-muted-dark max-w-lg mx-auto text-balance">
+            <p className="text-slate-200 max-w-lg mx-auto text-balance">
               {step.description[currentLanguage as keyof typeof step.description] || step.description.en}
             </p>
           </div>
 
           {/* Step-specific tips */}
-          <div className="bg-cyan-50 dark:bg-cyan-950/30 border border-cyan-200 dark:border-cyan-800 rounded-xl p-4 mb-6">
-            <h3 className="font-bold text-sm mb-2 flex items-center gap-2">
-              <Shield className="w-4 h-4 text-cyan-600" />
+          <div className="liquid-glass-ocean border border-cyan-300/30 rounded-2xl p-5 mb-6 text-white">
+            <h3 className="font-bold text-sm text-white mb-2 flex items-center gap-2">
+              <Shield className="w-4 h-4 text-cyan-300" />
               Quick Tip
             </h3>
             {currentStep === 0 && (

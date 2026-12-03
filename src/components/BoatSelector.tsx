@@ -40,7 +40,7 @@ export const BoatSelector: React.FC<BoatSelectorProps> = ({
               </h3>
 
               <p className="text-sm text-muted-light dark:text-muted-dark mb-2">
-                {boat.nameLocal[currentLanguage] || boat.name}
+                {boat.nameLocal?.[currentLanguage] || boat.name}
               </p>
 
               <div className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-lg p-3">

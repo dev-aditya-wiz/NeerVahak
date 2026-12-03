@@ -6,7 +6,8 @@
 import type { ReactNode } from 'react';
 import { boats } from '../data/boats.json';
 import type { BoatSpec } from '../engine/types';
-import { Waves, Anchor, AlertTriangle, Shield, Settings, BarChart3 } from 'lucide-react';
+import { Waves, Anchor, AlertTriangle, Shield, Settings, BarChart3, ArrowLeft } from 'lucide-react';
+import { LiquidWaterLayout, WaterCard, WaterButton } from '../components';
 import { t } from '../i18n/translations';
 
 const _boats = boats as unknown as BoatSpec[];
@@ -78,128 +79,138 @@ const stabilityConcepts = [
 
 export function About({ currentLanguage, onBack, onOpenGallery, onOpenTutorial }: AboutProps): ReactNode {
   return (
-    <div className="min-h-screen bg-bg-light dark:bg-bg-dark text-fg-light dark:text-fg-dark">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <LiquidWaterLayout backgroundVariant="calm" className="text-white">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         {/* Header */}
-        <div className="flex justify-between items-center mb-6">
-          <button
-            className="btn btn-outline btn-sm flex items-center gap-2"
-            onClick={onBack}
-          >
-            ← {t('back', currentLanguage)}
-          </button>
-          <h1 className="text-2xl font-bold">{t('about', currentLanguage)}</h1>
+        <div className="flex flex-wrap justify-between items-center gap-3">
+          <WaterButton variant="secondary" size="sm" onClick={onBack}>
+            <ArrowLeft className="w-4 h-4" />
+            <span>{t('back', currentLanguage)}</span>
+          </WaterButton>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-white">{t('about', currentLanguage)}</h1>
         </div>
 
         {/* Hero Section */}
-        <section className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-2xl p-6 mb-6">
-          <h2 className="text-xl font-bold mb-3 flex items-center gap-2">
-            <Shield className="w-5 h-5 text-sky-600" />
-            What is NeerVahak?
+        <WaterCard className="p-6 text-white space-y-3">
+          <h2 className="text-xl font-extrabold flex items-center gap-2.5 text-white">
+            <Shield className="w-5 h-5 text-sky-300" />
+            <span>What is NeerVahak?</span>
           </h2>
-          <p className="text-muted-light dark:text-muted-dark mb-3">
+          <p className="text-sm sm:text-base text-slate-100">
             NeerVahak (नीरवाहक) is an offline-capable Progressive Web App (PWA) that provides real-time vessel stability assessment for traditional Indian fishing craft.
           </p>
-          <p className="text-sm text-muted-light dark:text-muted-dark">
-            The name means "stabilizer" or "balancer" in Hindi/Urdu, reflecting our mission to keep fishing crafts level and safe on the water.
+          <p className="text-sm text-sky-100/85">
+            The name means &ldquo;stabilizer&rdquo; or &ldquo;balancer&rdquo;, reflecting our mission to keep fishing craft level and safe on the water.
           </p>
-        </section>
+        </WaterCard>
 
         {/* The Problem */}
-        <section className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-2xl p-6 mb-6">
-          <h2 className="text-xl font-bold mb-3 flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
-            The Problem
+        <WaterCard className="p-6 text-white border-red-400/30 space-y-3">
+          <h2 className="text-xl font-extrabold flex items-center gap-2.5 text-white">
+            <AlertTriangle className="w-5 h-5 text-red-400" />
+            <span>The Problem</span>
           </h2>
-          <ul className="space-y-2 text-sm text-muted-light dark:text-muted-dark">
+          <ul className="space-y-2.5 text-sm text-slate-100">
             <li>
-              <strong>400+ fishermen die annually</strong> from vessel capsizing (CMFRI/NCRB data)
+              <strong className="text-white">400+ fishermen die annually</strong> from vessel capsizing (CMFRI / NCRB data).
             </li>
             <li>
-              <strong>Traditional craft have no stability calculations</strong> - built by oral tradition, not engineering
+              <strong className="text-white">Traditional craft have no stability charts</strong> — built by oral tradition rather than hydrostatic modeling.
             </li>
             <li>
-              <strong>Overloading is common</strong> - too many catches, uneven distribution, sudden weather changes
+              <strong className="text-white">Overloading is common</strong> — heavy catches, uneven placement, or sudden swells.
             </li>
             <li>
-              <strong>No warning systems</strong> - capsizing can happen in seconds with no prior indication
+              <strong className="text-white">No simple warning system</strong> — capsizing can happen in seconds without warning.
             </li>
           </ul>
-        </section>
+        </WaterCard>
 
         {/* Safety Tips */}
-        <section className="mb-6">
-          <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-            <Waves className="w-5 h-5 text-sky-600" />
-            Pre-Departure Safety Tips
+        <section className="space-y-4">
+          <h2 className="text-xl font-extrabold text-white flex items-center gap-2.5">
+            <Waves className="w-5 h-5 text-sky-300" />
+            <span>Pre-Departure Safety Tips</span>
           </h2>
           <div className="grid md:grid-cols-2 gap-4">
             {safetyTips.map((tip, idx) => (
-              <div key={idx} className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-4">
-                <h3 className="font-semibold text-sm mb-2 flex items-center gap-2">
-                  <Anchor className="w-4 h-4 text-sky-500" />
-                  <span className="text-foreground">{tip.title[currentLanguage as keyof typeof tip.title] || tip.title.en}</span>
+              <WaterCard key={idx} className="p-5 text-white space-y-2">
+                <h3 className="font-bold text-base flex items-center gap-2 text-white m-0">
+                  <Anchor className="w-4 h-4 text-sky-300 shrink-0" />
+                  <span>{tip.title[currentLanguage as keyof typeof tip.title] || tip.title.en}</span>
                 </h3>
-                <p className="text-xs text-muted-light dark:text-muted-dark">
+                <p className="text-sm text-slate-200 mb-0">
                   {tip.description[currentLanguage as keyof typeof tip.description] || tip.description.en}
                 </p>
-              </div>
+              </WaterCard>
             ))}
           </div>
         </section>
 
         {/* Stability Concepts */}
-        <section className="mb-6">
-          <h2 className="text-xl font-bold mb-4 flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-emerald-600" />
-            Key Stability Concepts
+        <section className="space-y-4">
+          <h2 className="text-xl font-extrabold text-white flex items-center gap-2.5">
+            <BarChart3 className="w-5 h-5 text-emerald-300" />
+            <span>Key Stability Concepts</span>
           </h2>
-          <div className="space-y-4">
+          <div className="space-y-3">
             {stabilityConcepts.map((concept, idx) => (
-              <div key={idx} className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-4">
-                <h3 className="font-semibold mb-2">{concept.concept}</h3>
-                <div className="text-sm text-muted-light dark:text-muted-dark mb-2">
-                  Formula: <code className="bg-bg-light dark:bg-navy-900 px-1.5 py-0.5 rounded font-mono">{concept.formula}</code>
+              <WaterCard key={idx} className="p-5 text-white space-y-2">
+                <h3 className="font-bold text-base text-white m-0">{concept.concept}</h3>
+                <div className="text-xs sm:text-sm text-sky-100">
+                  Formula:{' '}
+                  <code className="bg-slate-950/75 border border-white/15 text-sky-200 px-2 py-0.5 rounded-lg font-mono">
+                    {concept.formula}
+                  </code>
                 </div>
-                <p className="text-xs text-muted-light dark:text-muted-dark">
+                <p className="text-sm text-slate-200 mb-0">
                   {concept.explanation[currentLanguage as keyof typeof concept.explanation] || concept.explanation.en}
                 </p>
-              </div>
+              </WaterCard>
             ))}
           </div>
         </section>
 
         {/* How It Works */}
-        <section className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-2xl p-6 mb-6">
-          <h2 className="text-xl font-bold mb-3 flex items-center gap-2">
-            <Settings className="w-5 h-5 text-amber-600" />
-            How It Works
+        <WaterCard className="p-6 text-white space-y-3">
+          <h2 className="text-xl font-extrabold flex items-center gap-2.5 text-white">
+            <Settings className="w-5 h-5 text-amber-300" />
+            <span>How It Works</span>
           </h2>
-          <ol className="space-y-3 text-sm text-muted-light dark:text-muted-dark">
+          <ol className="space-y-2.5 text-sm text-slate-100">
             <li>
-              <strong>Step 1: Select Your Boat</strong> – Choose from 8 traditional Indian craft types or create a custom profile
+              <strong className="text-white">Step 1: Select Your Boat</strong> — Choose from 8 traditional Indian craft types or create a custom profile.
             </li>
             <li>
-              <strong>Step 2: Enter Load Details</strong> – Add crew count, catch weight, fuel, ice, and gear with positions
+              <strong className="text-white">Step 2: Enter Load Details</strong> — Add crew count, catch weight, fuel, ice, and gear with positions.
             </li>
             <li>
-              <strong>Step 3: Measure or Calculate</strong> – Use your phone's sensors for real roll period or estimate from dimensions
+              <strong className="text-white">Step 3: Measure or Calculate</strong> — Use your phone&apos;s motion sensor or estimate from dimensions.
             </li>
             <li>
-              <strong>Step 4: Get Safety Verdict</strong> – Receive GO/NO-GO guidance based on GM, Wolfson freeboard, and stability criteria
+              <strong className="text-white">Step 4: Get Safety Verdict</strong> — Receive GO / CAUTION / STOP guidance from GM and Wolfson freeboard limits.
             </li>
           </ol>
-        </section>
+        </WaterCard>
 
         {/* Craft Types Shown */}
-        <section className="mb-6">
-          <h2 className="text-xl font-bold mb-4">Supported Craft Types ({_boats.length})</h2>
-          <div className="grid md:grid-cols-2 gap-3">
+        <section className="space-y-4">
+          <h2 className="text-xl font-extrabold text-white">
+            Supported Craft Types ({_boats.length})
+          </h2>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
             {_boats.map((boat) => (
-              <div key={boat.id} className="bg-bg-light dark:bg-navy-900 border border-border-light dark:border-border-dark rounded-lg p-3">
-                <div className="font-semibold text-sm">{boat.name}</div>
-                <div className="text-xs text-muted-light">{boat.region?.join(', ')}</div>
-              </div>
+              <WaterCard key={boat.id} className="p-3.5 text-white flex items-center gap-3">
+                <img
+                  src={boat.image || '/boats/fishing-boat.png'}
+                  alt={boat.name}
+                  className="w-12 h-10 rounded-xl object-cover border border-white/15 shrink-0"
+                />
+                <div className="min-w-0">
+                  <div className="font-bold text-sm text-white truncate">{boat.name}</div>
+                  <div className="text-xs text-sky-200/85 truncate">{boat.region?.join(', ')}</div>
+                </div>
+              </WaterCard>
             ))}
           </div>
         </section>
@@ -207,32 +218,17 @@ export function About({ currentLanguage, onBack, onOpenGallery, onOpenTutorial }
         {/* Action Buttons */}
         <div className="flex flex-wrap gap-3">
           {onOpenGallery && (
-            <button
-              type="button"
-              onClick={onOpenGallery}
-              className="btn btn-outline btn-sm flex items-center gap-2"
-            >
-              Boat Gallery
-            </button>
+            <WaterButton variant="primary" size="sm" onClick={onOpenGallery}>
+              {t('gallery', currentLanguage)}
+            </WaterButton>
           )}
           {onOpenTutorial && (
-            <button
-              type="button"
-              onClick={onOpenTutorial}
-              className="btn btn-outline btn-sm flex items-center gap-2"
-            >
-              Interactive Tutorial
-            </button>
+            <WaterButton variant="secondary" size="sm" onClick={onOpenTutorial}>
+              {t('tutorial', currentLanguage)}
+            </WaterButton>
           )}
-          <button
-            type="button"
-            onClick={() => window.open('https://github.com/neervahak/neervahak', '_blank')}
-            className="btn btn-outline btn-sm"
-          >
-            View on GitHub
-          </button>
         </div>
       </div>
-    </div>
+    </LiquidWaterLayout>
   );
 }

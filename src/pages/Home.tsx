@@ -1,28 +1,41 @@
 /**
- * NeerVahak - Landing / Home Page
- * Visual-First & Voice-First Design with Liquid Water UI/UX System,
- * refined maritime typography/palettes, 7-language & voice-pack switching,
- * and interactive 3D GLB boat figures.
+ * NeerVahak - Home Page
+ * Unified frosted ocean glass UI crafted simultaneously for kids, low-literacy
+ * fishermen (big icons, 3D craft images, traffic-light audio cues, 64px targets),
+ * and coastal engineers.
  */
 
 import type { ReactNode } from 'react';
 import type { BoatSpec } from '../engine/types';
 import { boats } from '../data/boats.json';
 import {
-  Ship, MapPin, BookOpen, HelpCircle, History as HistoryIcon,
-  Waves, Compass, Volume2, Sun,
-  ChevronDown, Menu
+  Ship,
+  Scale,
+  Volume2,
+  CheckCircle2,
+  AlertTriangle,
+  OctagonX,
+  Compass,
+  History,
+  HelpCircle,
+  Wrench,
+  BookOpen,
+  Play,
+  Images,
+  Sparkles,
+  WifiOff,
+  Languages,
+  Smartphone,
 } from 'lucide-react';
 import {
   LiquidWaterLayout,
   HeroSection,
   PageContent,
   FooterLayout,
-  WaveAccent,
   WaterCard,
   WaterButton,
-  WaveDivider,
   AnimatedBoat3D,
+  VesselDeckSection,
 } from '../components';
 import { LanguageSelector } from '../components/LanguageSelector';
 import { speakWithFallback, type LangCode } from '../utils/voice';
@@ -58,224 +71,458 @@ export function Home({
   customBoats = [],
 }: HomeProps): ReactNode {
   const allBoats = [..._boats, ...customBoats];
-  const heroBoat = allBoats[0];
+  const defaultBoat = allBoats[0] ?? _boats[0];
+  const lang = currentLanguage as LangCode;
 
-  const stats = [
-    { value: '8', label: t('statCrafts', currentLanguage) },
-    { value: '7', label: t('statLanguages', currentLanguage) },
-    { value: '100%', label: t('statOffline', currentLanguage) },
-    { value: '₹0', label: t('statHardware', currentLanguage) },
-  ];
+  const speakPhrase = (text: string) => {
+    void speakWithFallback(text, lang);
+  };
 
-  const header = (
-    <header className="fixed top-3 left-3 right-3 z-50 flex flex-wrap justify-between items-center gap-2 max-w-7xl mx-auto px-3 py-2 rounded-2xl bg-navy-950/55 border border-sea-400/20 backdrop-blur-xl">
-      <div className="flex items-center gap-2.5">
-        <div className="w-11 h-11 rounded-xl bg-sea-500/20 border border-sea-400/35 flex items-center justify-center">
-          <Ship className="w-5 h-5 text-sea-300" />
-        </div>
-        <span className="font-display font-extrabold tracking-tight text-white text-base hidden sm:inline">
-          {t('appName', currentLanguage)}
-        </span>
-        {onOpenAbout && (
-          <WaterButton
-            variant="secondary"
-            size="sm"
-            onClick={onOpenAbout}
-            className="rounded-xl"
-          >
-            <Menu className="w-4 h-4" />
-            <span className="hidden sm:inline">{t('more', currentLanguage)}</span>
-            <ChevronDown className="w-3 h-3" />
-          </WaterButton>
-        )}
-      </div>
-
-      <div className="flex items-center gap-2">
-        <WaterButton
-          variant="secondary"
-          size="sm"
-          onClick={() => {
-            document.documentElement.classList.toggle('high-contrast');
-            void speakWithFallback('sunlight_mode', (currentLanguage || 'en') as LangCode);
-          }}
-          aria-label="Toggle Sunlight Mode"
-        >
-          <Sun className="w-4 h-4 text-harbor-400" />
-          <span className="hidden sm:inline">{t('sunlight', currentLanguage)}</span>
-        </WaterButton>
-
-        <WaterButton
-          variant="secondary"
-          size="sm"
-          onClick={() => void speakWithFallback('greeting', (currentLanguage || 'en') as LangCode)}
-          aria-label="Play voice greeting"
-        >
-          <Volume2 className="w-4 h-4 text-sea-300" />
-          <span className="hidden sm:inline">{t('listen', currentLanguage)}</span>
-        </WaterButton>
-
-        {onLanguageChange && (
-          <LanguageSelector currentLanguage={currentLanguage} onChange={onLanguageChange} />
-        )}
-      </div>
-    </header>
-  );
+  const scrollToDeck = () => {
+    document.getElementById('vessel-deck-section')?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   return (
-    <LiquidWaterLayout
-      backgroundVariant="ocean"
-      showHero={true}
-      heroBadge={t('preDepartureBadge', currentLanguage)}
-      heroTitle={t('safetyCheck', currentLanguage)}
-      heroSubtitle={t('description', currentLanguage)}
-      header={header}
-    >
-      <HeroSection>
-        <div className="mb-7">
-          <p className="text-xs font-bold uppercase tracking-widest text-sea-300 mb-2">
-            {t('allCrafts3D', currentLanguage)} • {t('fleetSubtitle', currentLanguage)}
-          </p>
-          <AnimatedBoat3D model={heroBoat} showFigureSwitcher />
-        </div>
+    <LiquidWaterLayout backgroundVariant="ocean" className="text-white">
+      {/* Unified Floating Ocean Glass Navbar (Zero Day/Night Toggle) */}
+      <header className="sticky top-3 z-40 max-w-6xl mx-auto px-4 pt-3">
+        <nav
+          aria-label="Primary Navigation"
+          className="liquid-glass-ocean rounded-full px-3 sm:px-5 py-2 flex items-center justify-between gap-2"
+        >
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-sky-400 to-cyan-600 flex items-center justify-center shadow-lg shadow-sky-500/25 shrink-0">
+              <Ship className="w-5 h-5 text-white" />
+            </div>
+            <div className="min-w-0">
+              <span className="font-extrabold text-base sm:text-lg tracking-tight text-white block truncate">
+                {t('appName', currentLanguage)}
+              </span>
+              <span className="hidden md:block text-[11px] font-medium text-sky-200/80 truncate">
+                {t('preDepartureBadge', currentLanguage)}
+              </span>
+            </div>
+          </div>
 
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-          <WaterButton
-            variant="primary"
-            size="lg"
-            haptic
-            onClick={() => onSelectBoat(heroBoat)}
-          >
-            <Ship className="w-5 h-5" />
-            {t('getStarted', currentLanguage)}
-          </WaterButton>
-
-          {onOpenGallery && (
-            <WaterButton
-              variant="outline"
-              size="lg"
-              onClick={onOpenGallery}
-              className="border-sea-300/50 text-sea-100 hover:bg-sea-400/15"
-            >
-              <MapPin className="w-5 h-5" />
-              {t('gallery', currentLanguage)}
-            </WaterButton>
-          )}
-
-          {onOpenStudio && (
-            <WaterButton
-              variant="secondary"
-              size="lg"
-              onClick={onOpenStudio}
-              className="border-sea-400/35 text-sea-100"
-            >
-              <Compass className="w-5 h-5" />
-              {t('engineerMode', currentLanguage)}
-            </WaterButton>
-          )}
-        </div>
-      </HeroSection>
-
-      <WaveDivider color="sky" height="md" />
-
-      <PageContent>
-        {/* Traffic-Light Stats Grid */}
-        <section className="grid grid-cols-2 md:grid-cols-4 gap-4">
-          {stats.map((stat, idx) => (
-            <WaterCard key={idx} className="text-center">
-              <div
-                className={`text-3xl font-extrabold mb-1.5 tabular-nums ${
-                  stat.value === '8'
-                    ? 'text-reef-400'
-                    : stat.value === '100%' || stat.value === '7'
-                    ? 'text-sea-300'
-                    : 'text-harbor-400'
-                }`}
+          {/* Desktop Quick Links */}
+          <div className="hidden lg:flex items-center gap-1">
+            {onOpenGallery && (
+              <button
+                type="button"
+                onClick={onOpenGallery}
+                className="px-3.5 py-2 rounded-full text-xs font-semibold text-sky-100/90 hover:text-white hover:bg-white/10 transition-colors"
               >
-                {stat.value}
-              </div>
-              <div className="text-xs text-slate-200 whitespace-pre-line font-semibold">
-                {stat.label}
-              </div>
-            </WaterCard>
-          ))}
-        </section>
-
-        <WaveDivider color="cyan" height="sm" direction="up" />
-
-        {/* Quick Access Grid (64px+ Glove-Friendly Cards) */}
-        <section className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          {[
-            { icon: BookOpen, label: t('about', currentLanguage), onClick: onOpenAbout },
-            { icon: Ship, label: t('quickCheck', currentLanguage), onClick: () => onSelectBoat(heroBoat) },
-            { icon: MapPin, label: t('gallery', currentLanguage), onClick: onOpenGallery },
-            { icon: HelpCircle, label: t('faq', currentLanguage), onClick: onOpenFAQ },
-            { icon: HistoryIcon, label: t('history', currentLanguage), onClick: onOpenHistory },
-            { icon: Waves, label: t('regionGuide', currentLanguage), onClick: onOpenRegionGuide },
-          ]
-            .filter((item) => item.onClick)
-            .map((item, idx) => (
-              <WaterCard
-                key={idx}
-                onClick={item.onClick}
-                interactive
-                aria-label={item.label}
-                className="text-center flex flex-col items-center justify-center"
+                {t('gallery', currentLanguage)}
+              </button>
+            )}
+            {onOpenRegionGuide && (
+              <button
+                type="button"
+                onClick={onOpenRegionGuide}
+                className="px-3.5 py-2 rounded-full text-xs font-semibold text-sky-100/90 hover:text-white hover:bg-white/10 transition-colors"
               >
-                <div className="w-12 h-12 mx-auto rounded-xl bg-sea-500/20 border border-sea-400/30 flex items-center justify-center mb-3">
-                  <item.icon className="w-6 h-6 text-sea-300" />
-                </div>
-                <h3 className="font-bold text-sm text-sea-100 m-0">{item.label}</h3>
-                <p className="text-xs text-slate-300 mt-1 mb-0">
-                  {t('open', currentLanguage)}
-                </p>
-              </WaterCard>
-            ))}
-        </section>
-
-        <WaveDivider color="teal" height="sm" />
-
-        {/* Boat Selector */}
-        <section>
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h2 className="text-xl font-extrabold text-white m-0">
-              {t('selectBoat', currentLanguage)}
-            </h2>
-            {onOpenDemo && (
-              <WaterButton variant="outline" size="sm" onClick={onOpenDemo}>
-                {t('demo', currentLanguage)}
-              </WaterButton>
+                {t('regionGuide', currentLanguage)}
+              </button>
+            )}
+            {onOpenHistory && (
+              <button
+                type="button"
+                onClick={onOpenHistory}
+                className="px-3.5 py-2 rounded-full text-xs font-semibold text-sky-100/90 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                {t('history', currentLanguage)}
+              </button>
+            )}
+            {onOpenFAQ && (
+              <button
+                type="button"
+                onClick={onOpenFAQ}
+                className="px-3.5 py-2 rounded-full text-xs font-semibold text-sky-100/90 hover:text-white hover:bg-white/10 transition-colors"
+              >
+                {t('faq', currentLanguage)}
+              </button>
             )}
           </div>
 
-          <WaterCard>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {allBoats.slice(0, 6).map((boat) => (
-                <WaterCard
-                  key={boat.id}
-                  interactive
-                  onClick={() => onSelectBoat(boat)}
-                  className="p-4 bg-white/5 dark:bg-navy-900/60 border-white/15 hover:border-sea-400/45"
-                >
-                  <div className="font-bold text-white">
-                    {boat.nameLocal?.[currentLanguage as keyof typeof boat.nameLocal] || boat.name}
-                  </div>
-                  <div className="text-xs text-slate-300 mt-1 tabular-nums">
-                    {boat.L}m × {boat.B}m •{' '}
-                    {boat.deckType === 'open' ? t('openCraft', currentLanguage) : t('deckedCraft', currentLanguage)}
-                  </div>
-                </WaterCard>
-              ))}
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() =>
+                speakPhrase(
+                  `${t('safetyCheck', currentLanguage)}. ${t('description', currentLanguage)}`
+                )
+              }
+              aria-label={t('listen', currentLanguage)}
+              className="min-h-[48px] px-3.5 rounded-full bg-white/12 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Volume2 className="w-4 h-4 text-sky-300" />
+              <span className="hidden sm:inline">{t('listen', currentLanguage)}</span>
+            </button>
+
+            {onLanguageChange && (
+              <LanguageSelector
+                currentLanguage={currentLanguage}
+                onChange={onLanguageChange}
+              />
+            )}
+          </div>
+        </nav>
+      </header>
+
+      {/* Spacious Interactive 3D Hero */}
+      <HeroSection className="pt-8 pb-6">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          {/* Left Hero Copy & Big Touch CTAs */}
+          <div className="lg:col-span-6 space-y-6 text-center lg:text-left">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-sky-400/15 border border-sky-300/30 text-sky-100 text-xs font-bold tracking-wide">
+              <Sparkles className="w-3.5 h-3.5 text-sky-300" />
+              <span>{t('preDepartureBadge', currentLanguage)}</span>
             </div>
-          </WaterCard>
+
+            <h1 className="text-3xl sm:text-5xl font-extrabold text-white tracking-tight leading-[1.12]">
+              {t('safetyCheck', currentLanguage)}
+            </h1>
+
+            <p className="text-base sm:text-lg text-sky-100/85 max-w-xl mx-auto lg:mx-0">
+              {t('description', currentLanguage)}
+            </p>
+
+            {/* Primary 64px Glove-Friendly CTA Row */}
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3">
+              <WaterButton
+                variant="primary"
+                size="lg"
+                haptic
+                onClick={() => onSelectBoat(defaultBoat)}
+                className="shadow-xl shadow-sky-500/30"
+              >
+                <Ship className="w-5 h-5" />
+                <span>{t('checkStability', currentLanguage)}</span>
+              </WaterButton>
+
+              <WaterButton
+                variant="outline"
+                size="lg"
+                onClick={() =>
+                  speakPhrase(
+                    `${t('howItWorks', currentLanguage)}. ${t('stepGuide1Title', currentLanguage)}. ${t('stepGuide2Title', currentLanguage)}. ${t('stepGuide3Title', currentLanguage)}`
+                  )
+                }
+                className="text-white border-white/30 bg-white/10"
+              >
+                <Volume2 className="w-5 h-5 text-sky-300" />
+                <span>{t('listen', currentLanguage)}</span>
+              </WaterButton>
+
+              {onOpenDemo && (
+                <WaterButton
+                  variant="secondary"
+                  size="lg"
+                  onClick={onOpenDemo}
+                  className="bg-white/12 text-white border-white/25"
+                >
+                  <Play className="w-4 h-4 text-emerald-300" />
+                  <span>{t('demo', currentLanguage)}</span>
+                </WaterButton>
+              )}
+            </div>
+
+            {/* Clean Trust Badges (Icons + Short Labels) */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
+              <div className="liquid-glass-ocean rounded-2xl p-3 text-left">
+                <Ship className="w-4 h-4 text-sky-300 mb-1" />
+                <div className="text-lg font-extrabold text-white tabular-nums">
+                  {allBoats.length}
+                </div>
+                <div className="text-[11px] text-sky-100/75 leading-tight whitespace-pre-line">
+                  {t('statCrafts', currentLanguage)}
+                </div>
+              </div>
+              <div className="liquid-glass-ocean rounded-2xl p-3 text-left">
+                <Languages className="w-4 h-4 text-emerald-300 mb-1" />
+                <div className="text-lg font-extrabold text-white tabular-nums">7</div>
+                <div className="text-[11px] text-sky-100/75 leading-tight whitespace-pre-line">
+                  {t('statLanguages', currentLanguage)}
+                </div>
+              </div>
+              <div className="liquid-glass-ocean rounded-2xl p-3 text-left">
+                <WifiOff className="w-4 h-4 text-amber-300 mb-1" />
+                <div className="text-lg font-extrabold text-white tabular-nums">100%</div>
+                <div className="text-[11px] text-sky-100/75 leading-tight whitespace-pre-line">
+                  {t('statOffline', currentLanguage)}
+                </div>
+              </div>
+              <div className="liquid-glass-ocean rounded-2xl p-3 text-left">
+                <Smartphone className="w-4 h-4 text-cyan-300 mb-1" />
+                <div className="text-lg font-extrabold text-white tabular-nums">0</div>
+                <div className="text-[11px] text-sky-100/75 leading-tight whitespace-pre-line">
+                  {t('statHardware', currentLanguage)}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Interactive 3D Craft Stage (4 User-Uploaded GLB Models) */}
+          <div className="lg:col-span-6">
+            <WaterCard className="liquid-glass-ocean p-3 sm:p-4 text-white border-white/20">
+              <div className="flex items-center justify-between px-2 pb-2">
+                <div>
+                  <div className="text-sm font-bold text-white">
+                    {t('allCrafts3D', currentLanguage)}
+                  </div>
+                  <div className="text-xs text-sky-200/80">
+                    {t('fleetSubtitle', currentLanguage)}
+                  </div>
+                </div>
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-400/20 border border-sky-300/30 text-sky-100">
+                  3D
+                </span>
+              </div>
+              <AnimatedBoat3D model={defaultBoat} figureId="fishing-boat" showFigureSwitcher />
+            </WaterCard>
+          </div>
+        </div>
+      </HeroSection>
+
+      {/* Main Content */}
+      <PageContent className="space-y-14">
+        {/* Kid & Illiterate-First 3-Tap Visual Guide */}
+        <section aria-labelledby="how-it-works-heading" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2
+              id="how-it-works-heading"
+              className="text-2xl sm:text-3xl font-extrabold text-white"
+            >
+              {t('howItWorks', currentLanguage)}
+            </h2>
+            <button
+              type="button"
+              onClick={() =>
+                speakPhrase(
+                  `${t('stepGuide1Title', currentLanguage)}. ${t('stepGuide1Desc', currentLanguage)}. ${t('stepGuide2Title', currentLanguage)}. ${t('stepGuide2Desc', currentLanguage)}. ${t('stepGuide3Title', currentLanguage)}. ${t('stepGuide3Desc', currentLanguage)}`
+                )
+              }
+              className="min-h-[48px] px-4 rounded-full bg-white/12 hover:bg-white/20 border border-white/20 text-xs sm:text-sm font-semibold text-white inline-flex items-center gap-2 transition-colors"
+            >
+              <Volume2 className="w-4 h-4 text-sky-300" />
+              <span>{t('listen', currentLanguage)}</span>
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <WaterCard
+              interactive
+              onClick={scrollToDeck}
+              className="liquid-glass-ocean text-white p-5 sm:p-6"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="w-14 h-14 rounded-2xl bg-sky-400/25 border border-sky-300/40 flex items-center justify-center">
+                  <Ship className="w-7 h-7 text-sky-200" />
+                </div>
+                <span className="w-9 h-9 rounded-full bg-white/15 border border-white/25 flex items-center justify-center font-extrabold text-sm tabular-nums">
+                  1
+                </span>
+              </div>
+              <h3 className="text-lg font-extrabold text-white mb-1">
+                {t('stepGuide1Title', currentLanguage)}
+              </h3>
+              <p className="text-sm text-sky-100/80 mb-0">
+                {t('stepGuide1Desc', currentLanguage)}
+              </p>
+            </WaterCard>
+
+            <WaterCard
+              interactive
+              onClick={() => onSelectBoat(defaultBoat)}
+              className="liquid-glass-ocean text-white p-5 sm:p-6"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="w-14 h-14 rounded-2xl bg-amber-400/25 border border-amber-300/40 flex items-center justify-center">
+                  <Scale className="w-7 h-7 text-amber-200" />
+                </div>
+                <span className="w-9 h-9 rounded-full bg-white/15 border border-white/25 flex items-center justify-center font-extrabold text-sm tabular-nums">
+                  2
+                </span>
+              </div>
+              <h3 className="text-lg font-extrabold text-white mb-1">
+                {t('stepGuide2Title', currentLanguage)}
+              </h3>
+              <p className="text-sm text-sky-100/80 mb-0">
+                {t('stepGuide2Desc', currentLanguage)}
+              </p>
+            </WaterCard>
+
+            <WaterCard
+              interactive
+              onClick={() => (onOpenDemo ? onOpenDemo() : onSelectBoat(defaultBoat))}
+              className="liquid-glass-ocean text-white p-5 sm:p-6"
+            >
+              <div className="flex items-center justify-between mb-4">
+                <div className="w-14 h-14 rounded-2xl bg-emerald-400/25 border border-emerald-300/40 flex items-center justify-center">
+                  <CheckCircle2 className="w-7 h-7 text-emerald-200" />
+                </div>
+                <span className="w-9 h-9 rounded-full bg-white/15 border border-white/25 flex items-center justify-center font-extrabold text-sm tabular-nums">
+                  3
+                </span>
+              </div>
+              <h3 className="text-lg font-extrabold text-white mb-1">
+                {t('stepGuide3Title', currentLanguage)}
+              </h3>
+              <p className="text-sm text-sky-100/80 mb-0">
+                {t('stepGuide3Desc', currentLanguage)}
+              </p>
+            </WaterCard>
+          </div>
+        </section>
+
+        {/* Interactive 3D Fan Deck -> Spread Grid of Real Boat Pictures */}
+        <div id="vessel-deck-section">
+          <VesselDeckSection
+            boats={allBoats}
+            currentLanguage={currentLanguage}
+            onSelectBoat={onSelectBoat}
+            onOpenDemo={onOpenDemo}
+          />
+        </div>
+
+        {/* Universal Traffic Light Guide (Tap Any Light to Hear Audio) */}
+        <section aria-labelledby="traffic-heading" className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2
+              id="traffic-heading"
+              className="text-2xl sm:text-3xl font-extrabold text-white"
+            >
+              {t('trafficTitle', currentLanguage)}
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <WaterCard
+              interactive
+              onClick={() => speakPhrase(t('trafficGreen', currentLanguage))}
+              className="liquid-glass-ocean text-white border-emerald-400/35 hover:border-emerald-300/70 p-5"
+            >
+              <div className="flex items-center gap-3.5 mb-3">
+                <div className="w-12 h-12 rounded-2xl bg-emerald-500/25 border border-emerald-400/50 flex items-center justify-center shrink-0">
+                  <CheckCircle2 className="w-7 h-7 text-emerald-300" />
+                </div>
+                <div className="w-3.5 h-3.5 rounded-full bg-emerald-400 shadow-[0_0_14px_rgba(52,211,153,0.9)]" />
+                <Volume2 className="w-4 h-4 text-emerald-200/80 ml-auto" />
+              </div>
+              <p className="text-sm sm:text-base font-bold text-white mb-0">
+                {t('trafficGreen', currentLanguage)}
+              </p>
+            </WaterCard>
+
+            <WaterCard
+              interactive
+              onClick={() => speakPhrase(t('trafficYellow', currentLanguage))}
+              className="liquid-glass-ocean text-white border-amber-400/35 hover:border-amber-300/70 p-5"
+            >
+              <div className="flex items-center gap-3.5 mb-3">
+                <div className="w-12 h-12 rounded-2xl bg-amber-500/25 border border-amber-400/50 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-7 h-7 text-amber-300" />
+                </div>
+                <div className="w-3.5 h-3.5 rounded-full bg-amber-400 shadow-[0_0_14px_rgba(251,191,36,0.9)]" />
+                <Volume2 className="w-4 h-4 text-amber-200/80 ml-auto" />
+              </div>
+              <p className="text-sm sm:text-base font-bold text-white mb-0">
+                {t('trafficYellow', currentLanguage)}
+              </p>
+            </WaterCard>
+
+            <WaterCard
+              interactive
+              onClick={() => speakPhrase(t('trafficRed', currentLanguage))}
+              className="liquid-glass-ocean text-white border-red-400/35 hover:border-red-300/70 p-5"
+            >
+              <div className="flex items-center gap-3.5 mb-3">
+                <div className="w-12 h-12 rounded-2xl bg-red-500/25 border border-red-400/50 flex items-center justify-center shrink-0">
+                  <OctagonX className="w-7 h-7 text-red-300" />
+                </div>
+                <div className="w-3.5 h-3.5 rounded-full bg-red-400 shadow-[0_0_14px_rgba(248,113,113,0.9)]" />
+                <Volume2 className="w-4 h-4 text-red-200/80 ml-auto" />
+              </div>
+              <p className="text-sm sm:text-base font-bold text-white mb-0">
+                {t('trafficRed', currentLanguage)}
+              </p>
+            </WaterCard>
+          </div>
+        </section>
+
+        {/* Clean Tools & Coastal Safety Hub */}
+        <section aria-label="Coastal Safety Tools" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+          {onOpenGallery && (
+            <WaterCard
+              interactive
+              onClick={onOpenGallery}
+              className="liquid-glass-ocean text-white p-4 flex flex-col items-center text-center gap-2"
+            >
+              <Images className="w-6 h-6 text-sky-300" />
+              <span className="text-sm font-bold">{t('gallery', currentLanguage)}</span>
+            </WaterCard>
+          )}
+          {onOpenRegionGuide && (
+            <WaterCard
+              interactive
+              onClick={onOpenRegionGuide}
+              className="liquid-glass-ocean text-white p-4 flex flex-col items-center text-center gap-2"
+            >
+              <Compass className="w-6 h-6 text-cyan-300" />
+              <span className="text-sm font-bold">{t('regionGuide', currentLanguage)}</span>
+            </WaterCard>
+          )}
+          {onOpenHistory && (
+            <WaterCard
+              interactive
+              onClick={onOpenHistory}
+              className="liquid-glass-ocean text-white p-4 flex flex-col items-center text-center gap-2"
+            >
+              <History className="w-6 h-6 text-emerald-300" />
+              <span className="text-sm font-bold">{t('history', currentLanguage)}</span>
+            </WaterCard>
+          )}
+          {onOpenFAQ && (
+            <WaterCard
+              interactive
+              onClick={onOpenFAQ}
+              className="liquid-glass-ocean text-white p-4 flex flex-col items-center text-center gap-2"
+            >
+              <HelpCircle className="w-6 h-6 text-amber-300" />
+              <span className="text-sm font-bold">{t('faq', currentLanguage)}</span>
+            </WaterCard>
+          )}
+          {onOpenStudio && (
+            <WaterCard
+              interactive
+              onClick={onOpenStudio}
+              className="liquid-glass-ocean text-white p-4 flex flex-col items-center text-center gap-2 col-span-2 sm:col-span-1"
+            >
+              <Wrench className="w-6 h-6 text-indigo-300" />
+              <span className="text-sm font-bold">{t('engineerMode', currentLanguage)}</span>
+            </WaterCard>
+          )}
         </section>
       </PageContent>
 
-      <FooterLayout>
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-300">
+      {/* Clean Minimal Footer */}
+      <FooterLayout className="text-center space-y-3">
+        <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-sky-100/80">
           <span>{t('footerTagline', currentLanguage)}</span>
-          <span className="font-mono">MGN 526 (F) Wolfson &amp; IMO</span>
+          {onOpenAbout && (
+            <button
+              type="button"
+              onClick={onOpenAbout}
+              className="inline-flex items-center gap-1 underline hover:text-white"
+            >
+              <BookOpen className="w-3.5 h-3.5" />
+              <span>{t('about', currentLanguage)}</span>
+            </button>
+          )}
         </div>
-        <WaveAccent />
+        <p className="text-[11px] text-sky-200/60 max-w-2xl mx-auto">
+          {t('decisionAidNotice', currentLanguage)}
+        </p>
       </FooterLayout>
     </LiquidWaterLayout>
   );

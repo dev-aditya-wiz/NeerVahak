@@ -17,7 +17,7 @@
         "Andhra Pradesh",
         "Kerala"
       ],
-      "image": "/boats/kattumaram.svg",
+      "image": "/boats/kattumaram.png",
       "modelUrl": "/boats/kayak.glb",
       "L": 7.5,
       "B": 1.5,
@@ -64,7 +64,7 @@
         "Maharashtra",
         "Andaman & Nicobar"
       ],
-      "image": "/boats/dugout_canoe.svg",
+      "image": "/boats/dugout_canoe.png",
       "modelUrl": "/boats/kayak.glb",
       "L": 5.5,
       "B": 0.75,
@@ -108,7 +108,7 @@
         "Kerala",
         "Puducherry"
       ],
-      "image": "/boats/plank_vallam.svg",
+      "image": "/boats/plank_vallam.png",
       "modelUrl": "/boats/rowboat.glb",
       "L": 10.0,
       "B": 2.2,
@@ -153,7 +153,7 @@
         "Tamil Nadu",
         "Odisha"
       ],
-      "image": "/boats/masula_boat.svg",
+      "image": "/boats/masula_boat.png",
       "modelUrl": "/boats/rowboat.glb",
       "L": 8.5,
       "B": 2.4,
@@ -198,7 +198,7 @@
         "Karnataka",
         "Kerala (inland)"
       ],
-      "image": "/boats/coracle.svg",
+      "image": "/boats/coracle.png",
       "modelUrl": "/boats/rowboat.glb",
       "L": 2.5,
       "B": 2.5,
@@ -240,7 +240,7 @@
       "region": [
         "Kerala"
       ],
-      "image": "/boats/padagu.svg",
+      "image": "/boats/padagu.png",
       "modelUrl": "/boats/sailboat.glb",
       "L": 11.5,
       "B": 2.6,
@@ -283,7 +283,7 @@
         "Gujarat",
         "Maharashtra"
       ],
-      "image": "/boats/hodi.svg",
+      "image": "/boats/hodi.png",
       "modelUrl": "/boats/fishing-boat.glb",
       "L": 7.5,
       "B": 1.75,
@@ -326,7 +326,7 @@
         "Odisha",
         "West Bengal"
       ],
-      "image": "/boats/chandipur_boat.svg",
+      "image": "/boats/chandipur_boat.png",
       "modelUrl": "/boats/fishing-boat.glb",
       "L": 9.5,
       "B": 2.25,
@@ -369,7 +369,7 @@
     "region": [
       "Custom"
     ],
-    "image": "/boats/custom.svg",
+    "image": "/boats/fishing-boat.png",
     "L": 7.0,
     "B": 1.8,
     "T": 0.45,

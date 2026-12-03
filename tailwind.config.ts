@@ -1,6 +1,7 @@
 import type { Config } from 'tailwindcss';
 
 export default {
+  darkMode: 'class',
   content: [
     './index.html',
     './src/**/*.{js,ts,jsx,tsx}',
@@ -26,6 +27,12 @@ export default {
           '"Noto Sans"',
           'system-ui',
           'sans-serif',
+        ],
+        editorial: [
+          '"Fraunces"',
+          '"Noto Sans"',
+          'Georgia',
+          'serif',
         ],
         mono: [
           '"JetBrains Mono"',
@@ -63,19 +70,19 @@ export default {
           500: '#f59e0b',
           400: '#fbbf24',
         },
-        bg: { light: '#eff6fb', dark: '#061322' },
-        fg: { light: '#081b2d', dark: '#f1f7fc' },
-        muted: { light: '#3f586e', dark: '#9bb4ca', DEFAULT: '#3f586e' },
-        card: { light: '#ffffff', dark: '#0b1e33' },
-        border: { light: '#cfe2f0', dark: '#1a3654' },
-        accent: { light: '#0369a1', dark: '#22d3ee', bg: { light: '#e0f2fe', dark: '#08334e' } },
-        primary: { light: '#0284c7', dark: '#38bdf8' },
-        success: { DEFAULT: '#10b981', 600: '#059669', 700: '#047857', light: '#059669', dark: '#34d399' },
-        warning: { DEFAULT: '#f59e0b', 600: '#d97706', 700: '#b45309', light: '#d97706', dark: '#fbbf24' },
-        danger: { DEFAULT: '#ef4444', 600: '#dc2626', 700: '#b91c1c', light: '#dc2626', dark: '#f87171' },
-        'success-bg': { light: '#d1fae5', dark: '#064e3b' },
-        'warning-bg': { light: '#fef3c7', dark: '#78350f' },
-        'danger-bg': { light: '#fee2e2', dark: '#7f1d1d' },
+        bg: { light: '#041627', dark: '#041627' },
+        fg: { light: '#f8fafc', dark: '#f8fafc' },
+        muted: { light: '#cbd5e1', dark: '#cbd5e1', DEFAULT: '#cbd5e1' },
+        card: { light: '#09243d', dark: '#09243d' },
+        border: { light: '#1c4266', dark: '#1c4266' },
+        accent: { light: '#38bdf8', dark: '#38bdf8', bg: { light: '#0b3859', dark: '#0b3859' } },
+        primary: { light: '#38bdf8', dark: '#38bdf8' },
+        success: { DEFAULT: '#10b981', 600: '#059669', 700: '#047857', light: '#34d399', dark: '#34d399' },
+        warning: { DEFAULT: '#f59e0b', 600: '#d97706', 700: '#b45309', light: '#fbbf24', dark: '#fbbf24' },
+        danger: { DEFAULT: '#ef4444', 600: '#dc2626', 700: '#b91c1c', light: '#f87171', dark: '#f87171' },
+        'success-bg': { light: '#064e3b', dark: '#064e3b' },
+        'warning-bg': { light: '#78350f', dark: '#78350f' },
+        'danger-bg': { light: '#7f1d1d', dark: '#7f1d1d' },
       },
       boxShadow: {
         card: '0 6px 20px rgba(4, 30, 48, 0.09)',
