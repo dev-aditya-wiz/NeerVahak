@@ -30,6 +30,43 @@ const VOICE_MATCHERS: Record<LangCode, { bcp47: string[]; names: string[] }> = {
 
 let voicesLoaded = false;
 let cachedVoices: SpeechSynthesisVoice[] = [];
+const MUTE_STORAGE_KEY = 'neervahak_voice_muted';
+const muteListeners = new Set<(muted: boolean) => void>();
+
+export function isVoiceMuted(): boolean {
+  if (typeof localStorage === 'undefined') return false;
+  try {
+    return localStorage.getItem(MUTE_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function setVoiceMuted(muted: boolean): boolean {
+  if (muted) {
+    stopSpeech();
+  }
+  if (typeof localStorage !== 'undefined') {
+    try {
+      localStorage.setItem(MUTE_STORAGE_KEY, muted ? 'true' : 'false');
+    } catch {
+      // Storage unavailable
+    }
+  }
+  muteListeners.forEach((cb) => cb(muted));
+  return muted;
+}
+
+export function toggleVoiceMuted(): boolean {
+  return setVoiceMuted(!isVoiceMuted());
+}
+
+export function subscribeVoiceMute(listener: (muted: boolean) => void): () => void {
+  muteListeners.add(listener);
+  return () => {
+    muteListeners.delete(listener);
+  };
+}
 
 export function normalizeLangCode(lang?: string): LangCode {
   const valid: LangCode[] = ['en', 'hi', 'ta', 'ml', 'gu', 'bn', 'or'];
@@ -264,6 +301,8 @@ export async function speakWithFallback(
   phraseKeyOrText: PhraseKey | string,
   langCode: LangCode = 'en'
 ): Promise<void> {
+  if (isVoiceMuted()) return;
+
   const normalized = normalizeLangCode(langCode);
   const phraseMap = phrases as Record<string, Record<string, string>>;
   const isKnownKey = typeof phraseKeyOrText === 'string' && phraseKeyOrText in phraseMap;

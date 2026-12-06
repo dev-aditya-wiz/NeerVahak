@@ -5,13 +5,14 @@
  * and coastal engineers.
  */
 
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { BoatSpec } from '../engine/types';
 import { boats } from '../data/boats.json';
 import {
   Ship,
   Scale,
   Volume2,
+  VolumeX,
   CheckCircle2,
   AlertTriangle,
   OctagonX,
@@ -38,7 +39,13 @@ import {
   VesselDeckSection,
 } from '../components';
 import { LanguageSelector } from '../components/LanguageSelector';
-import { speakWithFallback, type LangCode } from '../utils/voice';
+import {
+  isVoiceMuted,
+  speakWithFallback,
+  subscribeVoiceMute,
+  toggleVoiceMuted,
+  type LangCode,
+} from '../utils/voice';
 import { t } from '../i18n/translations';
 
 const _boats = boats as unknown as BoatSpec[];
@@ -73,6 +80,11 @@ export function Home({
   const allBoats = [..._boats, ...customBoats];
   const defaultBoat = allBoats[0] ?? _boats[0];
   const lang = currentLanguage as LangCode;
+  const [muted, setMuted] = useState(() => isVoiceMuted());
+
+  useEffect(() => {
+    return subscribeVoiceMute(setMuted);
+  }, []);
 
   const speakPhrase = (text: string) => {
     void speakWithFallback(text, lang);
@@ -147,16 +159,22 @@ export function Home({
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() =>
-                speakPhrase(
-                  `${t('safetyCheck', currentLanguage)}. ${t('description', currentLanguage)}`
-                )
-              }
-              aria-label={t('listen', currentLanguage)}
-              className="min-h-[48px] px-3.5 rounded-full bg-white/12 hover:bg-white/20 border border-white/20 text-white text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-colors"
+              onClick={() => setMuted(toggleVoiceMuted())}
+              aria-pressed={muted}
+              aria-label={muted ? 'Unmute audio alerts' : 'Mute audio alerts'}
+              title={muted ? 'Unmute voice alerts' : 'Mute voice alerts'}
+              className={`min-h-[44px] px-3.5 rounded-full border text-xs sm:text-sm font-semibold inline-flex items-center gap-1.5 transition-all backdrop-blur-xl ${
+                muted
+                  ? 'bg-red-500/20 hover:bg-red-500/30 border-red-400/45 text-red-100'
+                  : 'bg-white/10 hover:bg-white/18 border-white/25 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]'
+              }`}
             >
-              <Volume2 className="w-4 h-4 text-sky-300" />
-              <span className="hidden sm:inline">{t('listen', currentLanguage)}</span>
+              {muted ? (
+                <VolumeX className="w-4 h-4 text-red-300" />
+              ) : (
+                <Volume2 className="w-4 h-4 text-sky-300" />
+              )}
+              <span className="hidden sm:inline">{muted ? 'Muted' : 'Sound'}</span>
             </button>
 
             {onLanguageChange && (
