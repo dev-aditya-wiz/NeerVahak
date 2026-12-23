@@ -172,22 +172,37 @@ export function getVoicePackInfo(lang: string): VoicePackInfo {
   };
 }
 
+let activeUtterance: SpeechSynthesisUtterance | null = null;
+
 /**
  * Speak text using Web Speech API with the active language's voice pack.
+ * Handles browser cancel/speak race conditions and Chromium GC of long utterances.
  */
 export async function speak(text: string, langCode: LangCode = 'en'): Promise<boolean> {
   if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
     return false;
   }
 
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+
+  const synth = window.speechSynthesis;
   const voices = await getAvailableVoices();
   const normalized = normalizeLangCode(langCode);
   const langMeta = languages.find((l) => l.code === normalized);
   const targetLocale = langMeta?.ttsLang || (normalized === 'en' ? 'en-IN' : `${normalized}-IN`);
 
-  window.speechSynthesis.cancel();
+  const hadActive = synth.speaking || synth.pending;
+  synth.cancel();
+  if (synth.paused) {
+    synth.resume();
+  }
+  if (hadActive) {
+    await new Promise((r) => setTimeout(r, 45));
+  }
 
-  const utterance = new SpeechSynthesisUtterance(text);
+  const utterance = new SpeechSynthesisUtterance(trimmed);
+  activeUtterance = utterance;
   const voice = findBestVoice(normalized, voices);
   if (voice) {
     utterance.voice = voice;
@@ -196,18 +211,23 @@ export async function speak(text: string, langCode: LangCode = 'en'): Promise<bo
     utterance.lang = targetLocale;
   }
 
-  utterance.rate = 0.96;
+  utterance.rate = 0.94;
   utterance.pitch = 1.0;
   utterance.volume = 1.0;
+
+  const guardMs = Math.max(9000, Math.min(35000, trimmed.length * 150));
 
   return new Promise((resolve) => {
     let settled = false;
     const done = (ok: boolean) => {
       if (settled) return;
       settled = true;
+      if (activeUtterance === utterance) {
+        activeUtterance = null;
+      }
       resolve(ok);
     };
-    const guard = setTimeout(() => done(true), 6500);
+    const guard = setTimeout(() => done(true), guardMs);
     utterance.onend = () => {
       clearTimeout(guard);
       done(true);
@@ -217,7 +237,7 @@ export async function speak(text: string, langCode: LangCode = 'en'): Promise<bo
       done(false);
     };
     try {
-      window.speechSynthesis.speak(utterance);
+      synth.speak(utterance);
     } catch {
       clearTimeout(guard);
       done(false);

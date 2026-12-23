@@ -1,8 +1,13 @@
 /**
- * NeerVahak - Check Page (Split-Pane Marine Instrument Layout)
- * - Mobile/Tablet: 4-step workflow + compact sticky Verdict/Weight summary strip
- * - Desktop (lg+): Left 7-col workspace + Right 5-col sticky Live Instrument Panel
- * - 3D Hull Inspection inside optional modal; Naval hydrostatics in collapsible accordion.
+ * NeerVahak - Ultra-Simple Check Page
+ * Main screen focuses ONLY on:
+ *  (a) Crew / Fish / Ice / Bilge Water +/- tap controls
+ *  (b) Optional Roll Check button
+ *  (c) Big SAFE / CAUTION / DANGER result card with 1-2 plain tips & Speak Result button
+ *
+ * All technical naval metrics (GM, Wolfson Freeboard, HsAmber, FSE, CSV export,
+ * 3D Hull view, StabilityGauge, Balance Diagram) live inside one collapsed
+ * "Technical Details (For Engineers)" accordion.
  */
 
 import { lazy, Suspense, useState, useEffect, type ReactNode } from 'react';
@@ -14,15 +19,19 @@ import {
   Download,
   ChevronDown,
   Ship,
-  CheckCircle2,
   ArrowLeft,
-  ArrowRight,
   X,
-  RotateCcw,
+  Plus,
+  Minus,
+  Users,
+  Fish,
+  Snowflake,
+  Droplets,
+  CheckCircle2,
+  Waves,
 } from 'lucide-react';
 import type { BoatSpec, LoadState, PhysicsResult } from '../engine/types';
 import { generateActionAdvice } from '../engine/physics';
-import { LoadInput } from '../components/LoadInput';
 import { saveSession } from '../utils/storage';
 import { speakWithFallback, type LangCode } from '../utils/voice';
 import { t } from '../i18n/translations';
@@ -64,6 +73,26 @@ const ZONE_MAP: Record<'PORT' | 'CENTER' | 'STBD', number> = {
   STBD: 0.7,
 };
 
+function recomputeLoadTotals(items: LoadState['items']) {
+  const totals = {
+    totalWeight: 0,
+    totalCatchWeight: 0,
+    totalCrewWeight: 0,
+    totalFuelWeight: 0,
+    totalGearWeight: 0,
+    totalIceWeight: 0,
+  };
+  for (const item of items) {
+    totals.totalWeight += item.totalWeight;
+    if (item.type === 'catch') totals.totalCatchWeight += item.totalWeight;
+    if (item.type === 'crew') totals.totalCrewWeight += item.totalWeight;
+    if (item.type === 'fuel') totals.totalFuelWeight += item.totalWeight;
+    if (item.type === 'gear') totals.totalGearWeight += item.totalWeight;
+    if (item.type === 'ice') totals.totalIceWeight += item.totalWeight;
+  }
+  return totals;
+}
+
 export function Check({
   currentLanguage,
   onBack,
@@ -76,12 +105,15 @@ export function Check({
   showCalibratePage,
   onChangeBoat,
 }: CheckProps): ReactNode {
-  const [currentStep, setCurrentStep] = useState(1);
   const [saved, setSaved] = useState(false);
   const [deckZone, setDeckZone] = useState<'PORT' | 'CENTER' | 'STBD'>('CENTER');
   const [show3DModal, setShow3DModal] = useState(false);
   const [techOpen, setTechOpen] = useState(false);
 
+  const lang = (currentLanguage || 'en') as LangCode;
+  const fseOptions = load.freeSurfaceOptions ?? { looseCatchOnDeck: false, bilgeWaterDepthCm: 0 };
+
+  // Quietly auto-save check offline
   useEffect(() => {
     const saveRecord = async () => {
       try {
@@ -94,13 +126,95 @@ export function Check({
     if (physics) void saveRecord();
   }, [physics, boat.id, load]);
 
-  const adviceList = generateActionAdvice(load, physics);
-  const steps = [
-    { num: 1, label: 'Load', full: '1. Load' },
-    { num: 2, label: 'Motion', full: '2. Motion' },
-    { num: 3, label: 'Verdict', full: '3. Verdict' },
-    { num: 4, label: 'Save', full: '4. Save' },
-  ];
+  const getItemCount = (typeId: 'crew' | 'catch' | 'ice' | 'fuel' | 'gear'): number =>
+    load.items.find((i) => i.type === typeId)?.count || 0;
+
+  const getDefaultWeight = (typeId: 'crew' | 'catch' | 'ice' | 'fuel' | 'gear'): number => {
+    switch (typeId) {
+      case 'crew':
+        return 70;
+      case 'catch':
+        return 15;
+      case 'ice':
+        return 25;
+      case 'fuel':
+        return 8.5;
+      case 'gear':
+        return 20;
+    }
+  };
+
+  const getLabel = (typeId: 'crew' | 'catch' | 'ice' | 'fuel' | 'gear'): string => {
+    switch (typeId) {
+      case 'crew':
+        return t('crew', currentLanguage);
+      case 'catch':
+        return t('catchBuckets', currentLanguage);
+      case 'ice':
+        return t('iceWater', currentLanguage);
+      case 'fuel':
+        return t('fuel', currentLanguage);
+      case 'gear':
+        return t('gearNets', currentLanguage);
+    }
+  };
+
+  const updateCount = (typeId: 'crew' | 'catch' | 'ice' | 'fuel' | 'gear', delta: number) => {
+    const items = load.items.map((item) => ({ ...item, position: { ...item.position } }));
+    const existing = items.find((i) => i.type === typeId);
+
+    if (delta < 0 && (!existing || existing.count <= 0)) return;
+
+    if (existing) {
+      existing.count = Math.max(0, existing.count + delta);
+      existing.totalWeight = existing.count * existing.weightPerUnit;
+      if (delta > 0) {
+        existing.position.y = ZONE_MAP[deckZone];
+      }
+    } else if (delta > 0) {
+      const weightPerUnit = getDefaultWeight(typeId);
+      items.push({
+        id: `${typeId}_${Date.now()}`,
+        type: typeId,
+        name: getLabel(typeId),
+        count: delta,
+        weightPerUnit,
+        totalWeight: delta * weightPerUnit,
+        position: { x: 0, y: ZONE_MAP[deckZone], z: 0 },
+      });
+    }
+
+    onLoadChange({ ...load, items, ...recomputeLoadTotals(items) });
+  };
+
+  const updateBilgeCm = (delta: number) => {
+    const next = Math.max(0, Math.min(30, fseOptions.bilgeWaterDepthCm + delta));
+    const wasDry = fseOptions.bilgeWaterDepthCm === 0;
+    onLoadChange({
+      ...load,
+      freeSurfaceOptions: {
+        ...fseOptions,
+        bilgeWaterDepthCm: next,
+      },
+    });
+    if (wasDry && next > 0) {
+      void speakWithFallback('free_surface_warning', lang);
+    }
+  };
+
+  const toggleLooseCatch = () => {
+    const nextLoose = !fseOptions.looseCatchOnDeck;
+    onLoadChange({
+      ...load,
+      freeSurfaceOptions: {
+        ...fseOptions,
+        looseCatchOnDeck: nextLoose,
+      },
+    });
+    if (nextLoose) {
+      void speakWithFallback('free_surface_warning', lang);
+    }
+  };
 
   const handleExportSessionCSV = () => {
     const wolfson = physics.wolfson;
@@ -109,8 +223,8 @@ export function Check({
       `boat,${boat.name}`,
       `deckType,${boat.deckType}`,
       `totalLoadKg,${load.totalWeight}`,
-      `looseCatchOnDeck,${load.freeSurfaceOptions?.looseCatchOnDeck ?? false}`,
-      `bilgeWaterDepthCm,${load.freeSurfaceOptions?.bilgeWaterDepthCm ?? 0}`,
+      `looseCatchOnDeck,${fseOptions.looseCatchOnDeck}`,
+      `bilgeWaterDepthCm,${fseOptions.bilgeWaterDepthCm}`,
       `GM_m,${physics.GM.toFixed(3)}`,
       `FSE_m,${(physics.freeSurface?.correctionM ?? 0).toFixed(3)}`,
       `rollPeriod_s,${Number.isFinite(physics.rollPeriod) ? physics.rollPeriod.toFixed(2) : 'Infinity'}`,
@@ -131,125 +245,278 @@ export function Check({
     URL.revokeObjectURL(url);
   };
 
-  const verdictSurfaceClass =
-    physics.verdict === 'safe'
-      ? 'bg-[#DCFCE7] dark:bg-[#0B331E] border-[#15803D] dark:border-[#22C55E] text-[#14532D] dark:text-[#BBF7D0]'
-      : physics.verdict === 'caution'
-      ? 'bg-[#FEF3C7] dark:bg-[#3A2308] border-[#B45309] dark:border-[#F59E0B] text-[#78350F] dark:text-[#FDE68A]'
-      : 'bg-[#FEE2E2] dark:bg-[#3F1215] border-[#B91C1C] dark:border-[#EF4444] text-[#7F1D1D] dark:text-[#FECACA]';
-
-  const verdictSolidHeading =
-    physics.verdict === 'safe'
-      ? 'SAFE TO GO'
-      : physics.verdict === 'caution'
-      ? 'CAUTION'
-      : 'DANGER — DO NOT SAIL';
-
-  const gmMaxScale = Math.max(0.6, boat.GM_safe * 1.4);
+  const plainTips = generateActionAdvice(load, physics).slice(0, 2);
   const boatDisplayName = boat.nameLocal?.[currentLanguage] || boat.name;
+  const gmMaxScale = Math.max(0.6, boat.GM_safe * 1.4);
 
-  const liveInstrumentPanel = (
-    <div className="space-y-4">
-      {/* Live Verdict Banner */}
-      <div className={cn('rounded-xl border-2 p-4 space-y-3', verdictSurfaceClass)}>
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <VerdictIcon verdict={physics.verdict} className="w-7 h-7 shrink-0" />
-            <div className="min-w-0">
-              <div className="text-[11px] font-bold uppercase tracking-wider opacity-85">
-                Live Verdict
+  const verdictTone = physics.verdict;
+  const verdictHeading =
+    physics.verdict === 'safe'
+      ? t('safe', currentLanguage).toUpperCase()
+      : physics.verdict === 'caution'
+      ? t('caution', currentLanguage).toUpperCase()
+      : t('danger', currentLanguage).toUpperCase();
+
+  const verdictSubtitle =
+    physics.verdict === 'safe'
+      ? t('safeToGo', currentLanguage)
+      : physics.verdict === 'caution'
+      ? t('cautionBanner', currentLanguage)
+      : t('dangerBanner', currentLanguage);
+
+  const handleSpeakResult = () => {
+    void speakWithFallback(physics.verdict, lang);
+  };
+
+  const primaryRows = [
+    {
+      id: 'crew' as const,
+      label: t('crew', currentLanguage),
+      count: getItemCount('crew'),
+      unitText: `${getItemCount('crew') * getDefaultWeight('crew')} kg`,
+      icon: Users,
+      onMinus: () => updateCount('crew', -1),
+      onPlus: () => updateCount('crew', 1),
+      minusDisabled: getItemCount('crew') <= 0,
+    },
+    {
+      id: 'catch' as const,
+      label: t('catchBuckets', currentLanguage),
+      count: getItemCount('catch'),
+      unitText: `${getItemCount('catch') * getDefaultWeight('catch')} kg`,
+      icon: Fish,
+      onMinus: () => updateCount('catch', -1),
+      onPlus: () => updateCount('catch', 1),
+      minusDisabled: getItemCount('catch') <= 0,
+    },
+    {
+      id: 'ice' as const,
+      label: t('iceWater', currentLanguage),
+      count: getItemCount('ice'),
+      unitText: `${getItemCount('ice') * getDefaultWeight('ice')} kg`,
+      icon: Snowflake,
+      onMinus: () => updateCount('ice', -1),
+      onPlus: () => updateCount('ice', 1),
+      minusDisabled: getItemCount('ice') <= 0,
+    },
+    {
+      id: 'bilge' as const,
+      label: t('bilgeDepth', currentLanguage),
+      count: fseOptions.bilgeWaterDepthCm,
+      unitText: fseOptions.bilgeWaterDepthCm === 0 ? t('dry', currentLanguage) : `${fseOptions.bilgeWaterDepthCm} cm`,
+      icon: Droplets,
+      onMinus: () => updateBilgeCm(-5),
+      onPlus: () => updateBilgeCm(5),
+      minusDisabled: fseOptions.bilgeWaterDepthCm <= 0,
+    },
+  ];
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-5">
+      {/* Compact Boat Header */}
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-3 min-w-0">
+          <img
+            src={boat.image || '/boats/hodi.png?v=2'}
+            alt={boatDisplayName}
+            className="w-14 h-10 rounded-xl object-contain p-1 bg-white/80 dark:bg-[#0C2338] border border-white/75 dark:border-white/20 shrink-0 shadow-sm"
+          />
+          <h1 className="text-lg sm:text-xl font-extrabold m-0 text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
+            {boatDisplayName}
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          {onChangeBoat && (
+            <ActionButton
+              variant="secondary"
+              size="sm"
+              onClick={onChangeBoat}
+              aria-label="Change Boat"
+              className="rounded-full"
+            >
+              <Ship className="w-4 h-4 text-[#0369A1] dark:text-[#7DD3FC]" />
+              <span className="hidden sm:inline">{t('changeBoat', currentLanguage)}</span>
+            </ActionButton>
+          )}
+          <ActionButton
+            variant="secondary"
+            size="sm"
+            onClick={onBack}
+            aria-label={t('home', currentLanguage)}
+            className="rounded-full"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="hidden sm:inline">{t('home', currentLanguage)}</span>
+          </ActionButton>
+        </div>
+      </div>
+
+      {/* (a) Simple +/- Tap Controls: Crew, Fish, Ice, Bilge Water */}
+      <SurfaceCard padding="md" className="space-y-3">
+        <div className="flex items-center justify-between gap-2 pb-1">
+          <h2 className="text-base sm:text-lg font-extrabold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
+            {t('addWeightOnBoat', currentLanguage)}
+          </h2>
+          <span className="px-3 py-1 rounded-full bg-[#0369A1]/12 dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#7DD3FC] text-xs font-extrabold tabular-nums">
+            {load.totalWeight} kg
+          </span>
+        </div>
+
+        <div className="space-y-2.5">
+          {primaryRows.map((row) => {
+            const Icon = row.icon;
+            return (
+              <div
+                key={row.id}
+                className="flex flex-col min-[430px]:flex-row min-[430px]:items-center justify-between gap-2.5 p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/75 dark:border-white/15"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-11 h-11 rounded-2xl bg-[#0369A1]/12 dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#7DD3FC] flex items-center justify-center shrink-0">
+                    <Icon className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="font-bold text-sm sm:text-base text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
+                      {row.label}
+                    </div>
+                    <div className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] tabular-nums mt-0.5">
+                      {row.unitText}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-end gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={row.onMinus}
+                    disabled={row.minusDisabled}
+                    aria-label={`Decrease ${row.label}`}
+                    className="apple-glass-btn min-h-[52px] min-w-[52px] rounded-2xl bg-[#FEE2E2]/90 dark:bg-[#3F1215]/90 border border-[#B91C1C]/60 dark:border-[#EF4444]/70 text-[#7F1D1D] dark:text-[#FECACA] flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    <Minus className="w-5 h-5" />
+                  </button>
+
+                  <span className="w-10 text-center text-lg font-extrabold font-mono tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
+                    {row.id === 'bilge' ? `${row.count}` : row.count}
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={row.onPlus}
+                    aria-label={`Increase ${row.label}`}
+                    className="apple-glass-btn min-h-[52px] min-w-[52px] rounded-2xl bg-[#15803D]/95 border border-white/30 text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <Plus className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
-              <div className="text-lg sm:text-xl font-extrabold leading-tight">
-                {verdictSolidHeading}
+            );
+          })}
+        </div>
+      </SurfaceCard>
+
+      {/* (b) Optional Roll Check Button */}
+      {showCalibratePage && (
+        <ActionButton
+          variant="secondary"
+          size="md"
+          fullWidth
+          onClick={showCalibratePage}
+          className="rounded-2xl"
+        >
+          <Activity className="w-5 h-5 text-[#0369A1] dark:text-[#7DD3FC]" />
+          <span>{t('optionalRollCheck', currentLanguage)}</span>
+        </ActionButton>
+      )}
+
+      {/* (c) Big High-Contrast SAFE / CAUTION / DANGER Result Card */}
+      <SurfaceCard tone={verdictTone} padding="lg" className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3.5 min-w-0">
+            <VerdictIcon verdict={physics.verdict} className="w-11 h-11 shrink-0" />
+            <div className="min-w-0">
+              <div className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-none">
+                {verdictHeading}
+              </div>
+              <div className="text-sm font-bold mt-1.5 opacity-95">
+                {verdictSubtitle}
               </div>
             </div>
           </div>
 
           <ActionButton
-            variant="outline"
-            size="sm"
-            onClick={() =>
-              void speakWithFallback(physics.verdict, (currentLanguage || 'en') as LangCode)
+            variant={
+              physics.verdict === 'safe'
+                ? 'safe'
+                : physics.verdict === 'caution'
+                ? 'caution'
+                : 'danger'
             }
-            aria-label={t('speakVerdict', currentLanguage)}
-            className="shrink-0 bg-[#FFFFFF] dark:bg-[#132236] border-current/40 text-current"
+            size="lg"
+            onClick={handleSpeakResult}
+            className="rounded-2xl shrink-0 border-2 border-white/50"
           >
-            <Volume2 className="w-4 h-4" />
-            <span className="hidden sm:inline">Speak</span>
+            <Volume2 className="w-5 h-5 shrink-0" />
+            <span>{t('speakResult', currentLanguage)}</span>
           </ActionButton>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-mono font-bold tabular-nums opacity-90">
-          <span>Load: {load.totalWeight} kg</span>
-          <span>GM: {physics.GM.toFixed(2)} m</span>
-          <span>
-            Roll: {Number.isFinite(physics.rollPeriod) ? `${physics.rollPeriod.toFixed(2)} s` : '∞'}
-          </span>
-        </div>
-      </div>
+        {/* 1-2 Plain-Language Tips */}
+        {plainTips.length > 0 && (
+          <ul className="space-y-2 m-0 p-3.5 rounded-2xl bg-white/60 dark:bg-black/25 list-none text-sm font-bold">
+            {plainTips.map((tip, i) => (
+              <li key={i} className="flex items-start gap-2">
+                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 opacity-90" aria-hidden="true" />
+                <span>{tip}</span>
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {/* Calibrated Stability Gauge */}
-      <StabilityGauge
-        gm={physics.GM}
-        rollPeriod={physics.rollPeriod}
-        max={gmMaxScale}
-        cautionThreshold={boat.GM_caution}
-        safeThreshold={boat.GM_safe}
-        verdict={physics.verdict}
-        verdictLabel={t(physics.verdict, currentLanguage).toUpperCase()}
-      />
-
-      {/* 2D Boat Balance Diagram */}
-      <BoatBalanceVisual
-        boat={boat}
-        load={load}
-        physics={physics}
-        currentLanguage={currentLanguage}
-      />
-
-      {/* Plain-Language What To Do */}
-      <SurfaceCard title={t('whatToDo', currentLanguage)} padding="sm">
-        <ul className="space-y-1.5 m-0 p-0 list-none text-sm font-medium text-[#0F172A] dark:text-[#F8FAFC]">
-          {adviceList.map((tip, i) => (
-            <li key={i} className="flex items-start gap-2">
-              <span className="mt-2 w-1.5 h-1.5 rounded-full bg-[#0369A1] dark:bg-[#7DD3FC] shrink-0" />
-              <span>{tip}</span>
-            </li>
-          ))}
-        </ul>
+        {saved && (
+          <div className="text-xs font-semibold opacity-80 flex items-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+            <span>{t('savedOffline', currentLanguage)}</span>
+          </div>
+        )}
       </SurfaceCard>
 
-      {/* Optional 3D Hull Inspection Button (Modal — Never Blocking Workflow) */}
-      <ActionButton
-        variant="outline"
-        fullWidth
-        onClick={() => setShow3DModal(true)}
-      >
-        <Eye className="w-4 h-4 text-[#0369A1] dark:text-[#7DD3FC]" />
-        <span>3D Hull Inspection</span>
-      </ActionButton>
-
-      {/* Collapsible Technical / Naval Details Accordion */}
-      <div className="rounded-xl border border-[#CBD5E1] dark:border-[#263B54] bg-[#FFFFFF] dark:bg-[#132236] overflow-hidden">
+      {/* Collapsed "Technical Details (For Engineers)" Accordion */}
+      <SurfaceCard padding="none" className="overflow-hidden">
         <button
           type="button"
           onClick={() => setTechOpen((o) => !o)}
           aria-expanded={techOpen}
-          className="w-full min-h-[48px] px-4 py-3 flex items-center justify-between text-left text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#F1F5F9] dark:hover:bg-[#1B2F48] cursor-pointer"
+          className="w-full min-h-[54px] px-5 py-3.5 flex items-center justify-between gap-2 text-left text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] hover:bg-white/35 dark:hover:bg-white/5 transition-colors cursor-pointer"
         >
-          <span>Technical / Naval Details</span>
+          <span>{t('techDetailsAccordion', currentLanguage)}</span>
           <ChevronDown
             className={cn(
-              'w-4 h-4 text-[#475569] dark:text-[#CBD5E1] transition-transform',
+              'w-5 h-5 text-[#475569] dark:text-[#CBD5E1] transition-transform duration-200 shrink-0',
               techOpen && 'rotate-180'
             )}
           />
         </button>
 
         {techOpen && (
-          <div className="px-4 pb-4 pt-2 border-t border-[#CBD5E1] dark:border-[#263B54] space-y-3 text-xs sm:text-sm">
-            <div className="grid grid-cols-2 gap-2.5 tabular-nums">
-              <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54]">
+          <div className="px-5 pb-5 pt-3 border-t border-slate-900/10 dark:border-white/15 space-y-4">
+            {/* Naval Metrics Grid */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 tabular-nums text-xs sm:text-sm">
+              <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
+                <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">GM</div>
+                <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  {physics.GM.toFixed(3)} m
+                </div>
+              </div>
+              <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
+                <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
+                  Roll Period
+                </div>
+                <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  {Number.isFinite(physics.rollPeriod) ? `${physics.rollPeriod.toFixed(2)} s` : '∞'}
+                </div>
+              </div>
+              <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
                 <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
                   Wolfson Zone
                 </div>
@@ -257,17 +524,17 @@ export function Check({
                   {physics.wolfson?.wolfsonZone ?? '—'}
                 </div>
               </div>
-              <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54]">
+              <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
                 <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
-                  Freeboard
+                  Wolfson Freeboard
                 </div>
                 <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                   {physics.wolfson ? `${physics.wolfson.freeboardCm.toFixed(1)} cm` : '—'}
                 </div>
               </div>
-              <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54]">
+              <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
                 <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
-                  Hs Amber / Red
+                  HsAmber / HsRed
                 </div>
                 <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
                   {physics.wolfson
@@ -275,7 +542,7 @@ export function Check({
                     : '—'}
                 </div>
               </div>
-              <div className="p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54]">
+              <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
                 <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
                   FSE Correction
                 </div>
@@ -285,10 +552,109 @@ export function Check({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            {/* Advanced Load Placement & Sloshing Controls */}
+            <div className="space-y-2.5 p-3.5 rounded-2xl bg-white/50 dark:bg-white/5 border border-white/70 dark:border-white/10">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#CBD5E1]">
+                {t('loadPlacement', currentLanguage)}
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {(['PORT', 'CENTER', 'STBD'] as const).map((zone) => (
+                  <ActionButton
+                    key={zone}
+                    variant={deckZone === zone ? 'primary' : 'secondary'}
+                    size="sm"
+                    onClick={() => setDeckZone(zone)}
+                    aria-pressed={deckZone === zone}
+                  >
+                    {zone === 'PORT'
+                      ? t('port', currentLanguage)
+                      : zone === 'STBD'
+                      ? t('stbd', currentLanguage)
+                      : t('center', currentLanguage)}
+                  </ActionButton>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                {(['fuel', 'gear'] as const).map((typeId) => (
+                  <div
+                    key={typeId}
+                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/60 dark:bg-white/5 border border-white/60 dark:border-white/10"
+                  >
+                    <span className="text-xs font-bold truncate">{getLabel(typeId)}</span>
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => updateCount(typeId, -1)}
+                        disabled={getItemCount(typeId) <= 0}
+                        aria-label={`Decrease ${getLabel(typeId)}`}
+                        className="w-8 h-8 rounded-lg bg-[#FEE2E2] dark:bg-[#3F1215] text-[#7F1D1D] dark:text-[#FECACA] flex items-center justify-center font-bold cursor-pointer disabled:opacity-40"
+                      >
+                        -
+                      </button>
+                      <span className="w-5 text-center text-xs font-mono font-bold tabular-nums">
+                        {getItemCount(typeId)}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => updateCount(typeId, 1)}
+                        aria-label={`Increase ${getLabel(typeId)}`}
+                        className="w-8 h-8 rounded-lg bg-[#15803D] text-white flex items-center justify-center font-bold cursor-pointer"
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <button
+                type="button"
+                onClick={toggleLooseCatch}
+                aria-pressed={fseOptions.looseCatchOnDeck}
+                className={cn(
+                  'w-full min-h-[44px] px-3.5 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors',
+                  fseOptions.looseCatchOnDeck
+                    ? 'bg-[#B45309] text-white border-[#92400E]'
+                    : 'bg-white/70 dark:bg-white/5 text-[#0F172A] dark:text-[#F8FAFC] border-white/70 dark:border-white/15'
+                )}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <Waves className="w-4 h-4 shrink-0" />
+                  <span>{t('looseCatchButton', currentLanguage)}</span>
+                </span>
+                <span className="uppercase">{fseOptions.looseCatchOnDeck ? t('onLabel', currentLanguage) : t('offLabel', currentLanguage)}</span>
+              </button>
+            </div>
+
+            {/* Calibrated Stability Gauge & 2D Balance Diagram */}
+            <StabilityGauge
+              gm={physics.GM}
+              rollPeriod={physics.rollPeriod}
+              max={gmMaxScale}
+              cautionThreshold={boat.GM_caution}
+              safeThreshold={boat.GM_safe}
+              verdict={physics.verdict}
+              verdictLabel={t(physics.verdict, currentLanguage).toUpperCase()}
+              compact
+            />
+
+            <BoatBalanceVisual
+              boat={boat}
+              load={load}
+              physics={physics}
+              currentLanguage={currentLanguage}
+            />
+
+            {/* Engineer Actions: 3D Hull View, CSV Export, Math & Curves */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <ActionButton variant="secondary" size="sm" onClick={() => setShow3DModal(true)}>
+                <Eye className="w-4 h-4 text-[#0369A1] dark:text-[#7DD3FC]" />
+                <span>{t('hullInspection3D', currentLanguage)}</span>
+              </ActionButton>
               <ActionButton variant="secondary" size="sm" onClick={handleExportSessionCSV}>
                 <Download className="w-4 h-4" />
-                <span>Export CSV</span>
+                <span>{t('exportCSVShort', currentLanguage)}</span>
               </ActionButton>
               {showDetails && (
                 <ActionButton variant="secondary" size="sm" onClick={showDetails}>
@@ -296,342 +662,46 @@ export function Check({
                 </ActionButton>
               )}
               {showAdvanced && (
-                <ActionButton
-                  variant="secondary"
-                  size="sm"
-                  onClick={showAdvanced}
-                  className="sm:col-span-2"
-                >
+                <ActionButton variant="secondary" size="sm" onClick={showAdvanced}>
                   <span>{t('whatIfCurves', currentLanguage)}</span>
                 </ActionButton>
               )}
             </div>
           </div>
         )}
-      </div>
-    </div>
-  );
-
-  return (
-    <div className="space-y-4">
-      {/* Compact Sticky Summary Strip (Mobile / Tablet only) */}
-      <div
-        className={cn(
-          'lg:hidden sticky top-14 z-10 -mx-4 md:-mx-6 px-4 md:px-6 py-2.5 border-b flex items-center justify-between gap-2',
-          verdictSurfaceClass
-        )}
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <VerdictIcon verdict={physics.verdict} className="w-5 h-5 shrink-0" />
-          <span className="font-extrabold text-sm uppercase truncate">
-            {t(physics.verdict, currentLanguage)}
-          </span>
-          <span className="text-xs font-mono font-bold tabular-nums opacity-90 shrink-0">
-            GM {physics.GM.toFixed(2)}m
-          </span>
-        </div>
-        <span className="text-xs font-mono font-bold tabular-nums shrink-0">
-          {load.totalWeight} kg
-        </span>
-      </div>
-
-      {/* Top Row: Vessel Header + 4-Step Progress Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <img
-            src={boat.image || '/boats/fishing-boat.png'}
-            alt={boatDisplayName}
-            className="w-14 h-10 rounded-lg object-cover border border-[#CBD5E1] dark:border-[#263B54] shrink-0 bg-[#F1F5F9] dark:bg-[#0B1522]"
-          />
-          <div className="min-w-0">
-            <h1 className="text-lg sm:text-xl font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC] truncate">
-              {boatDisplayName}
-            </h1>
-            <p className="text-xs text-[#475569] dark:text-[#CBD5E1] m-0 font-mono tabular-nums">
-              {boat.L}m × {boat.B}m •{' '}
-              {boat.deckType === 'open' ? 'Open Craft' : 'Decked Craft'}
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {onChangeBoat && (
-            <ActionButton variant="outline" size="sm" onClick={onChangeBoat}>
-              <Ship className="w-4 h-4" />
-              <span>Change Boat</span>
-            </ActionButton>
-          )}
-          <ActionButton variant="outline" size="sm" onClick={onBack}>
-            <ArrowLeft className="w-4 h-4" />
-            <span>{t('home', currentLanguage)}</span>
-          </ActionButton>
-        </div>
-      </div>
-
-      {/* 4-Step Progress Indicator */}
-      <nav aria-label="Safety Check Steps" className="grid grid-cols-4 gap-1.5 p-1 rounded-xl bg-[#F1F5F9] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54]">
-        {steps.map((step) => {
-          const active = step.num === currentStep;
-          const completed = step.num < currentStep;
-          return (
-            <button
-              key={step.num}
-              type="button"
-              onClick={() => setCurrentStep(step.num)}
-              aria-current={active ? 'step' : undefined}
-              className={cn(
-                'min-h-[44px] rounded-lg px-2 py-1.5 text-xs sm:text-sm font-bold transition-colors cursor-pointer flex items-center justify-center gap-1',
-                active
-                  ? 'bg-[#0369A1] text-white'
-                  : completed
-                  ? 'bg-[#FFFFFF] dark:bg-[#132236] text-[#14532D] dark:text-[#86EFAC] border border-[#15803D]/40'
-                  : 'text-[#475569] dark:text-[#CBD5E1] hover:bg-[#FFFFFF]/70 dark:hover:bg-[#132236]/70'
-              )}
-            >
-              <span className="hidden sm:inline">{step.full}</span>
-              <span className="sm:hidden">{step.num}. {step.label}</span>
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* Split-Pane Marine Instrument Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left 7 Columns: Step Workspace */}
-        <div className="lg:col-span-7 space-y-5">
-          {currentStep === 1 && (
-            <SurfaceCard
-              title="1. Enter Load & Placement"
-              subtitle="Choose where new items are placed on deck, then adjust counts"
-              padding="md"
-              className="space-y-5"
-            >
-              {/* Deck Zone Selector */}
-              <div className="space-y-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#CBD5E1] m-0">
-                  {t('loadPlacement', currentLanguage)}
-                </h3>
-                <div className="grid grid-cols-3 gap-2">
-                  {(['PORT', 'CENTER', 'STBD'] as const).map((zone) => (
-                    <ActionButton
-                      key={zone}
-                      variant={deckZone === zone ? 'primary' : 'secondary'}
-                      size="md"
-                      onClick={() => setDeckZone(zone)}
-                      aria-pressed={deckZone === zone}
-                    >
-                      {zone === 'PORT'
-                        ? t('port', currentLanguage)
-                        : zone === 'STBD'
-                        ? t('stbd', currentLanguage)
-                        : t('center', currentLanguage)}
-                    </ActionButton>
-                  ))}
-                </div>
-              </div>
-
-              <LoadInput
-                load={load}
-                onChange={onLoadChange}
-                boat={boat}
-                currentLanguage={currentLanguage}
-                deckZoneY={ZONE_MAP[deckZone]}
-              />
-
-              <div className="pt-3 border-t border-[#CBD5E1] dark:border-[#263B54] flex flex-wrap items-center justify-between gap-3">
-                <span className="text-sm font-bold font-mono tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
-                  {t('totalLoad', currentLanguage)}: {load.totalWeight} kg
-                </span>
-                <ActionButton size="lg" variant="primary" onClick={() => setCurrentStep(2)}>
-                  <span>Next: Motion Check</span>
-                  <ArrowRight className="w-5 h-5" />
-                </ActionButton>
-              </div>
-            </SurfaceCard>
-          )}
-
-          {currentStep === 2 && (
-            <SurfaceCard
-              title="2. Motion & Roll Period Check"
-              subtitle={t('placePhoneSub', currentLanguage)}
-              padding="md"
-              className="space-y-5"
-            >
-              <div className="rounded-xl bg-[#E0F2FE] dark:bg-[#0C2D48] border border-[#0369A1] dark:border-[#38BDF8] p-4 text-center space-y-1">
-                <h3 className="text-base font-bold text-[#0C4A6E] dark:text-[#E0F2FE] m-0">
-                  {t('placePhoneFlat', currentLanguage)}
-                </h3>
-                <p className="text-xs sm:text-sm text-[#0C4A6E]/90 dark:text-[#BAE6FD] m-0">
-                  You can measure live roll with your phone&apos;s motion sensor or continue with the calculated roll period.
-                </p>
-              </div>
-
-              <div className="flex flex-col items-center py-4 gap-3">
-                <div className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#CBD5E1]">
-                  {t('estimatedRollPeriod', currentLanguage)}
-                </div>
-                <div className="text-4xl font-mono font-bold tabular-nums text-[#0369A1] dark:text-[#7DD3FC]">
-                  {Number.isFinite(physics.rollPeriod) ? `${physics.rollPeriod.toFixed(2)} s` : '∞'}
-                </div>
-                <div className="text-xs text-[#475569] dark:text-[#CBD5E1] font-mono tabular-nums">
-                  Current GM = {physics.GM.toFixed(3)} m
-                </div>
-              </div>
-
-              {showCalibratePage && (
-                <ActionButton
-                  size="lg"
-                  variant="outline"
-                  fullWidth
-                  onClick={showCalibratePage}
-                >
-                  <Activity className="w-5 h-5 text-[#0369A1] dark:text-[#7DD3FC]" />
-                  <span>{t('measureLiveRoll', currentLanguage)}</span>
-                </ActionButton>
-              )}
-
-              <div className="pt-3 border-t border-[#CBD5E1] dark:border-[#263B54] flex flex-wrap justify-between gap-3">
-                <ActionButton variant="secondary" onClick={() => setCurrentStep(1)}>
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>Adjust Load</span>
-                </ActionButton>
-                <ActionButton
-                  size="lg"
-                  variant={physics.verdict === 'danger' ? 'danger' : physics.verdict === 'caution' ? 'caution' : 'safe'}
-                  onClick={() => {
-                    setCurrentStep(3);
-                    void speakWithFallback(physics.verdict, (currentLanguage || 'en') as LangCode);
-                  }}
-                >
-                  <span>See Safety Verdict</span>
-                  <ArrowRight className="w-5 h-5" />
-                </ActionButton>
-              </div>
-            </SurfaceCard>
-          )}
-
-          {currentStep === 3 && (
-            <SurfaceCard
-              title="3. Review Safety Verdict"
-              subtitle="Confirm vessel stability and recommended actions before departing"
-              padding="md"
-              className="space-y-5"
-            >
-              <div className="lg:hidden">{liveInstrumentPanel}</div>
-
-              <div className="hidden lg:block space-y-4">
-                <p className="text-sm text-[#475569] dark:text-[#CBD5E1] m-0">
-                  Your live calibrated verdict, stability gauge, 2D balance diagram, and plain-language guidance are displayed in the instrument panel on the right.
-                </p>
-                <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54] space-y-2 text-sm">
-                  <div className="font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                    Pre-Departure Checklist Summary
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 font-mono text-xs tabular-nums">
-                    <div>Total Load: <strong>{load.totalWeight} kg</strong></div>
-                    <div>Crew: <strong>{load.totalCrewWeight} kg</strong></div>
-                    <div>Catch: <strong>{load.totalCatchWeight} kg</strong></div>
-                    <div>Fuel &amp; Gear: <strong>{load.totalFuelWeight + load.totalGearWeight} kg</strong></div>
-                    <div>Ice / Water: <strong>{load.totalIceWeight} kg</strong></div>
-                    <div>Bilge Water: <strong>{load.freeSurfaceOptions?.bilgeWaterDepthCm ?? 0} cm</strong></div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-[#CBD5E1] dark:border-[#263B54] flex flex-wrap justify-between gap-3">
-                <ActionButton variant="secondary" onClick={() => setCurrentStep(2)}>
-                  <ArrowLeft className="w-4 h-4" />
-                  <span>{t('back', currentLanguage)}</span>
-                </ActionButton>
-                <ActionButton size="lg" variant="primary" onClick={() => setCurrentStep(4)}>
-                  <CheckCircle2 className="w-5 h-5" />
-                  <span>{saved ? 'Saved Offline — Continue' : 'Save Offline'}</span>
-                </ActionButton>
-              </div>
-            </SurfaceCard>
-          )}
-
-          {currentStep === 4 && (
-            <SurfaceCard
-              tone="safe"
-              padding="lg"
-              className="space-y-4"
-            >
-              <div className="flex items-start gap-3">
-                <CheckCircle2 className="w-7 h-7 shrink-0 mt-0.5" />
-                <div>
-                  <h2 className="text-xl font-bold m-0 text-current">
-                    {t('offlineRecordSaved', currentLanguage)}
-                  </h2>
-                  <p className="text-sm m-0 mt-1 text-current opacity-90">
-                    {t('offlineSub', currentLanguage)}
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                <ActionButton variant="outline" fullWidth onClick={handleExportSessionCSV} className="bg-[#FFFFFF] dark:bg-[#132236]">
-                  <Download className="w-4 h-4" />
-                  <span>{t('exportCSV', currentLanguage)}</span>
-                </ActionButton>
-                <ActionButton
-                  variant="primary"
-                  fullWidth
-                  onClick={() => setCurrentStep(1)}
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  <span>{t('startNewCheck', currentLanguage)}</span>
-                </ActionButton>
-              </div>
-            </SurfaceCard>
-          )}
-        </div>
-
-        {/* Right 5 Columns: Sticky Live Instrument Panel (Desktop) */}
-        <aside
-          aria-label="Live Stability Instrument Panel"
-          className="hidden lg:block lg:col-span-5 lg:sticky lg:top-20 self-start"
-        >
-          {liveInstrumentPanel}
-        </aside>
-
-        {/* On Mobile/Tablet steps 1, 2, 4 show compact instrument panel below workspace */}
-        {currentStep !== 3 && (
-          <div className="lg:hidden">{liveInstrumentPanel}</div>
-        )}
-      </div>
+      </SurfaceCard>
 
       {/* Optional 3D Hull Inspection Modal */}
       {show3DModal &&
         createPortal(
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1522]/70"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1522]/70 backdrop-blur-sm"
             role="dialog"
             aria-modal="true"
             aria-label="3D Hull Inspection"
             onClick={() => setShow3DModal(false)}
           >
             <div
-              className="w-full max-w-3xl rounded-2xl bg-[#FFFFFF] dark:bg-[#132236] border border-[#CBD5E1] dark:border-[#263B54] p-4 space-y-3"
+              className="apple-glass-card w-full max-w-3xl p-4 sm:p-5 space-y-3 bg-white/90 dark:bg-[#0F1E32]/90"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-base sm:text-lg font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
-                  3D Hull Inspection — {boatDisplayName}
+                  {t('hullInspection3D', currentLanguage)} — {boatDisplayName}
                 </h2>
                 <button
                   type="button"
                   onClick={() => setShow3DModal(false)}
                   aria-label="Close 3D Hull Inspection"
-                  className="min-h-[44px] min-w-[44px] rounded-lg border border-[#CBD5E1] dark:border-[#263B54] flex items-center justify-center text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#F1F5F9] dark:hover:bg-[#1B2F48] cursor-pointer"
+                  className="apple-glass-pill min-h-[44px] min-w-[44px] bg-white/70 dark:bg-white/10 border border-white/80 dark:border-white/20 flex items-center justify-center text-[#0F172A] dark:text-[#F8FAFC] cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
               <Suspense
                 fallback={
-                  <div className="h-[360px] rounded-xl bg-[#0B1522] flex items-center justify-center text-[#7DD3FC] text-sm font-semibold">
-                    Loading 3D Waterline View…
+                  <div className="h-[360px] rounded-2xl bg-[#0B1522] flex items-center justify-center text-[#7DD3FC] text-sm font-semibold">
+                    {t('loading3D', currentLanguage)}
                   </div>
                 }
               >
@@ -639,7 +709,7 @@ export function Check({
                   boat={boat}
                   physics={physics}
                   load={load}
-                  className="h-[360px] sm:h-[420px] rounded-xl"
+                  className="h-[360px] sm:h-[420px] rounded-2xl"
                 />
               </Suspense>
             </div>

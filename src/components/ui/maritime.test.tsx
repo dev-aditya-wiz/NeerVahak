@@ -8,11 +8,22 @@ import { createRoot, type Root } from 'react-dom/client';
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
-import { AppShell, SurfaceCard, ActionButton, StabilityGauge, DottedWaveBackground } from '../index';
+import {
+  AppShell,
+  SurfaceCard,
+  ActionButton,
+  StabilityGauge,
+  DottedWaveBackground,
+  VoiceOnboardingGuide,
+  HIDE_VOICE_GUIDE_KEY,
+  shouldAutoOpenVoiceGuide,
+} from '../index';
 
 describe('Maritime Safety Instrument UI Primitives', () => {
   let container: HTMLDivElement;
   let root: Root;
+
+  let origMatchMedia: typeof window.matchMedia;
 
   beforeEach(() => {
     container = document.createElement('div');
@@ -20,6 +31,12 @@ describe('Maritime Safety Instrument UI Primitives', () => {
     root = createRoot(container);
     localStorage.clear();
     document.documentElement.classList.remove('dark');
+    origMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation(() => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
   });
 
   afterEach(() => {
@@ -27,6 +44,7 @@ describe('Maritime Safety Instrument UI Primitives', () => {
       root.unmount();
     });
     container.remove();
+    window.matchMedia = origMatchMedia;
   });
 
   it('renders SurfaceCard with header, border, and keyboard click handling', () => {
@@ -172,7 +190,8 @@ describe('Maritime Safety Instrument UI Primitives', () => {
     expect(onNavigate).toHaveBeenCalledWith('studio');
   });
 
-  it('AppShell mounts DottedWaveBackground behind the main layout with gradient mask', () => {
+  it('AppShell mounts WaterPhotoBackground (/ppt-background.png) and Guide button', () => {
+    const onOpenGuide = vi.fn();
     act(() => {
       root.render(
         <AppShell
@@ -180,24 +199,133 @@ describe('Maritime Safety Instrument UI Primitives', () => {
           onNavigate={vi.fn()}
           currentLanguage="en"
           onLanguageChange={vi.fn()}
+          onOpenGuide={onOpenGuide}
         >
           <div>Main Content</div>
         </AppShell>
       );
     });
 
-    const bg = container.querySelector('[data-testid="dotted-wave-background"]');
-    expect(bg).not.toBeNull();
-    expect(bg?.getAttribute('aria-hidden')).toBe('true');
-    expect(bg?.className).toContain('fixed');
-    expect(bg?.className).toContain('inset-0');
-    expect(bg?.className).toContain('z-0');
-    expect(bg?.className).toContain('pointer-events-none');
-    expect(bg?.className).toContain(
-      '[mask-image:linear-gradient(to_bottom,transparent,black_25%,black_80%,transparent)]'
-    );
-    expect(bg?.querySelector('canvas')).not.toBeNull();
+    const bgImg = container.querySelector('img[src="/ppt-background.png"]');
+    expect(bgImg).not.toBeNull();
     expect(container.querySelector('.relative.z-10')?.textContent).toContain('Main Content');
+
+    // Top bar Guide / Steps button
+    const guideBtn = container.querySelector(
+      'button[aria-label="Open Guide / Steps"]'
+    ) as HTMLButtonElement | null;
+    expect(guideBtn).not.toBeNull();
+    act(() => {
+      guideBtn?.click();
+    });
+    expect(onOpenGuide).toHaveBeenCalledTimes(1);
+
+    // Simplified mobile bottom nav: Home, Check, Boats, More (4 buttons total)
+    const mobileButtons = Array.from(
+      container.querySelectorAll('nav[aria-label="Mobile Bottom Navigation"] button')
+    ).map((b) => b.textContent?.trim());
+    expect(mobileButtons).toEqual(['Home', 'Check', 'Boats', 'More']);
+  });
+
+  it('VoiceOnboardingGuide shows all 7 languages, steps, mute, skip, and persists hide key', () => {
+    const cancelSpy = vi.spyOn(window.speechSynthesis, 'cancel').mockImplementation(() => {});
+    const speakSpy = vi.spyOn(window.speechSynthesis, 'speak').mockImplementation(() => {});
+    const origUtterance = (globalThis as Record<string, unknown>).SpeechSynthesisUtterance;
+
+    (globalThis as Record<string, unknown>).SpeechSynthesisUtterance = function (
+      this: { text: string },
+      text: string
+    ) {
+      this.text = text;
+    };
+
+    try {
+      expect(shouldAutoOpenVoiceGuide()).toBe(true);
+
+      const onClose = vi.fn();
+      const onLanguageChange = vi.fn();
+
+      act(() => {
+        root.render(
+          <VoiceOnboardingGuide
+            open
+            currentLanguage="en"
+            onLanguageChange={onLanguageChange}
+            onClose={onClose}
+          />
+        );
+      });
+
+      const dialog = document.body.querySelector('[data-testid="voice-onboarding-guide"]');
+      expect(dialog).not.toBeNull();
+      expect(dialog?.textContent).toContain('Choose Your Boat');
+
+      // All 7 native language pills rendered
+      for (const label of ['English', 'हिन्दी', 'தமிழ்', 'മലയാളം', 'ગુજરાતી', 'বাংলা', 'ଓଡ଼ିଆ']) {
+        expect(dialog?.textContent).toContain(label);
+      }
+
+      // Clicking Hindi triggers language change without separate announcement
+      const hiBtn = Array.from(dialog!.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('हिन्दी')
+      ) as HTMLButtonElement | undefined;
+      expect(hiBtn).toBeDefined();
+      act(() => {
+        hiBtn?.click();
+      });
+      expect(onLanguageChange).toHaveBeenCalledWith('hi', false);
+
+      // Next Step advances to Step 2
+      const nextBtn = Array.from(dialog!.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('Next Step')
+      ) as HTMLButtonElement | undefined;
+      act(() => {
+        nextBtn?.click();
+      });
+      expect(dialog?.textContent).toContain('Add Weight');
+
+      // Stop Voice / Mute silences audio without closing
+      const muteBtn = Array.from(dialog!.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('Stop Voice')
+      ) as HTMLButtonElement | undefined;
+      expect(muteBtn).toBeDefined();
+      cancelSpy.mockClear();
+      act(() => {
+        muteBtn?.click();
+      });
+      expect(cancelSpy).toHaveBeenCalled();
+      expect(onClose).not.toHaveBeenCalled();
+
+      // Skip closes guide without setting HIDE_VOICE_GUIDE_KEY
+      const skipBtn = Array.from(dialog!.querySelectorAll('button')).find((b) =>
+        b.textContent?.trim() === 'Skip'
+      ) as HTMLButtonElement | undefined;
+      act(() => {
+        skipBtn?.click();
+      });
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(localStorage.getItem(HIDE_VOICE_GUIDE_KEY)).toBeNull();
+      expect(shouldAutoOpenVoiceGuide()).toBe(true);
+
+      // Checking "Don't show on startup" sets HIDE_VOICE_GUIDE_KEY and closes
+      onClose.mockClear();
+      const checkbox = dialog!.querySelector('input[type="checkbox"]') as HTMLInputElement;
+      expect(checkbox).not.toBeNull();
+      act(() => {
+        checkbox.click();
+      });
+      expect(localStorage.getItem(HIDE_VOICE_GUIDE_KEY)).toBe('true');
+      expect(shouldAutoOpenVoiceGuide()).toBe(false);
+      expect(onClose).toHaveBeenCalledTimes(1);
+    } finally {
+      cancelSpy.mockRestore();
+      speakSpy.mockRestore();
+      if (origUtterance === undefined) {
+        delete (globalThis as Record<string, unknown>).SpeechSynthesisUtterance;
+      } else {
+        (globalThis as Record<string, unknown>).SpeechSynthesisUtterance = origUtterance;
+      }
+    }
   });
 
   it('DottedWaveBackground scales canvas for DPI, syncs with html.dark, pauses when hidden, and respects reduced motion', () => {

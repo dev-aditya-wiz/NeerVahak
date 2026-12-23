@@ -7,6 +7,10 @@ import { lazy, Suspense, useState, useEffect, useMemo } from 'react';
 import { Home } from './pages/Home';
 import { Check } from './pages/Check';
 import { AppShell, type AppRoute } from './components/layout/AppShell';
+import {
+  VoiceOnboardingGuide,
+  shouldAutoOpenVoiceGuide,
+} from './components/VoiceOnboardingGuide';
 import { useRollPeriod } from './hooks/useRollPeriod';
 import { calculatePhysics, estimateGMFromRollPeriod, fuseGM } from './engine/physics';
 import type { BoatSpec, LoadState, PhysicsResult } from './engine/types';
@@ -94,10 +98,10 @@ export function App(): ReactNode {
     document.documentElement.lang = currentLanguage;
   }, [currentLanguage]);
 
-  const handleLanguageChange = (lang: string) => {
+  const handleLanguageChange = (lang: string, announce = true) => {
     const next = normalizeLangCode(lang);
     setCurrentLanguage(next);
-    void switchVoicePack(next, true);
+    void switchVoicePack(next, announce);
   };
 
   const [load, setLoad] = useState<LoadState>(EMPTY_LOAD);
@@ -107,6 +111,7 @@ export function App(): ReactNode {
   // URL routing
   const [currentPhase, setCurrentPhase] = useState<AppRoute>(getPhaseFromHash);
   const [showCalibration, setShowCalibration] = useState(false);
+  const [showVoiceGuide, setShowVoiceGuide] = useState<boolean>(() => shouldAutoOpenVoiceGuide());
 
   // Browser Back button handling
   useEffect(() => {
@@ -213,12 +218,14 @@ export function App(): ReactNode {
   };
 
   return (
+    <>
     <AppShell
       currentRoute={currentPhase}
       onNavigate={(route) => setCurrentPhase(route)}
       currentLanguage={currentLanguage}
       onLanguageChange={handleLanguageChange}
       selectedBoatName={activeBoat?.nameLocal?.[currentLanguage] || activeBoat?.name}
+      onOpenGuide={() => setShowVoiceGuide(true)}
     >
       {currentPhase === 'home' && (
         <Home
@@ -230,6 +237,7 @@ export function App(): ReactNode {
             setCurrentPhase('check');
           }}
           onStartCheck={() => setCurrentPhase('check')}
+          onOpenGuide={() => setShowVoiceGuide(true)}
           onOpenDemo={() => setCurrentPhase('demo')}
           onOpenStudio={() => setCurrentPhase('studio')}
           onOpenAbout={() => setCurrentPhase('about')}
@@ -394,5 +402,12 @@ export function App(): ReactNode {
         )}
       </Suspense>
     </AppShell>
+    <VoiceOnboardingGuide
+      open={showVoiceGuide}
+      currentLanguage={currentLanguage}
+      onLanguageChange={(lang, announce) => handleLanguageChange(lang, announce ?? false)}
+      onClose={() => setShowVoiceGuide(false)}
+    />
+    </>
   );
 }

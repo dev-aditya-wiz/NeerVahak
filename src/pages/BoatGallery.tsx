@@ -75,7 +75,7 @@ export function BoatGallery({
             {t('gallery', currentLanguage)}
           </h1>
           <p className="text-sm text-[#475569] dark:text-[#CBD5E1] m-0 mt-0.5">
-            Compare dimensions and pick your vessel for pre-departure checks
+            {t('compareDimensionsSub', currentLanguage)}
           </p>
         </div>
         <ActionButton variant="outline" size="sm" onClick={onBack}>
@@ -126,7 +126,7 @@ export function BoatGallery({
           {hasFilters && (
             <ActionButton variant="secondary" size="md" onClick={clearFilters}>
               <X className="w-4 h-4" />
-              <span>Clear</span>
+              <span>{t('clearLabel', currentLanguage)}</span>
             </ActionButton>
           )}
         </div>
@@ -136,7 +136,7 @@ export function BoatGallery({
       {filteredBoats.length === 0 ? (
         <SurfaceCard className="text-center py-10">
           <p className="text-sm text-[#475569] dark:text-[#CBD5E1] m-0">
-            No vessels match the current filters.
+            {t('noVesselsMatch', currentLanguage)}
           </p>
         </SurfaceCard>
       ) : (
@@ -145,12 +145,12 @@ export function BoatGallery({
             const label = boat.nameLocal?.[currentLanguage as keyof typeof boat.nameLocal] || boat.name;
             return (
               <SurfaceCard key={boat.id} padding="none" className="overflow-hidden flex flex-col">
-                <div className="relative aspect-[16/10] w-full bg-[#F1F5F9] dark:bg-[#0B1522] border-b border-[#CBD5E1] dark:border-[#263B54]">
+                <div className="relative aspect-[16/10] w-full bg-gradient-to-b from-[#E0F2FE]/80 via-[#F8FAFC]/90 to-[#E0F2FE]/55 dark:from-[#0C2338] dark:to-[#0B1522] border-b border-[#CBD5E1] dark:border-[#263B54] flex items-center justify-center p-3">
                   <img
-                    src={boat.image || '/boats/fishing-boat.png'}
+                    src={boat.image || '/boats/hodi.png?v=2'}
                     alt={label}
                     loading="lazy"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain drop-shadow-[0_8px_14px_rgba(15,23,42,0.16)]"
                   />
                   <span className="absolute top-2 right-2 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#0F172A]/85 text-white">
                     {boat.deckType === 'open'
@@ -174,15 +174,15 @@ export function BoatGallery({
                   <div className="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54] text-center tabular-nums">
                     <div>
                       <div className="text-sm font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">{boat.L}m</div>
-                      <div className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">Length</div>
+                      <div className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">{t('lengthLabel', currentLanguage)}</div>
                     </div>
                     <div>
                       <div className="text-sm font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">{boat.B}m</div>
-                      <div className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">Beam</div>
+                      <div className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">{t('beamLabel', currentLanguage)}</div>
                     </div>
                     <div>
                       <div className="text-sm font-mono font-bold text-[#0369A1] dark:text-[#7DD3FC]">{boat.T}m</div>
-                      <div className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">Draft</div>
+                      <div className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">{t('draftLabel', currentLanguage)}</div>
                     </div>
                   </div>
 
@@ -199,14 +199,14 @@ export function BoatGallery({
                       onClick={() => setPreviewBoat(boat)}
                     >
                       <Eye className="w-4 h-4" />
-                      <span>3D View</span>
+                      <span>{t('view3D', currentLanguage)}</span>
                     </ActionButton>
                     <ActionButton
                       variant="primary"
                       size="sm"
                       onClick={() => onSelectBoat(boat)}
                     >
-                      <span>Select</span>
+                      <span>{t('selectLabel', currentLanguage)}</span>
                     </ActionButton>
                   </div>
                 </div>
@@ -232,7 +232,7 @@ export function BoatGallery({
             >
               <div className="flex items-center justify-between">
                 <h2 className="text-base font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
-                  3D Preview — {previewBoat.name}
+                  {t('preview3D', currentLanguage)} — {previewBoat.nameLocal?.[currentLanguage as keyof typeof previewBoat.nameLocal] || previewBoat.name}
                 </h2>
                 <button
                   type="button"
@@ -246,7 +246,7 @@ export function BoatGallery({
               <Suspense
                 fallback={
                   <div className="h-[320px] rounded-xl bg-[#0B1522] flex items-center justify-center text-[#7DD3FC] text-sm font-semibold">
-                    Loading 3D Preview…
+                    {t('loading3D', currentLanguage)}
                   </div>
                 }
               >

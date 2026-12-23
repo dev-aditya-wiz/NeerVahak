@@ -79,7 +79,7 @@ export function BoatBalanceVisual({
   return (
     <div
       className={cn(
-        'rounded-xl border border-[#CBD5E1] dark:border-[#263B54] bg-[#FFFFFF] dark:bg-[#132236] p-4 space-y-3',
+        'apple-glass-card p-4 space-y-3',
         className
       )}
     >

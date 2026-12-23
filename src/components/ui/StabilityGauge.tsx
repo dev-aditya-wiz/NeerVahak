@@ -82,8 +82,8 @@ export function StabilityGauge({
       aria-valuenow={Number(clampedGm.toFixed(2))}
       aria-valuetext={`GM ${gm.toFixed(2)} meters, ${label}`}
       className={cn(
-        'rounded-xl border border-[#CBD5E1] dark:border-[#263B54] bg-[#FFFFFF] dark:bg-[#132236]',
-        compact ? 'p-3 space-y-2.5' : 'p-4 space-y-3',
+        'apple-glass-card',
+        compact ? 'p-3.5 space-y-2.5' : 'p-4 space-y-3',
         className
       )}
     >

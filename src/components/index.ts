@@ -40,6 +40,12 @@ export { HullPaintMarkCard } from './HullPaintMarkCard';
 export { BoatSelector } from './BoatSelector';
 export { LoadInput } from './LoadInput';
 export { LanguageSelector } from './LanguageSelector';
+export {
+  VoiceOnboardingGuide,
+  HIDE_VOICE_GUIDE_KEY,
+  shouldAutoOpenVoiceGuide,
+} from './VoiceOnboardingGuide';
+export type { VoiceOnboardingGuideProps } from './VoiceOnboardingGuide';
 export type { WaterButtonProps } from './WaterButton';
 export type { WaterCardProps } from './WaterCard';
 export type { WaveDividerProps } from './WaveDivider';

@@ -1,6 +1,7 @@
 /**
- * ActionButton - High-contrast maritime control button.
- * Min 48px height on desktop, 52-56px on touchscreens. Zero ripple/liquid gimmicks.
+ * ActionButton - Apple Liquid Glass maritime control button.
+ * Tactile press, subtle top specular highlight, min 52px height on mobile,
+ * and unmistakable high-contrast Safe / Caution / Danger variants.
  */
 
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
@@ -15,25 +16,25 @@ export interface ActionButtonProps extends ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_MAP = {
   primary:
-    'bg-[#0369A1] text-white border border-[#0369A1] hover:bg-[#075985] active:bg-[#0C4A6E] dark:bg-[#0369A1] dark:hover:bg-[#0284C7] dark:border-[#38BDF8]/40',
+    'bg-[#0369A1]/95 text-white border border-white/30 hover:bg-[#075985] active:bg-[#0C4A6E] dark:bg-[#0284C7]/90 dark:hover:bg-[#0369A1] dark:border-[#7DD3FC]/40 shadow-[0_6px_22px_rgba(3,105,161,0.32),inset_0_1px_0_rgba(255,255,255,0.5)]',
   secondary:
-    'bg-[#F1F5F9] text-[#0F172A] border border-[#CBD5E1] hover:bg-[#E2E8F0] active:bg-[#CBD5E1] dark:bg-[#1B2F48] dark:text-[#F8FAFC] dark:border-[#263B54] dark:hover:bg-[#243E5C]',
+    'apple-glass-btn-surface',
   outline:
-    'bg-[#FFFFFF] text-[#0F172A] border border-[#94A3B8] hover:bg-[#F1F5F9] active:bg-[#E2E8F0] dark:bg-transparent dark:text-[#F8FAFC] dark:border-[#3B5575] dark:hover:bg-[#1B2F48]',
+    'bg-white/55 text-[#0F172A] border border-white/80 hover:bg-white/80 active:bg-white/90 dark:bg-[#0F1E32]/55 dark:text-[#F8FAFC] dark:border-white/25 dark:hover:bg-[#1B2F48]/75 shadow-[0_4px_14px_rgba(3,105,161,0.08),inset_0_1px_0_rgba(255,255,255,0.65)]',
   safe:
-    'bg-[#15803D] text-white border border-[#15803D] hover:bg-[#166534] active:bg-[#14532D]',
+    'bg-[#15803D] text-white border border-white/30 hover:bg-[#166534] active:bg-[#14532D] shadow-[0_6px_22px_rgba(21,128,61,0.3),inset_0_1px_0_rgba(255,255,255,0.45)]',
   caution:
-    'bg-[#B45309] text-white border border-[#B45309] hover:bg-[#92400E] active:bg-[#78350F]',
+    'bg-[#B45309] text-white border border-white/30 hover:bg-[#92400E] active:bg-[#78350F] shadow-[0_6px_22px_rgba(180,83,9,0.3),inset_0_1px_0_rgba(255,255,255,0.45)]',
   danger:
-    'bg-[#B91C1C] text-white border border-[#B91C1C] hover:bg-[#991B1B] active:bg-[#7F1D1D]',
+    'bg-[#B91C1C] text-white border border-white/30 hover:bg-[#991B1B] active:bg-[#7F1D1D] shadow-[0_6px_22px_rgba(185,28,28,0.32),inset_0_1px_0_rgba(255,255,255,0.45)]',
   ghost:
-    'bg-transparent text-[#0F172A] border border-transparent hover:bg-[#F1F5F9] dark:text-[#F8FAFC] dark:hover:bg-[#1B2F48]',
+    'bg-transparent text-[#0F172A] border border-transparent hover:bg-white/45 dark:text-[#F8FAFC] dark:hover:bg-white/10 shadow-none',
 };
 
 const SIZE_MAP = {
   sm: 'min-h-[44px] px-3.5 py-2 text-sm gap-1.5',
   md: 'min-h-[52px] md:min-h-[48px] px-4 py-2.5 text-sm sm:text-base gap-2',
-  lg: 'min-h-[56px] px-6 py-3 text-base sm:text-lg gap-2.5',
+  lg: 'min-h-[56px] px-6 py-3.5 text-base sm:text-lg gap-2.5',
 };
 
 export function ActionButton({
@@ -49,9 +50,9 @@ export function ActionButton({
     <button
       type={type}
       className={cn(
-        'inline-flex items-center justify-center rounded-xl font-bold leading-none transition-colors duration-150 cursor-pointer select-none',
+        'apple-glass-btn inline-flex items-center justify-center rounded-2xl font-bold leading-none transition-all duration-150 active:scale-[0.98] cursor-pointer select-none',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] focus-visible:ring-offset-2 dark:focus-visible:ring-[#7DD3FC] dark:focus-visible:ring-offset-[#0B1522]',
-        'disabled:opacity-50 disabled:cursor-not-allowed',
+        'disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100',
         VARIANT_MAP[variant],
         SIZE_MAP[size],
         fullWidth && 'w-full',
