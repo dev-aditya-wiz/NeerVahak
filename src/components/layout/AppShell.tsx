@@ -31,6 +31,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { LanguageSelector } from '../LanguageSelector';
+import { WaterPhotoBackground } from '../ui/WaterPhotoBackground';
 import { cn } from '../../utils/cn';
 import { useTheme } from '../../hooks/useTheme';
 import { isVoiceMuted, subscribeVoiceMute, toggleVoiceMuted } from '../../utils/voice';
@@ -169,11 +170,14 @@ export function AppShell({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-[#0B1522] text-[#0F172A] dark:text-[#F8FAFC] overflow-x-clip">
+    <div className="relative min-h-screen bg-[#F8FAFC] dark:bg-[#0B1522] text-[#0F172A] dark:text-[#F8FAFC] overflow-x-clip">
+      {/* Sunlit PPT Water Background with subtle tidal drift & pointer parallax */}
+      <WaterPhotoBackground />
+
       {/* Desktop Fixed Left Sidebar (240px, >= 1024px) */}
       <aside
         aria-label="Primary Sidebar Navigation"
-        className="no-print hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 bg-[#FFFFFF] dark:bg-[#132236] border-r border-[#CBD5E1] dark:border-[#263B54] z-30"
+        className="no-print hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:w-60 bg-[#FFFFFF]/95 dark:bg-[#132236]/95 backdrop-blur-sm border-r border-[#CBD5E1] dark:border-[#263B54] z-30"
       >
         {/* Brand */}
         <button
@@ -181,12 +185,21 @@ export function AppShell({
           onClick={() => handleNav('home')}
           className="h-14 px-4 border-b border-[#CBD5E1] dark:border-[#263B54] flex items-center gap-2.5 text-left hover:bg-[#F1F5F9] dark:hover:bg-[#1B2F48] transition-colors cursor-pointer shrink-0"
         >
-          <div className="w-8 h-8 rounded-lg bg-[#0369A1] text-white flex items-center justify-center shrink-0">
-            <Ship className="w-5 h-5" aria-hidden="true" />
-          </div>
+          <img
+            src="/brand-icon.png"
+            alt="NeerVahak"
+            className="w-9 h-9 object-contain shrink-0"
+          />
           <div className="min-w-0">
-            <div className="font-bold text-sm leading-tight text-[#0F172A] dark:text-[#F8FAFC] truncate">
-              {t('appName', currentLanguage)}
+            <div className="font-extrabold text-base leading-tight tracking-tight truncate">
+              {currentLanguage === 'en' ? (
+                <>
+                  <span className="text-[#1D4ED8] dark:text-[#F8FAFC]">Neer</span>
+                  <span className="text-[#0F172A] dark:text-[#7DD3FC]">Vahak</span>
+                </>
+              ) : (
+                <span className="text-[#0F172A] dark:text-[#F8FAFC]">{t('appName', currentLanguage)}</span>
+              )}
             </div>
             <div className="text-[11px] font-medium text-[#475569] dark:text-[#CBD5E1] truncate">
               Stability Instrument
@@ -269,9 +282,11 @@ export function AppShell({
           aria-label="NeerVahak Home"
           className="h-14 w-full border-b border-[#CBD5E1] dark:border-[#263B54] flex items-center justify-center shrink-0 hover:bg-[#F1F5F9] dark:hover:bg-[#1B2F48]"
         >
-          <div className="w-9 h-9 rounded-lg bg-[#0369A1] text-white flex items-center justify-center">
-            <Ship className="w-5 h-5" aria-hidden="true" />
-          </div>
+          <img
+            src="/brand-icon.png"
+            alt="NeerVahak"
+            className="w-9 h-9 object-contain"
+          />
         </button>
 
         <nav className="flex-1 w-full overflow-y-auto py-3 px-1.5 space-y-1.5">
@@ -321,7 +336,7 @@ export function AppShell({
       </aside>
 
       {/* Main Column */}
-      <div className="md:pl-20 lg:pl-60 flex flex-col min-h-screen">
+      <div className="relative z-10 md:pl-20 lg:pl-60 flex flex-col min-h-screen">
         {/* Sticky Top Utility Bar (56px) */}
         <header className="no-print sticky top-0 z-20 h-14 bg-[#FFFFFF] dark:bg-[#132236] border-b border-[#CBD5E1] dark:border-[#263B54]">
           <div className="h-full max-w-7xl mx-auto px-3 sm:px-5 lg:px-8 flex items-center justify-between gap-2">
@@ -333,11 +348,20 @@ export function AppShell({
                 className="md:hidden flex items-center gap-2 min-w-0 cursor-pointer"
                 aria-label="NeerVahak Home"
               >
-                <div className="w-8 h-8 rounded-lg bg-[#0369A1] text-white flex items-center justify-center shrink-0">
-                  <Ship className="w-4 h-4" aria-hidden="true" />
-                </div>
-                <span className="font-bold text-sm text-[#0F172A] dark:text-[#F8FAFC] truncate hidden min-[370px]:inline">
-                  {t('appName', currentLanguage)}
+                <img
+                  src="/brand-icon.png"
+                  alt="NeerVahak"
+                  className="w-8 h-8 object-contain shrink-0"
+                />
+                <span className="font-extrabold text-sm tracking-tight truncate hidden min-[370px]:inline">
+                  {currentLanguage === 'en' ? (
+                    <>
+                      <span className="text-[#1D4ED8] dark:text-[#F8FAFC]">Neer</span>
+                      <span className="text-[#0F172A] dark:text-[#7DD3FC]">Vahak</span>
+                    </>
+                  ) : (
+                    <span className="text-[#0F172A] dark:text-[#F8FAFC]">{t('appName', currentLanguage)}</span>
+                  )}
                 </span>
               </button>
 

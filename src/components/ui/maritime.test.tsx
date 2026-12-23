@@ -8,7 +8,7 @@ import { createRoot, type Root } from 'react-dom/client';
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 
-import { AppShell, SurfaceCard, ActionButton, StabilityGauge } from '../index';
+import { AppShell, SurfaceCard, ActionButton, StabilityGauge, DottedWaveBackground } from '../index';
 
 describe('Maritime Safety Instrument UI Primitives', () => {
   let container: HTMLDivElement;
@@ -170,5 +170,127 @@ describe('Maritime Safety Instrument UI Primitives', () => {
     });
 
     expect(onNavigate).toHaveBeenCalledWith('studio');
+  });
+
+  it('AppShell mounts DottedWaveBackground behind the main layout with gradient mask', () => {
+    act(() => {
+      root.render(
+        <AppShell
+          currentRoute="home"
+          onNavigate={vi.fn()}
+          currentLanguage="en"
+          onLanguageChange={vi.fn()}
+        >
+          <div>Main Content</div>
+        </AppShell>
+      );
+    });
+
+    const bg = container.querySelector('[data-testid="dotted-wave-background"]');
+    expect(bg).not.toBeNull();
+    expect(bg?.getAttribute('aria-hidden')).toBe('true');
+    expect(bg?.className).toContain('fixed');
+    expect(bg?.className).toContain('inset-0');
+    expect(bg?.className).toContain('z-0');
+    expect(bg?.className).toContain('pointer-events-none');
+    expect(bg?.className).toContain(
+      '[mask-image:linear-gradient(to_bottom,transparent,black_25%,black_80%,transparent)]'
+    );
+    expect(bg?.querySelector('canvas')).not.toBeNull();
+    expect(container.querySelector('.relative.z-10')?.textContent).toContain('Main Content');
+  });
+
+  it('DottedWaveBackground scales canvas for DPI, syncs with html.dark, pauses when hidden, and respects reduced motion', () => {
+    const fills: string[] = [];
+    const mockCtx = {
+      clearRect: vi.fn(),
+      setTransform: vi.fn(),
+      beginPath: vi.fn(),
+      moveTo: vi.fn(),
+      arc: vi.fn(),
+      fill: vi.fn(),
+      set fillStyle(v: string) {
+        fills.push(v);
+      },
+      get fillStyle() {
+        return fills[fills.length - 1] ?? '';
+      },
+    } as unknown as CanvasRenderingContext2D;
+
+    const getContextSpy = vi
+      .spyOn(HTMLCanvasElement.prototype, 'getContext')
+      .mockReturnValue(mockCtx);
+    const rafSpy = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation(() => 42);
+    const cancelRafSpy = vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => {});
+
+    const origDpr = window.devicePixelRatio;
+    const origMatchMedia = window.matchMedia;
+    const origHidden = Object.getOwnPropertyDescriptor(document, 'hidden');
+
+    Object.defineProperty(window, 'devicePixelRatio', { value: 2, configurable: true });
+    let reducedMotion = false;
+    window.matchMedia = vi.fn().mockImplementation(() => ({
+      matches: reducedMotion,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    Object.defineProperty(document, 'hidden', { value: false, configurable: true });
+
+    try {
+      act(() => {
+        root.render(<DottedWaveBackground />);
+      });
+
+      const canvas = container.querySelector('canvas') as HTMLCanvasElement;
+      expect(canvas).not.toBeNull();
+      expect(canvas.width).toBe(window.innerWidth * 2);
+      expect(mockCtx.setTransform).toHaveBeenCalledWith(2, 0, 0, 2, 0, 0);
+      expect(rafSpy).toHaveBeenCalled();
+
+      // Light mode uses deep slate-blue rgba(30, 58, 95, ...) with max opacity 0.35
+      expect(fills.some((c) => c.startsWith('rgba(30, 58, 95,'))).toBe(true);
+      const maxLightAlpha = Math.max(
+        ...fills
+          .filter((c) => c.startsWith('rgba(30, 58, 95,'))
+          .map((c) => parseFloat(c.split(',')[3]))
+      );
+      expect(maxLightAlpha).toBeLessThanOrEqual(0.35);
+
+      // Pause when document.hidden becomes true
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      expect(cancelRafSpy).toHaveBeenCalledWith(42);
+
+      // Dark mode sync via theme prop uses sky-blue/white dots with max opacity 0.50
+      fills.length = 0;
+      reducedMotion = true;
+      rafSpy.mockClear();
+      act(() => {
+        root.render(<DottedWaveBackground theme="dark" />);
+      });
+      expect(rafSpy).not.toHaveBeenCalled();
+      expect(fills.some((c) => c.startsWith('rgba(') && !c.startsWith('rgba(30, 58, 95,'))).toBe(
+        true
+      );
+      const maxDarkAlpha = Math.max(
+        ...fills.map((c) => parseFloat(c.split(',')[3]))
+      );
+      expect(maxDarkAlpha).toBeLessThanOrEqual(0.5);
+    } finally {
+      getContextSpy.mockRestore();
+      rafSpy.mockRestore();
+      cancelRafSpy.mockRestore();
+      Object.defineProperty(window, 'devicePixelRatio', { value: origDpr, configurable: true });
+      window.matchMedia = origMatchMedia;
+      if (origHidden) {
+        Object.defineProperty(document, 'hidden', origHidden);
+      } else {
+        delete (document as unknown as Record<string, unknown>).hidden;
+      }
+    }
   });
 });

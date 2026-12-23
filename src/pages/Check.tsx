@@ -6,6 +6,7 @@
  */
 
 import { lazy, Suspense, useState, useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Volume2,
   Eye,
@@ -601,48 +602,50 @@ export function Check({
       </div>
 
       {/* Optional 3D Hull Inspection Modal */}
-      {show3DModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1522]/70"
-          role="dialog"
-          aria-modal="true"
-          aria-label="3D Hull Inspection"
-          onClick={() => setShow3DModal(false)}
-        >
+      {show3DModal &&
+        createPortal(
           <div
-            className="w-full max-w-3xl rounded-2xl bg-[#FFFFFF] dark:bg-[#132236] border border-[#CBD5E1] dark:border-[#263B54] p-4 space-y-3"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1522]/70"
+            role="dialog"
+            aria-modal="true"
+            aria-label="3D Hull Inspection"
+            onClick={() => setShow3DModal(false)}
           >
-            <div className="flex items-center justify-between">
-              <h2 className="text-base sm:text-lg font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
-                3D Hull Inspection — {boatDisplayName}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setShow3DModal(false)}
-                aria-label="Close 3D Hull Inspection"
-                className="min-h-[44px] min-w-[44px] rounded-lg border border-[#CBD5E1] dark:border-[#263B54] flex items-center justify-center text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#F1F5F9] dark:hover:bg-[#1B2F48] cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <Suspense
-              fallback={
-                <div className="h-[360px] rounded-xl bg-[#0B1522] flex items-center justify-center text-[#7DD3FC] text-sm font-semibold">
-                  Loading 3D Waterline View…
-                </div>
-              }
+            <div
+              className="w-full max-w-3xl rounded-2xl bg-[#FFFFFF] dark:bg-[#132236] border border-[#CBD5E1] dark:border-[#263B54] p-4 space-y-3"
+              onClick={(e) => e.stopPropagation()}
             >
-              <LazyBoat3DViewer
-                boat={boat}
-                physics={physics}
-                load={load}
-                className="h-[360px] sm:h-[420px] rounded-xl"
-              />
-            </Suspense>
-          </div>
-        </div>
-      )}
+              <div className="flex items-center justify-between">
+                <h2 className="text-base sm:text-lg font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
+                  3D Hull Inspection — {boatDisplayName}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShow3DModal(false)}
+                  aria-label="Close 3D Hull Inspection"
+                  className="min-h-[44px] min-w-[44px] rounded-lg border border-[#CBD5E1] dark:border-[#263B54] flex items-center justify-center text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#F1F5F9] dark:hover:bg-[#1B2F48] cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <Suspense
+                fallback={
+                  <div className="h-[360px] rounded-xl bg-[#0B1522] flex items-center justify-center text-[#7DD3FC] text-sm font-semibold">
+                    Loading 3D Waterline View…
+                  </div>
+                }
+              >
+                <LazyBoat3DViewer
+                  boat={boat}
+                  physics={physics}
+                  load={load}
+                  className="h-[360px] sm:h-[420px] rounded-xl"
+                />
+              </Suspense>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

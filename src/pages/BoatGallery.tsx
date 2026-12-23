@@ -4,6 +4,7 @@
  */
 
 import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { boats } from '../data/boats.json';
 import type { BoatSpec } from '../engine/types';
 import { Search, X, Eye, ArrowLeft } from 'lucide-react';
@@ -216,43 +217,45 @@ export function BoatGallery({
       )}
 
       {/* Optional 3D Preview Modal */}
-      {previewBoat && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1522]/70"
-          role="dialog"
-          aria-modal="true"
-          aria-label="3D Vessel Preview"
-          onClick={() => setPreviewBoat(null)}
-        >
+      {previewBoat &&
+        createPortal(
           <div
-            className="w-full max-w-2xl rounded-2xl bg-[#FFFFFF] dark:bg-[#132236] border border-[#CBD5E1] dark:border-[#263B54] p-4 space-y-3"
-            onClick={(e) => e.stopPropagation()}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1522]/70"
+            role="dialog"
+            aria-modal="true"
+            aria-label="3D Vessel Preview"
+            onClick={() => setPreviewBoat(null)}
           >
-            <div className="flex items-center justify-between">
-              <h2 className="text-base font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
-                3D Preview — {previewBoat.name}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setPreviewBoat(null)}
-                aria-label="Close 3D Preview"
-                className="min-h-[44px] min-w-[44px] rounded-lg border border-[#CBD5E1] dark:border-[#263B54] flex items-center justify-center text-[#0F172A] dark:text-[#F8FAFC] cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <Suspense
-              fallback={
-                <div className="h-[320px] rounded-xl bg-[#0B1522] flex items-center justify-center text-[#7DD3FC] text-sm font-semibold">
-                  Loading 3D Preview…
-                </div>
-              }
+            <div
+              className="w-full max-w-2xl rounded-2xl bg-[#FFFFFF] dark:bg-[#132236] border border-[#CBD5E1] dark:border-[#263B54] p-4 space-y-3"
+              onClick={(e) => e.stopPropagation()}
             >
-              <LazyAnimatedBoat3D model={previewBoat} showFigureSwitcher />
-            </Suspense>
-          </div>
-        </div>
-      )}
+              <div className="flex items-center justify-between">
+                <h2 className="text-base font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
+                  3D Preview — {previewBoat.name}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setPreviewBoat(null)}
+                  aria-label="Close 3D Preview"
+                  className="min-h-[44px] min-w-[44px] rounded-lg border border-[#CBD5E1] dark:border-[#263B54] flex items-center justify-center text-[#0F172A] dark:text-[#F8FAFC] cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <Suspense
+                fallback={
+                  <div className="h-[320px] rounded-xl bg-[#0B1522] flex items-center justify-center text-[#7DD3FC] text-sm font-semibold">
+                    Loading 3D Preview…
+                  </div>
+                }
+              >
+                <LazyAnimatedBoat3D model={previewBoat} showFigureSwitcher />
+              </Suspense>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

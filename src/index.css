@@ -211,6 +211,52 @@
   color: var(--danger-ink);
 }
 
+/* Subtle tidal drift & sunlight caustic shimmer for PPT water background */
+@keyframes neervahakWaterDrift {
+  0% {
+    transform: scale(1.06) translate3d(0%, 0%, 0);
+  }
+  50% {
+    transform: scale(1.1) translate3d(-1.4%, -1%, 0);
+  }
+  100% {
+    transform: scale(1.06) translate3d(0%, 0%, 0);
+  }
+}
+
+@keyframes neervahakCausticSheen {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.neervahak-water-drift {
+  animation: neervahakWaterDrift 26s ease-in-out infinite;
+}
+
+.neervahak-caustic-sheen {
+  background: radial-gradient(
+      ellipse 70% 50% at 25% 20%,
+      rgba(255, 255, 255, 0.45) 0%,
+      rgba(56, 189, 248, 0.14) 45%,
+      transparent 75%
+    ),
+    radial-gradient(
+      ellipse 65% 45% at 80% 75%,
+      rgba(14, 165, 233, 0.16) 0%,
+      rgba(255, 255, 255, 0.25) 40%,
+      transparent 75%
+    );
+  background-size: 160% 160%;
+  animation: neervahakCausticSheen 18s ease-in-out infinite;
+}
+
 /* Clean maritime scrollbars */
 @media print {
   .no-print {
