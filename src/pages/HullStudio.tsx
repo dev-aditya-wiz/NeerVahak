@@ -401,21 +401,21 @@ export function HullStudio({
   };
 
   return (
-    <div className="min-h-screen bg-bg-light dark:bg-navy-950 text-fg-light dark:text-slate-100">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 space-y-4">
+    <div className="text-[#0F172A] dark:text-[#F8FAFC]">
+      <div className="space-y-4">
         {/* Top Studio Toolbar */}
-        <header className="bg-card-light dark:bg-navy-900 border border-border-light dark:border-navy-700 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+        <header className="bg-card-light dark:bg-navy-900 border border-border-light dark:border-navy-700 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button type="button" onClick={onBack} className="btn btn-outline text-xs px-3 py-2">
               ← Back
             </button>
             <div>
-              <h1 className="text-lg md:text-xl font-extrabold m-0 text-left flex items-center gap-2">
-                <Compass className="w-5 h-5 text-sky-600 dark:text-sky-400" />
-                NeerVahak Naval CAD Studio &amp; MGN 526 Workbench
+              <h1 className="text-lg md:text-xl font-bold m-0 text-left flex items-center gap-2 text-[#0F172A] dark:text-[#F8FAFC]">
+                <Compass className="w-5 h-5 text-[#0369A1] dark:text-[#7DD3FC]" />
+                Hull Studio &amp; MGN 526 Workbench
               </h1>
-              <p className="text-[11px] text-muted-light dark:text-slate-400 m-0">
-                100% Offline Parametric Hull Prototyping • Pre-Departure Decision-Support Aid (Not IMO/Class Approved)
+              <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1] m-0">
+                100% Offline Parametric Hull Prototyping • Pre-Departure Decision-Support Aid
               </p>
             </div>
           </div>
@@ -773,9 +773,9 @@ export function HullStudio({
 
                 {/* MGN 526 Annex 2 §3.1 Full-Stability Residual Criterion & KN Cross Curves */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-card-light dark:bg-navy-900 border border-border-light dark:border-navy-700 rounded-2xl p-4 space-y-2 text-xs">
+                  <div className="bg-card-light dark:bg-navy-900 border border-border-light dark:border-navy-700 rounded-2xl p-4 space-y-2 text-xs overflow-x-auto">
                     <div className="font-bold text-sm">Cross Curves of Stability (KN &amp; GZ)</div>
-                    <table className="w-full text-left border-collapse">
+                    <table className="w-full min-w-[260px] text-left border-collapse">
                       <thead>
                         <tr className="border-b border-border-light dark:border-navy-700 text-muted-light">
                           <th className="py-1">Heel θ</th>
@@ -1023,7 +1023,7 @@ function LinesPlanSVG({
   const halfBMax = Math.max(0.5, boat.B * 0.6);
 
   return (
-    <div className="h-[360px] w-full bg-slate-950 p-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-slate-200">
+    <div className="min-h-[360px] w-full bg-slate-950 p-4 grid grid-cols-1 md:grid-cols-3 gap-3 text-slate-200">
       {/* 1. Sheer Profile */}
       <div className="md:col-span-2 flex flex-col">
         <div className="text-[11px] font-bold text-sky-400 mb-1">Sheer Profile &amp; Half-Breadth Plan</div>

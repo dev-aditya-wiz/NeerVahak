@@ -62,20 +62,20 @@ export const LoadInput: React.FC<LoadInputProps> = ({
   };
 
   const getItemCount = (typeId: string): number => {
-    const item = load.items.find(i => i.type === typeId);
+    const item = load.items.find((i) => i.type === typeId);
     return item?.count || 0;
   };
 
   const getTypeDefaultWeight = (typeId: string): number => {
     switch (typeId) {
       case 'catch': {
-        const sp = species.find(s => s.id === selectedSpeciesId);
+        const sp = species.find((s) => s.id === selectedSpeciesId);
         return sp?.bucketWeightKg || 15;
       }
       case 'crew':
-        return 70; // kg per person
+        return 70;
       case 'fuel':
-        return 8.5; // kg per liter (0.85 × 10L bucket)
+        return 8.5;
       case 'gear':
         return 20;
       case 'ice':
@@ -86,13 +86,13 @@ export const LoadInput: React.FC<LoadInputProps> = ({
   };
 
   const getTypeName = (typeId: string): string => {
-    const found = loadTypes.find(lt => lt.id === typeId);
+    const found = loadTypes.find((lt) => lt.id === typeId);
     return found ? t(found.labelKey, currentLanguage) : typeId;
   };
 
   const updateItemCount = (typeId: string, delta: number) => {
     const items = [...load.items];
-    const existingItem = items.find(i => i.type === typeId);
+    const existingItem = items.find((i) => i.type === typeId);
 
     if (delta < 0 && (!existingItem || existingItem.count <= 0)) {
       return;
@@ -128,7 +128,7 @@ export const LoadInput: React.FC<LoadInputProps> = ({
       totalIceWeight: 0,
     };
 
-    items.forEach(item => {
+    items.forEach((item) => {
       totals.totalWeight += item.totalWeight;
       if (item.type === 'catch') totals.totalCatchWeight += item.totalWeight;
       if (item.type === 'crew') totals.totalCrewWeight += item.totalWeight;
@@ -141,166 +141,171 @@ export const LoadInput: React.FC<LoadInputProps> = ({
   };
 
   return (
-    <div className="space-y-6">
-      <div className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-4 mb-6">
-        <h3 className="font-semibold mb-2 tabular-nums">
-          {t('totalLoad', currentLanguage)}: {load.totalWeight} kg
-        </h3>
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs tabular-nums">
-          <div><span className="text-muted-light dark:text-slate-300">{t('catchBuckets', currentLanguage)}:</span> {load.totalCatchWeight} kg</div>
-          <div><span className="text-muted-light dark:text-slate-300">{t('crew', currentLanguage)}:</span> {load.totalCrewWeight} kg</div>
-          <div><span className="text-muted-light dark:text-slate-300">{t('fuel', currentLanguage)}:</span> {load.totalFuelWeight} kg</div>
-          <div><span className="text-muted-light dark:text-slate-300">{t('gearNets', currentLanguage)}:</span> {load.totalGearWeight} kg</div>
-          <div><span className="text-muted-light dark:text-slate-300">{t('iceWater', currentLanguage)}:</span> {load.totalIceWeight} kg</div>
+    <div className="space-y-4">
+      {/* Totals Summary */}
+      <div className="bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54] rounded-xl p-3.5">
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#CBD5E1]">
+            {t('totalLoad', currentLanguage)}
+          </span>
+          <span className="text-lg font-mono font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
+            {load.totalWeight} kg
+          </span>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-3 gap-y-1 text-xs tabular-nums text-[#475569] dark:text-[#CBD5E1]">
+          <div>{t('catchBuckets', currentLanguage)}: <strong className="text-[#0F172A] dark:text-[#F8FAFC]">{load.totalCatchWeight} kg</strong></div>
+          <div>{t('crew', currentLanguage)}: <strong className="text-[#0F172A] dark:text-[#F8FAFC]">{load.totalCrewWeight} kg</strong></div>
+          <div>{t('fuel', currentLanguage)}: <strong className="text-[#0F172A] dark:text-[#F8FAFC]">{load.totalFuelWeight} kg</strong></div>
+          <div>{t('gearNets', currentLanguage)}: <strong className="text-[#0F172A] dark:text-[#F8FAFC]">{load.totalGearWeight} kg</strong></div>
+          <div>{t('iceWater', currentLanguage)}: <strong className="text-[#0F172A] dark:text-[#F8FAFC]">{load.totalIceWeight} kg</strong></div>
         </div>
       </div>
 
-      <div className="space-y-4">
+      {/* Stepper Rows */}
+      <div className="space-y-2.5">
         {loadTypes.map((type) => {
           const localizedName = t(type.labelKey, currentLanguage);
+          const count = getItemCount(type.id);
+          const unitWeight = getTypeDefaultWeight(type.id);
+          const rowWeight = load.items.find((i) => i.type === type.id)?.totalWeight || 0;
+
           return (
-          <div key={type.id} className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-4">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <type.icon className="w-5 h-5 text-accent-light dark:text-accent-dark" />
-                <h4 className="font-bold">{localizedName}</h4>
+            <div
+              key={type.id}
+              className="bg-[#FFFFFF] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54] rounded-xl p-3.5 space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-10 h-10 rounded-lg bg-[#E0F2FE] dark:bg-[#0C4A6E] text-[#0369A1] dark:text-[#7DD3FC] flex items-center justify-center shrink-0">
+                    <type.icon className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div className="min-w-0">
+                    <h4 className="font-bold text-sm sm:text-base m-0 text-[#0F172A] dark:text-[#F8FAFC] truncate">
+                      {localizedName}
+                    </h4>
+                    <div className="text-xs font-mono tabular-nums text-[#475569] dark:text-[#CBD5E1]">
+                      {unitWeight} kg ea • Total {rowWeight} kg
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                  <button
+                    type="button"
+                    className="min-h-[52px] min-w-[52px] md:min-h-[48px] md:min-w-[48px] flex items-center justify-center rounded-xl bg-[#FEE2E2] dark:bg-[#3F1215] border border-[#B91C1C] dark:border-[#EF4444] text-[#7F1D1D] dark:text-[#FECACA] hover:bg-[#FECACA] dark:hover:bg-[#5C1A1F] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                    onClick={() => updateItemCount(type.id, -1)}
+                    disabled={count <= 0}
+                    aria-label={`Decrease ${localizedName}`}
+                  >
+                    <Minus className="w-5 h-5" />
+                  </button>
+
+                  <span className="text-lg font-mono font-bold w-10 text-center tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
+                    {count}
+                  </span>
+
+                  <button
+                    type="button"
+                    className="min-h-[52px] min-w-[52px] md:min-h-[48px] md:min-w-[48px] flex items-center justify-center rounded-xl bg-[#15803D] border border-[#15803D] text-white hover:bg-[#166534] cursor-pointer transition-colors"
+                    onClick={() => updateItemCount(type.id, 1)}
+                    aria-label={`Increase ${localizedName}`}
+                  >
+                    <Plus className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
 
-              <div className="flex items-center gap-2">
-                <button
-                  className="touch-target flex items-center justify-center rounded-xl bg-danger-light dark:bg-danger-dark text-white shadow-sm hover:shadow-md transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                  onClick={() => updateItemCount(type.id, -1)}
-                  disabled={getItemCount(type.id) <= 0}
-                  aria-label={`Decrease ${localizedName}`}
-                >
-                  <Minus className="w-5 h-5" />
-                </button>
-
-                <span className="text-xl font-bold w-12 text-center tabular-nums">
-                  {getItemCount(type.id)}
-                </span>
-
-                <button
-                  className="touch-target flex items-center justify-center rounded-xl bg-success-light dark:bg-success-dark text-white shadow-sm hover:shadow-md transition-all"
-                  onClick={() => updateItemCount(type.id, 1)}
-                  aria-label={`Increase ${localizedName}`}
-                >
-                  <Plus className="w-5 h-5" />
-                </button>
-              </div>
-            </div>
-
-            <div className="text-sm text-muted-light dark:text-muted-dark">
-              Count × {getTypeDefaultWeight(type.id)} kg = {load.items.find(i => i.type === type.id)?.totalWeight || 0} kg
               {type.id === 'catch' && (
-                <span className="ml-2">
-                  (Species: {(species.find(s => s.id === selectedSpeciesId)?.nameLocal as Record<string, string>)?.[currentLanguage] || 'Sardine'})
-                </span>
+                <select
+                  aria-label="Select catch species"
+                  className="w-full min-h-[44px] px-3 py-2 border border-[#CBD5E1] dark:border-[#263B54] rounded-lg bg-[#F8FAFC] dark:bg-[#132236] text-[#0F172A] dark:text-[#F8FAFC] text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#0369A1] dark:focus:ring-[#7DD3FC]"
+                  value={selectedSpeciesId}
+                  onChange={(e) => {
+                    setSelectedSpeciesId(e.target.value);
+                    const items = [...load.items];
+                    const catchItem = items.find((i) => i.type === 'catch');
+                    if (catchItem) {
+                      const newSpecies = species.find((s) => s.id === e.target.value);
+                      if (newSpecies) {
+                        catchItem.weightPerUnit = newSpecies.bucketWeightKg;
+                        catchItem.totalWeight = catchItem.count * newSpecies.bucketWeightKg;
+                        catchItem.speciesId = e.target.value;
+                      }
+                    }
+                    const totals = {
+                      totalWeight: 0,
+                      totalCatchWeight: 0,
+                      totalCrewWeight: 0,
+                      totalFuelWeight: 0,
+                      totalGearWeight: 0,
+                      totalIceWeight: 0,
+                    };
+                    items.forEach((item) => {
+                      totals.totalWeight += item.totalWeight;
+                      if (item.type === 'catch') totals.totalCatchWeight += item.totalWeight;
+                      if (item.type === 'crew') totals.totalCrewWeight += item.totalWeight;
+                      if (item.type === 'fuel') totals.totalFuelWeight += item.totalWeight;
+                      if (item.type === 'gear') totals.totalGearWeight += item.totalWeight;
+                      if (item.type === 'ice') totals.totalIceWeight += item.totalWeight;
+                    });
+                    onChange({ ...load, items, ...totals });
+                  }}
+                >
+                  {species.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {(s.nameLocal as Record<string, string>)?.[currentLanguage] || s.name} ({s.avgWeightKg} kg / {s.bucketWeightKg} kg bucket)
+                    </option>
+                  ))}
+                </select>
               )}
             </div>
-
-            {type.id === 'catch' && (
-              <select
-                className="mt-2 w-full px-3 py-2 border border-border-light dark:border-border-dark rounded-xl bg-card-light dark:bg-card-dark text-fg-light dark:text-fg-dark text-sm"
-                value={selectedSpeciesId}
-                onChange={(e) => {
-                  setSelectedSpeciesId(e.target.value);
-                  // Update existing catch item with new species weight
-                  const items = [...load.items];
-                  const catchItem = items.find(i => i.type === 'catch');
-                  if (catchItem) {
-                    const newSpecies = species.find(s => s.id === e.target.value);
-                    if (newSpecies) {
-                      catchItem.weightPerUnit = newSpecies.bucketWeightKg;
-                      catchItem.totalWeight = catchItem.count * newSpecies.bucketWeightKg;
-                      catchItem.speciesId = e.target.value;
-                    }
-                  }
-                  // Update totals
-                  const totals = {
-                    totalWeight: 0,
-                    totalCatchWeight: 0,
-                    totalCrewWeight: 0,
-                    totalFuelWeight: 0,
-                    totalGearWeight: 0,
-                    totalIceWeight: 0,
-                  };
-                  items.forEach(item => {
-                    totals.totalWeight += item.totalWeight;
-                    if (item.type === 'catch') totals.totalCatchWeight += item.totalWeight;
-                    if (item.type === 'crew') totals.totalCrewWeight += item.totalWeight;
-                    if (item.type === 'fuel') totals.totalFuelWeight += item.totalWeight;
-                    if (item.type === 'gear') totals.totalGearWeight += item.totalWeight;
-                    if (item.type === 'ice') totals.totalIceWeight += item.totalWeight;
-                  });
-                  onChange({ ...load, items, ...totals });
-                }}
-              >
-                {species.map(s => (
-                  <option key={s.id} value={s.id}>
-                    {(s.nameLocal as Record<string, string>)?.[currentLanguage] || s.name} ({s.avgWeightKg} kg / {s.bucketWeightKg} kg)
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
           );
         })}
       </div>
 
       {/* Free-Surface Effect (MGN 526): Loose Catch & Bilge Water */}
-      <div className="bg-amber-50 dark:bg-amber-950/30 border-2 border-amber-300 dark:border-amber-700 rounded-2xl p-4 space-y-4">
-        <div className="flex items-center gap-2">
-          <Waves className="w-5 h-5 text-amber-700 dark:text-amber-400 shrink-0" />
+      <div className="bg-[#FEF3C7] dark:bg-[#3A2308] border border-[#B45309] dark:border-[#F59E0B] rounded-xl p-4 space-y-3">
+        <div className="flex items-start gap-2.5">
+          <Waves className="w-5 h-5 text-[#78350F] dark:text-[#FCD34D] shrink-0 mt-0.5" />
           <div>
-            <h4 className="font-bold text-base text-fg-light dark:text-fg-dark">
+            <h4 className="font-bold text-sm sm:text-base m-0 text-[#78350F] dark:text-[#FDE68A]">
               {t('looseCatchTitle', currentLanguage)}
             </h4>
-            <p className="text-xs text-muted-light dark:text-muted-dark">
+            <p className="text-xs m-0 mt-0.5 text-[#78350F]/90 dark:text-[#FDE68A]/90">
               {t('looseCatchSub', currentLanguage)}
             </p>
           </div>
         </div>
 
-        {/* Glove-friendly 64px+ toggle for Loose Catch on Deck / Bilge Water */}
         <button
           type="button"
           onClick={toggleLooseCatch}
           aria-pressed={fseOptions.looseCatchOnDeck}
-          className={`w-full min-h-[64px] px-4 py-3 rounded-xl border-2 flex items-center justify-between gap-3 text-left transition-all ${
+          className={`w-full min-h-[52px] px-4 py-2.5 rounded-xl border flex items-center justify-between gap-3 text-left cursor-pointer transition-colors ${
             fseOptions.looseCatchOnDeck
-              ? 'bg-amber-600 text-white border-amber-700 shadow-md'
-              : 'bg-white dark:bg-navy-900 text-fg-light dark:text-fg-dark border-border-light dark:border-border-dark'
+              ? 'bg-[#B45309] text-white border-[#92400E]'
+              : 'bg-[#FFFFFF] dark:bg-[#132236] text-[#0F172A] dark:text-[#F8FAFC] border-[#CBD5E1] dark:border-[#263B54]'
           }`}
         >
-          <div className="flex items-center gap-3">
-            <Waves className="w-7 h-7 shrink-0" />
-            <div>
-              <div className="font-bold text-base">{t('looseCatchButton', currentLanguage)}</div>
-              <div className={`text-xs ${fseOptions.looseCatchOnDeck ? 'text-amber-100' : 'text-muted-light dark:text-muted-dark'}`}>
-                {fseOptions.looseCatchOnDeck ? 'ON' : 'OFF'}
-              </div>
-            </div>
-          </div>
+          <span className="font-bold text-sm">{t('looseCatchButton', currentLanguage)}</span>
           <span
-            className={`px-3 py-1.5 rounded-lg text-sm font-extrabold uppercase shrink-0 ${
+            className={`px-2.5 py-1 rounded-md text-xs font-extrabold uppercase shrink-0 ${
               fseOptions.looseCatchOnDeck
-                ? 'bg-white text-amber-700'
-                : 'bg-slate-200 dark:bg-navy-800 text-slate-700 dark:text-slate-300'
+                ? 'bg-white text-[#78350F]'
+                : 'bg-[#F1F5F9] dark:bg-[#1B2F48] text-[#475569] dark:text-[#CBD5E1]'
             }`}
           >
             {fseOptions.looseCatchOnDeck ? 'ON' : 'OFF'}
           </span>
         </button>
 
-        {/* Glove-friendly Bilge Water Depth Control */}
-        <div className="bg-white dark:bg-navy-900 rounded-xl p-3 border border-border-light dark:border-border-dark">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <div className="flex items-center gap-2">
-              <Droplets className="w-5 h-5 text-sky-600 dark:text-sky-400" />
-              <span className="font-semibold text-sm">{t('bilgeDepth', currentLanguage)}</span>
+        <div className="bg-[#FFFFFF] dark:bg-[#132236] rounded-xl p-3 border border-[#CBD5E1] dark:border-[#263B54] space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-[#0F172A] dark:text-[#F8FAFC]">
+              <Droplets className="w-4 h-4 text-[#0369A1] dark:text-[#7DD3FC]" />
+              <span className="font-bold text-sm">{t('bilgeDepth', currentLanguage)}</span>
             </div>
-            <span className="font-bold text-base text-sky-700 dark:text-sky-300 tabular-nums">
+            <span className="font-mono font-bold text-sm text-[#0369A1] dark:text-[#7DD3FC] tabular-nums">
               {fseOptions.bilgeWaterDepthCm} cm
             </span>
           </div>
@@ -310,10 +315,10 @@ export const LoadInput: React.FC<LoadInputProps> = ({
                 key={depth}
                 type="button"
                 onClick={() => setBilgeDepth(depth)}
-                className={`min-h-[64px] rounded-xl font-bold text-sm border-2 transition-all tabular-nums ${
+                className={`min-h-[48px] rounded-lg font-bold text-xs sm:text-sm border cursor-pointer tabular-nums transition-colors ${
                   fseOptions.bilgeWaterDepthCm === depth
-                    ? 'bg-sky-600 text-white border-sky-700 shadow-sm'
-                    : 'bg-slate-50 dark:bg-navy-800 text-fg-light dark:text-fg-dark border-border-light dark:border-border-dark'
+                    ? 'bg-[#0369A1] text-white border-[#0369A1]'
+                    : 'bg-[#F8FAFC] dark:bg-[#0F1C2E] text-[#0F172A] dark:text-[#F8FAFC] border-[#CBD5E1] dark:border-[#263B54] hover:border-[#0369A1]'
                 }`}
               >
                 {depth === 0 ? t('dry', currentLanguage) : `${depth} cm`}

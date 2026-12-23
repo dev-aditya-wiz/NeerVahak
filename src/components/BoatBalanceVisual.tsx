@@ -1,13 +1,14 @@
 /**
- * NeerVahak - Visual Boat Balance Indicator (Apple Liquid Glass)
- * Clean real-time roll tilt & waterline clearance display so anyone can immediately
- * understand whether weight is balanced and safe above the waterline.
+ * NeerVahak - BoatBalanceVisual (Clean 2D Marine Trim/Heel Diagram)
+ * Solid Daylight/Night instrument card with calibrated heel tilt, port/starboard
+ * load readout, and waterline clearance indicator.
  */
 
 import { useMemo, type ReactNode } from 'react';
 import type { BoatSpec, LoadState, PhysicsResult } from '../engine/types';
 import { t } from '../i18n/translations';
 import { cn } from '../utils/cn';
+import { VerdictIcon } from './ui/StabilityGauge';
 
 export interface BoatBalanceVisualProps {
   boat: BoatSpec;
@@ -64,85 +65,96 @@ export function BoatBalanceVisual({
       ? t('kidTakeWeightOff', currentLanguage)
       : t('kidBalanced', currentLanguage);
 
-  const sinkPx = Math.round((1 - freeboardRatio) * 22);
+  const sinkPx = Math.round((1 - freeboardRatio) * 18);
   const badgeColors =
     verdict === 'safe'
-      ? 'bg-emerald-500/20 border-emerald-400/45 text-emerald-100'
+      ? 'bg-[#DCFCE7] dark:bg-[#0B331E] border-[#15803D] dark:border-[#22C55E] text-[#14532D] dark:text-[#BBF7D0]'
       : verdict === 'caution'
-      ? 'bg-amber-500/20 border-amber-400/45 text-amber-100'
-      : 'bg-red-500/20 border-red-400/45 text-red-100';
+      ? 'bg-[#FEF3C7] dark:bg-[#3A2308] border-[#B45309] dark:border-[#F59E0B] text-[#78350F] dark:text-[#FDE68A]'
+      : 'bg-[#FEE2E2] dark:bg-[#3F1215] border-[#B91C1C] dark:border-[#EF4444] text-[#7F1D1D] dark:text-[#FECACA]';
 
-  const hullColor = verdict === 'safe' ? '#0ea5e9' : verdict === 'caution' ? '#f59e0b' : '#ef4444';
+  const hullColor =
+    verdict === 'safe' ? '#0369A1' : verdict === 'caution' ? '#B45309' : '#B91C1C';
 
   return (
-    <div className={cn('rounded-2xl liquid-glass p-4 space-y-3', className)}>
+    <div
+      className={cn(
+        'rounded-xl border border-[#CBD5E1] dark:border-[#263B54] bg-[#FFFFFF] dark:bg-[#132236] p-4 space-y-3',
+        className
+      )}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className={cn('inline-flex items-center gap-2 px-3 py-1 rounded-full border text-xs font-bold', badgeColors)}>
-          <span className={cn('w-2.5 h-2.5 rounded-full', verdict === 'safe' ? 'bg-emerald-500' : verdict === 'caution' ? 'bg-amber-500' : 'bg-red-500')} />
+        <span
+          className={cn(
+            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold',
+            badgeColors
+          )}
+        >
+          <VerdictIcon verdict={verdict} className="w-4 h-4 shrink-0" />
           <span>{moodLabel}</span>
         </span>
-        <span className="text-xs font-semibold text-muted-light dark:text-slate-300">
+        <span className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">
           {arrowHint}
         </span>
       </div>
 
-      {/* Clean Horizon & Hull Cross-Section */}
-      <div className="relative h-36 w-full flex items-center justify-center overflow-hidden rounded-xl bg-gradient-to-b from-sky-500/10 to-sky-900/25 border border-black/5 dark:border-white/10">
-        <span className="absolute left-3 top-2.5 text-[11px] font-mono font-semibold text-muted-light dark:text-slate-300">
-          PORT {portKg}kg
+      {/* Crisp 2D Cross-Section & Waterline */}
+      <div className="relative h-36 w-full flex items-center justify-center overflow-hidden rounded-lg bg-[#E0F2FE]/60 dark:bg-[#0B1522] border border-[#CBD5E1] dark:border-[#263B54]">
+        <span className="absolute left-3 top-2 text-[11px] font-mono font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
+          PORT {portKg} kg
         </span>
-        <span className="absolute right-3 top-2.5 text-[11px] font-mono font-semibold text-muted-light dark:text-slate-300">
-          STBD {stbdKg}kg
+        <span className="absolute right-3 top-2 text-[11px] font-mono font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
+          STBD {stbdKg} kg
+        </span>
+        <span className="absolute bottom-1.5 left-3 text-[10px] font-mono font-semibold text-[#0C4A6E] dark:text-[#7DD3FC]">
+          Heel: {Math.abs(tiltDeg).toFixed(1)}°
         </span>
 
-        {/* Calm Waterline Horizon */}
-        <div className="absolute inset-x-0 bottom-0 h-12 bg-sky-500/20 border-t border-sky-400/45" />
+        {/* Centerline reference */}
+        <div
+          className="absolute inset-y-0 left-1/2 border-l border-dashed border-[#64748B]/50"
+          aria-hidden="true"
+        />
+
+        {/* Waterline Horizon */}
+        <div className="absolute inset-x-0 bottom-0 h-12 bg-[#0369A1]/18 dark:bg-[#0369A1]/35 border-t-2 border-[#0369A1] dark:border-[#38BDF8]" />
 
         <svg
           viewBox="0 0 320 130"
-          className="w-64 h-32 transition-transform duration-500 ease-out"
+          className="w-64 h-32 transition-transform duration-300 ease-out"
           style={{
             transform: `translateY(${sinkPx}px) rotate(${tiltDeg.toFixed(1)}deg)`,
             transformOrigin: '160px 80px',
           }}
           aria-label={`Boat tilt ${tiltDeg.toFixed(0)} degrees`}
         >
-          {/* Weight indicators inside hull */}
+          {/* Weight blocks inside hull */}
           {portKg > 0 && (
-            <rect x="92" y="64" width="26" height="14" rx="4" fill="#ffffff" fillOpacity="0.4" />
+            <rect x="88" y="62" width="28" height="14" rx="3" fill="#FFFFFF" fillOpacity="0.85" stroke="#0F172A" strokeWidth="1" />
           )}
           {stbdKg > 0 && (
-            <rect x="202" y="64" width="26" height="14" rx="4" fill="#ffffff" fillOpacity="0.4" />
+            <rect x="204" y="62" width="28" height="14" rx="3" fill="#FFFFFF" fillOpacity="0.85" stroke="#0F172A" strokeWidth="1" />
           )}
           {/* Main Hull */}
           <path
             d="M64,58 L256,58 L232,98 Q160,112 88,98 Z"
             fill={hullColor}
-            fillOpacity="0.92"
-            stroke="#e0f2fe"
-            strokeWidth="2.5"
+            stroke="#0F172A"
+            strokeWidth="2"
           />
-          {/* Clean Gunwale Rim */}
-          <rect x="60" y="53" width="200" height="6" rx="3" fill="#ffffff" fillOpacity="0.88" />
-          {/* Friendly Kid-Clear Boat Expression on Hull */}
-          <circle cx="145" cy="75" r="3.5" fill="#ffffff" />
-          <circle cx="175" cy="75" r="3.5" fill="#ffffff" />
-          {verdict === 'safe' ? (
-            <path d="M148,84 Q160,92 172,84" fill="none" stroke="#ffffff" strokeWidth="2.6" strokeLinecap="round" />
-          ) : verdict === 'caution' ? (
-            <line x1="149" y1="86" x2="171" y2="86" stroke="#ffffff" strokeWidth="2.6" strokeLinecap="round" />
-          ) : (
-            <path d="M148,90 Q160,82 172,90" fill="none" stroke="#ffffff" strokeWidth="2.6" strokeLinecap="round" />
-          )}
-          {/* Mast / Cabin Hint */}
-          <line x1="160" y1="30" x2="160" y2="53" stroke="#e2e8f0" strokeWidth="2.5" strokeLinecap="round" />
-          <polygon points="160,31 182,39 160,46" fill="#38bdf8" fillOpacity="0.85" />
+          {/* Gunwale Rim */}
+          <rect x="60" y="53" width="200" height="6" rx="2" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.2" />
+          {/* Mast / Reference Centerline */}
+          <line x1="160" y1="28" x2="160" y2="53" stroke="#0F172A" strokeWidth="2.5" strokeLinecap="round" className="dark:stroke-[#F8FAFC]" />
+          <polygon points="160,29 180,37 160,44" fill="#0369A1" stroke="#0F172A" strokeWidth="1" />
         </svg>
       </div>
 
-      <div className="flex items-center justify-between text-xs font-semibold text-muted-light dark:text-slate-300">
+      <div className="flex items-center justify-between text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">
         <span>{t('kidWaterGap', currentLanguage)}</span>
-        <span className="font-mono font-bold tabular-nums">{Math.round(freeboardRatio * 100)}%</span>
+        <span className="font-mono font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
+          {Math.round(freeboardRatio * 100)}%
+        </span>
       </div>
     </div>
   );

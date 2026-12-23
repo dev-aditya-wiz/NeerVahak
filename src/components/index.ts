@@ -3,6 +3,14 @@
  * Centralized exports for all UI components
  */
 
+export { AppShell } from './layout/AppShell';
+export type { AppShellProps, AppRoute } from './layout/AppShell';
+export { SurfaceCard } from './ui/SurfaceCard';
+export { ActionButton } from './ui/ActionButton';
+export { StabilityGauge, VerdictIcon } from './ui/StabilityGauge';
+export type { SurfaceCardProps } from './ui/SurfaceCard';
+export type { ActionButtonProps } from './ui/ActionButton';
+export type { StabilityGaugeProps } from './ui/StabilityGauge';
 export { WaterButton } from './WaterButton';
 export { WaterCard } from './WaterCard';
 export { WaveDivider, LiquidWave } from './WaveDivider';

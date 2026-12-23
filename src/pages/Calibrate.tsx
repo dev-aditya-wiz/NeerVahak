@@ -1,11 +1,11 @@
 /**
  * NeerVahak - Calibration Page
  * 30-second roll period measurement with offline FFT, parametric roll warning,
- * calm-harbor baseline drift tracking (MGN 526 §1.8 & §6.1), and CSV export.
+ * calm-harbor baseline drift tracking, and CSV export.
  */
 
 import { useEffect, useState, type ReactNode } from 'react';
-import { Download, AlertTriangle, Activity } from 'lucide-react';
+import { Download, AlertTriangle, Activity, ArrowLeft } from 'lucide-react';
 import { useRollPeriod } from '../hooks/useRollPeriod';
 import type { BoatSpec, PhysicsResult, LoadState } from '../engine/types';
 import { estimateGMFromRollPeriod } from '../engine/physics';
@@ -15,7 +15,7 @@ import {
   saveCalibration,
   checkRollPeriodDrift,
 } from '../utils/storage';
-import { LiquidWaterBackground } from '../components/LiquidWaterBackground';
+import { SurfaceCard, ActionButton } from '../components';
 
 interface CalibrateProps {
   boat: BoatSpec;
@@ -40,14 +40,11 @@ export function Calibrate({
 
   const rollPeriodResult = useRollPeriod(showCalibration, 30000);
 
-  // Load calm-harbor baseline for this craft
   useEffect(() => {
     let mounted = true;
     loadBaselineRollPeriod(boat.id)
       .then((rec) => {
-        if (mounted && rec) {
-          setBaselinePeriod(rec.baselineRollPeriod);
-        }
+        if (mounted && rec) setBaselinePeriod(rec.baselineRollPeriod);
       })
       .catch(() => {});
     return () => {
@@ -55,13 +52,11 @@ export function Calibrate({
     };
   }, [boat.id]);
 
-  // Derived completion state (avoids synchronous setState in effect)
   const calibrationComplete =
     !rollPeriodResult.isMeasuring &&
     rollPeriodResult.period !== null &&
     rollPeriodResult.sessionSamples.length >= 10;
 
-  // Auto-save initial baseline if none exists yet once a confident measurement finishes
   useEffect(() => {
     if (!calibrationComplete || !rollPeriodResult.period) return;
     const measuredGM = estimateGMFromRollPeriod(rollPeriodResult.period, boat.B);
@@ -124,174 +119,186 @@ export function Calibrate({
     : physics.GM;
 
   return (
-    <div className="relative min-h-screen bg-[#041627] text-white overflow-x-hidden">
-      <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
-        <LiquidWaterBackground variant="calm" />
+    <div className="max-w-xl mx-auto space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
+            Roll Calibration
+          </h1>
+          <p className="text-xs sm:text-sm text-[#475569] dark:text-[#CBD5E1] m-0 mt-0.5">
+            Vessel: <strong>{boat.name}</strong>
+          </p>
+        </div>
+        <ActionButton variant="outline" size="sm" onClick={onCancel}>
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back</span>
+        </ActionButton>
       </div>
-      <div className="relative z-10 max-w-lg mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <button className="btn btn-outline btn-sm mb-6" onClick={onCancel}>
-          ← Cancel
-        </button>
 
-        {!showCalibration && !calibrationComplete && (
-          <div className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-6 text-center space-y-4">
-            <h2 className="text-2xl font-bold m-0 border-0 pb-0">Roll Period Calibration</h2>
-            <p className="text-muted-light dark:text-muted-dark m-0">
-              Place phone flat on the boat deck. Keep the boat steady for 30 seconds.
+      {!showCalibration && !calibrationComplete && (
+        <SurfaceCard padding="lg" className="text-center space-y-4">
+          <div className="w-14 h-14 rounded-xl bg-[#E0F2FE] dark:bg-[#0C4A6E] text-[#0369A1] dark:text-[#7DD3FC] flex items-center justify-center mx-auto">
+            <Activity className="w-7 h-7" />
+          </div>
+          <h2 className="text-xl font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
+            Roll Period Calibration
+          </h2>
+          <p className="text-sm text-[#475569] dark:text-[#CBD5E1] m-0">
+            Place your phone flat on the boat deck. Keep the vessel steady for 30 seconds.
+          </p>
+
+          {baselinePeriod && (
+            <SurfaceCard tone="info" padding="sm" className="text-left text-xs sm:text-sm">
+              <strong>Calm-Harbor Baseline ({boat.name}):</strong>{' '}
+              <span className="font-mono font-bold tabular-nums">T₀ = {baselinePeriod.toFixed(2)} s</span>
+            </SurfaceCard>
+          )}
+
+          <ActionButton variant="primary" size="lg" fullWidth onClick={handleStartCalibration}>
+            <Activity className="w-5 h-5" />
+            <span>Start 50 Hz Roll Capture</span>
+          </ActionButton>
+
+          <p className="text-xs text-[#475569] dark:text-[#CBD5E1] m-0">
+            Uses offline Radix-2 FFT + band-pass filter to reject engine vibration.
+          </p>
+        </SurfaceCard>
+      )}
+
+      {showCalibration && !calibrationComplete && (
+        <SurfaceCard padding="lg" className="text-center space-y-4">
+          <h2 className="text-lg font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
+            Measuring Roll &amp; Pitch (50 Hz)…
+          </h2>
+
+          <div className="space-y-2">
+            <div className="w-full bg-[#E2E8F0] dark:bg-[#1B2F48] rounded-full h-3 overflow-hidden">
+              <div
+                className="h-full bg-[#0369A1] dark:bg-[#38BDF8] transition-all duration-200"
+                style={{ width: `${rollPeriodResult.calibrationProgress * 100}%` }}
+              />
+            </div>
+            <p className="text-base font-mono font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC] m-0">
+              Roll: {rollPeriodResult.currentAngle.toFixed(1)}° • {rollPeriodResult.timeRemaining}s left
             </p>
-
-            {baselinePeriod && (
-              <div className="p-3 rounded-xl bg-sky-500/15 border border-sky-300/35 text-xs text-left text-sky-100">
-                <strong className="text-white">Calm-Harbor Baseline ({boat.name}):</strong> T₀ = {baselinePeriod.toFixed(2)} s
-              </div>
-            )}
-
-            <button
-              className="w-full btn btn-primary btn-large"
-              onClick={handleStartCalibration}
-            >
-              Start 50 Hz Roll Capture
-            </button>
-
-            <p className="text-xs text-muted-light dark:text-muted-dark m-0">
-              Uses offline Radix-2 FFT + band-pass filter to reject engine vibration.
+            <p className="text-xs font-mono tabular-nums text-[#475569] dark:text-[#CBD5E1] m-0">
+              FFT Confidence: {Math.round(rollPeriodResult.spectralConfidence * 100)}% • Samples:{' '}
+              {rollPeriodResult.sessionSamples.length}
             </p>
           </div>
-        )}
 
-        {showCalibration && !calibrationComplete && (
-          <div className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-6 text-center space-y-4">
-            <h3 className="text-xl font-semibold m-0">Measuring roll &amp; pitch (50 Hz)...</h3>
+          <ActionButton variant="caution" size="lg" fullWidth onClick={handleStopCalibration}>
+            Finish &amp; Analyze Now
+          </ActionButton>
+        </SurfaceCard>
+      )}
 
-            <div>
-              <div className="w-full bg-border-light dark:bg-border-dark rounded-full h-3 mb-2 overflow-hidden">
-                <div
-                  className="h-full bg-primary-light dark:bg-primary-dark rounded-full transition-all duration-300"
-                  style={{ width: `${rollPeriodResult.calibrationProgress * 100}%` }}
-                />
-              </div>
-              <p className="text-sm font-semibold m-0">
-                Live Roll: {rollPeriodResult.currentAngle.toFixed(1)}° • {rollPeriodResult.timeRemaining}s left
-              </p>
-              <p className="text-xs text-muted-light dark:text-muted-dark mt-1 m-0">
-                FFT Confidence: {Math.round(rollPeriodResult.spectralConfidence * 100)}% • Samples: {rollPeriodResult.sessionSamples.length}
-              </p>
-            </div>
-
-            <button
-              className="btn btn-warning w-full"
-              onClick={handleStopCalibration}
-            >
-              Finish &amp; Analyze Now
-            </button>
+      {calibrationComplete && (
+        <SurfaceCard padding="lg" className="space-y-4">
+          <div className="flex items-center justify-center gap-2 text-[#0F172A] dark:text-[#F8FAFC]">
+            <Activity className="w-6 h-6 text-[#0369A1] dark:text-[#7DD3FC]" />
+            <h2 className="text-xl font-bold m-0">FFT Roll Analysis Complete</h2>
           </div>
-        )}
 
-        {calibrationComplete && (
-          <div className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-6 space-y-4">
-            <div className="flex items-center justify-center gap-2">
-              <Activity className="w-6 h-6 text-accent-light dark:text-accent-dark" />
-              <h3 className="text-2xl font-bold m-0">FFT Roll Analysis Complete</h3>
-            </div>
-
-            {/* Parametric / Synchronous Roll Warning */}
-            {rollPeriodResult.parametricRollRisk && rollPeriodResult.parametricRollReason && (
-              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-300 dark:border-red-700 text-xs text-red-800 dark:text-red-200 flex items-start gap-2">
+          {rollPeriodResult.parametricRollRisk && rollPeriodResult.parametricRollReason && (
+            <SurfaceCard tone="danger" padding="sm">
+              <div className="flex items-start gap-2 text-xs sm:text-sm">
                 <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
                 <div>{rollPeriodResult.parametricRollReason}</div>
               </div>
-            )}
+            </SurfaceCard>
+          )}
 
-            {/* Baseline Drift Warning (MGN 526 §1.8 & §6.1) */}
-            {driftStatus.drifted && driftStatus.message && (
-              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700 text-xs text-amber-900 dark:text-amber-200 flex items-start gap-2">
+          {driftStatus.drifted && driftStatus.message && (
+            <SurfaceCard tone="caution" padding="sm">
+              <div className="flex items-start gap-2 text-xs sm:text-sm">
                 <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5" />
                 <div>{driftStatus.message}</div>
               </div>
-            )}
+            </SurfaceCard>
+          )}
 
-            {rollPeriodResult.period && (
-              <div className="grid grid-cols-2 gap-3 text-center">
-                <div className="p-3 rounded-xl bg-bg-light dark:bg-navy-900 border border-border-light dark:border-border-dark">
-                  <div className="text-xs text-muted-light">Calculated GM</div>
-                  <div className="text-xl font-bold">{physics.GM.toFixed(3)} m</div>
-                </div>
-                <div className="p-3 rounded-xl bg-bg-light dark:bg-navy-900 border border-border-light dark:border-border-dark">
-                  <div className="text-xs text-muted-light">Measured GM</div>
-                  <div className="text-xl font-bold text-accent-light dark:text-accent-dark">
-                    {measuredGM.toFixed(3)} m
-                  </div>
-                </div>
-                <div className="p-3 rounded-xl bg-bg-light dark:bg-navy-900 border border-border-light dark:border-border-dark">
-                  <div className="text-xs text-muted-light">Roll Period (T_roll)</div>
-                  <div className="text-xl font-bold">{rollPeriodResult.period.toFixed(2)} s</div>
-                </div>
-                <div className="p-3 rounded-xl bg-bg-light dark:bg-navy-900 border border-border-light dark:border-border-dark">
-                  <div className="text-xs text-muted-light">Pitch Period (T_pitch)</div>
-                  <div className="text-xl font-bold">
-                    {rollPeriodResult.pitchPeriod ? `${rollPeriodResult.pitchPeriod.toFixed(2)} s` : '—'}
-                  </div>
+          {rollPeriodResult.period && (
+            <div className="grid grid-cols-2 gap-3 text-center tabular-nums">
+              <div className="p-3 rounded-lg bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54]">
+                <div className="text-xs text-[#475569] dark:text-[#CBD5E1]">Calculated GM</div>
+                <div className="text-xl font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  {physics.GM.toFixed(3)} m
                 </div>
               </div>
-            )}
-
-            <div>
-              <div className="flex justify-between text-xs mb-1">
-                <span className="text-muted-light">Spectral Peak-to-Noise Confidence</span>
-                <span className="font-bold">{Math.round(rollPeriodResult.confidence * 100)}%</span>
+              <div className="p-3 rounded-lg bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54]">
+                <div className="text-xs text-[#475569] dark:text-[#CBD5E1]">Measured GM</div>
+                <div className="text-xl font-mono font-bold text-[#0369A1] dark:text-[#7DD3FC]">
+                  {measuredGM.toFixed(3)} m
+                </div>
               </div>
-              <div className="w-full bg-border-light dark:bg-border-dark rounded-full h-2.5 overflow-hidden">
-                <div
-                  className="h-full rounded-full"
-                  style={{
-                    width: `${rollPeriodResult.confidence * 100}%`,
-                    backgroundColor:
-                      rollPeriodResult.confidence > 0.75
-                        ? '#059669'
-                        : rollPeriodResult.confidence > 0.45
-                        ? '#d97706'
-                        : '#dc2626',
-                  }}
-                />
+              <div className="p-3 rounded-lg bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54]">
+                <div className="text-xs text-[#475569] dark:text-[#CBD5E1]">Roll Period</div>
+                <div className="text-xl font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  {rollPeriodResult.period.toFixed(2)} s
+                </div>
+              </div>
+              <div className="p-3 rounded-lg bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54]">
+                <div className="text-xs text-[#475569] dark:text-[#CBD5E1]">Pitch Period</div>
+                <div className="text-xl font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                  {rollPeriodResult.pitchPeriod ? `${rollPeriodResult.pitchPeriod.toFixed(2)} s` : '—'}
+                </div>
               </div>
             </div>
+          )}
 
-            {baselineSavedMsg && (
-              <p className="text-xs text-emerald-600 dark:text-emerald-400 text-center m-0">
-                {baselineSavedMsg}
-              </p>
-            )}
-
-            <div className="space-y-2 pt-2">
-              <button
-                type="button"
-                className="btn btn-primary btn-large w-full"
-                onClick={() => onComplete(measuredGM, rollPeriodResult.confidence)}
-              >
-                Apply Measured GM &amp; Continue
-              </button>
-
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={handleSetBaseline}
-                  className="btn btn-outline text-xs py-2.5 border border-border-light dark:border-border-dark"
-                >
-                  Save Calm-Harbor Baseline
-                </button>
-                <button
-                  type="button"
-                  onClick={handleExportCSV}
-                  className="btn btn-outline text-xs py-2.5 border border-border-light dark:border-border-dark flex items-center justify-center gap-1.5"
-                >
-                  <Download className="w-4 h-4" />
-                  Export Roll Session (CSV)
-                </button>
-              </div>
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-xs font-semibold">
+              <span className="text-[#475569] dark:text-[#CBD5E1]">
+                Spectral Peak-to-Noise Confidence
+              </span>
+              <span className="font-mono font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
+                {Math.round(rollPeriodResult.confidence * 100)}%
+              </span>
+            </div>
+            <div className="w-full bg-[#E2E8F0] dark:bg-[#1B2F48] rounded-full h-2.5 overflow-hidden">
+              <div
+                className="h-full"
+                style={{
+                  width: `${rollPeriodResult.confidence * 100}%`,
+                  backgroundColor:
+                    rollPeriodResult.confidence > 0.75
+                      ? '#15803D'
+                      : rollPeriodResult.confidence > 0.45
+                      ? '#B45309'
+                      : '#B91C1C',
+                }}
+              />
             </div>
           </div>
-        )}
-      </div>
+
+          {baselineSavedMsg && (
+            <p className="text-xs font-bold text-[#14532D] dark:text-[#86EFAC] text-center m-0">
+              {baselineSavedMsg}
+            </p>
+          )}
+
+          <div className="space-y-2 pt-1">
+            <ActionButton
+              variant="primary"
+              size="lg"
+              fullWidth
+              onClick={() => onComplete(measuredGM, rollPeriodResult.confidence)}
+            >
+              Apply Measured GM &amp; Continue
+            </ActionButton>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <ActionButton variant="outline" size="sm" onClick={() => void handleSetBaseline()}>
+                Save Calm-Harbor Baseline
+              </ActionButton>
+              <ActionButton variant="outline" size="sm" onClick={handleExportCSV}>
+                <Download className="w-4 h-4" />
+                <span>Export CSV</span>
+              </ActionButton>
+            </div>
+          </div>
+        </SurfaceCard>
+      )}
     </div>
   );
 }

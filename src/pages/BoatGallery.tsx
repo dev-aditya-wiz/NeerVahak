@@ -1,21 +1,18 @@
 /**
- * NeerVahak - Boat Gallery / Library Page (Apple Liquid Glass UI)
+ * NeerVahak - Boat Gallery / Library Page
+ * Clean filterable vessel grid with optional 3D preview modal.
  */
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { boats } from '../data/boats.json';
 import type { BoatSpec } from '../engine/types';
-import { Search, X, Eye } from 'lucide-react';
-import {
-  LiquidWaterLayout,
-  PageContent,
-  WaterCard,
-  WaterButton,
-  WaveDivider,
-  AnimatedBoat3D,
-} from '../components';
-import { LanguageSelector } from '../components/LanguageSelector';
+import { Search, X, Eye, ArrowLeft } from 'lucide-react';
+import { SurfaceCard, ActionButton } from '../components';
 import { t } from '../i18n/translations';
+
+const LazyAnimatedBoat3D = lazy(() =>
+  import('../components/AnimatedBoat3D').then((m) => ({ default: m.AnimatedBoat3D }))
+);
 
 const _boats = boats as unknown as BoatSpec[];
 
@@ -41,14 +38,13 @@ const regions = [
 
 export function BoatGallery({
   currentLanguage,
-  onLanguageChange,
   onBack,
   onSelectBoat,
 }: BoatGalleryProps): ReactNode {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRegion, setSelectedRegion] = useState<string>('');
   const [selectedDeckType, setSelectedDeckType] = useState<'all' | 'open' | 'decked'>('all');
-  const [previewBoat, setPreviewBoat] = useState<BoatSpec>(_boats[0]);
+  const [previewBoat, setPreviewBoat] = useState<BoatSpec | null>(null);
 
   const filteredBoats = useMemo(() => {
     return _boats.filter((boat) => {
@@ -71,123 +67,192 @@ export function BoatGallery({
   const hasFilters = searchTerm !== '' || selectedRegion !== '' || selectedDeckType !== 'all';
 
   return (
-    <LiquidWaterLayout backgroundVariant="ocean">
-      <PageContent className="max-w-7xl py-6">
-        <div className="flex flex-wrap justify-between items-center gap-3 mb-2">
-          <WaterButton variant="secondary" size="sm" onClick={onBack} className="bg-white/10 text-white border-white/15">
-            ← {t('back', currentLanguage)}
-          </WaterButton>
-          <h1 className="text-2xl sm:text-3xl font-bold m-0 text-white">{t('gallery', currentLanguage)}</h1>
-          {onLanguageChange && (
-            <LanguageSelector currentLanguage={currentLanguage} onChange={onLanguageChange} />
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
+            {t('gallery', currentLanguage)}
+          </h1>
+          <p className="text-sm text-[#475569] dark:text-[#CBD5E1] m-0 mt-0.5">
+            Compare dimensions and pick your vessel for pre-departure checks
+          </p>
+        </div>
+        <ActionButton variant="outline" size="sm" onClick={onBack}>
+          <ArrowLeft className="w-4 h-4" />
+          <span>{t('back', currentLanguage)}</span>
+        </ActionButton>
+      </div>
+
+      {/* Filters */}
+      <SurfaceCard padding="sm">
+        <div className="flex flex-col md:flex-row gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#475569] dark:text-[#CBD5E1]" />
+            <input
+              type="text"
+              placeholder={t('searchCrafts', currentLanguage)}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="w-full min-h-[48px] pl-10 pr-4 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#263B54] bg-[#F8FAFC] dark:bg-[#0F1C2E] text-[#0F172A] dark:text-[#F8FAFC] placeholder-[#64748B] dark:placeholder-[#94A3B8] text-sm focus:outline-none focus:ring-2 focus:ring-[#0369A1] dark:focus:ring-[#7DD3FC]"
+            />
+          </div>
+
+          <select
+            aria-label="Filter by region"
+            value={selectedRegion}
+            onChange={(e) => setSelectedRegion(e.target.value)}
+            className="min-h-[48px] px-3.5 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#263B54] bg-[#F8FAFC] dark:bg-[#0F1C2E] text-[#0F172A] dark:text-[#F8FAFC] text-sm focus:outline-none focus:ring-2 focus:ring-[#0369A1] dark:focus:ring-[#7DD3FC]"
+          >
+            <option value="">{t('allRegions', currentLanguage)}</option>
+            {regions.map((region) => (
+              <option key={region} value={region}>
+                {region}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by deck type"
+            value={selectedDeckType}
+            onChange={(e) => setSelectedDeckType(e.target.value as typeof selectedDeckType)}
+            className="min-h-[48px] px-3.5 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#263B54] bg-[#F8FAFC] dark:bg-[#0F1C2E] text-[#0F172A] dark:text-[#F8FAFC] text-sm focus:outline-none focus:ring-2 focus:ring-[#0369A1] dark:focus:ring-[#7DD3FC]"
+          >
+            <option value="all">{t('allDeckTypes', currentLanguage)}</option>
+            <option value="open">{t('openCraft', currentLanguage)}</option>
+            <option value="decked">{t('deckedCraft', currentLanguage)}</option>
+          </select>
+
+          {hasFilters && (
+            <ActionButton variant="secondary" size="md" onClick={clearFilters}>
+              <X className="w-4 h-4" />
+              <span>Clear</span>
+            </ActionButton>
           )}
         </div>
+      </SurfaceCard>
 
-        <WaterCard
-          title={t('allCrafts3D', currentLanguage)}
-          subtitle={`${previewBoat.nameLocal?.[currentLanguage] || previewBoat.name} • ${t('fleetSubtitle', currentLanguage)}`}
-          className="bg-slate-900/55 border-white/15"
-        >
-          <AnimatedBoat3D model={previewBoat} showFigureSwitcher />
-        </WaterCard>
-
-        <WaveDivider />
-
-        <WaterCard className="bg-slate-900/55 border-white/15">
-          <div className="flex flex-col md:flex-row gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
-              <input
-                type="text"
-                placeholder={t('searchCrafts', currentLanguage)}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full min-h-[48px] pl-10 pr-4 py-2.5 rounded-2xl border border-white/15 bg-slate-950/60 text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-400"
-              />
-            </div>
-
-            <select
-              value={selectedRegion}
-              onChange={(e) => setSelectedRegion(e.target.value)}
-              className="min-h-[48px] px-4 py-2.5 rounded-2xl border border-white/15 bg-slate-950/60 text-white focus:outline-none focus:ring-2 focus:ring-sky-400"
-            >
-              <option value="">{t('allRegions', currentLanguage)}</option>
-              {regions.map((region) => (
-                <option key={region} value={region}>{region}</option>
-              ))}
-            </select>
-
-            <select
-              value={selectedDeckType}
-              onChange={(e) => setSelectedDeckType(e.target.value as typeof selectedDeckType)}
-              className="min-h-[48px] px-4 py-2.5 rounded-2xl border border-white/15 bg-slate-950/60 text-white focus:outline-none focus:ring-2 focus:ring-sky-400"
-            >
-              <option value="all">{t('allDeckTypes', currentLanguage)}</option>
-              <option value="open">{t('openCraft', currentLanguage)}</option>
-              <option value="decked">{t('deckedCraft', currentLanguage)}</option>
-            </select>
-
-            {hasFilters && (
-              <WaterButton variant="secondary" size="sm" onClick={clearFilters} className="bg-white/10 text-white border-white/15">
-                <X className="w-4 h-4" />
-              </WaterButton>
-            )}
-          </div>
-        </WaterCard>
-
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredBoats.map((boat) => (
-            <WaterCard
-              key={boat.id}
-              className={`bg-slate-900/60 border-white/15 ${previewBoat.id === boat.id ? 'ring-1 ring-sky-400/60 border-sky-400/50' : ''}`}
-            >
-              <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-slate-950 border border-white/10 mb-3">
-                <img
-                  src={boat.image || '/boats/fishing-boat.png'}
-                  alt={boat.nameLocal?.[currentLanguage] || boat.name}
-                  loading="lazy"
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
-                <span className="absolute top-2 right-2 text-[10px] font-semibold uppercase px-2.5 py-0.5 rounded-full bg-slate-950/75 border border-white/15 text-sky-200 backdrop-blur-md">
-                  {boat.deckType === 'open' ? t('openCraft', currentLanguage) : t('deckedCraft', currentLanguage)}
-                </span>
-              </div>
-
-              <h3 className="font-bold text-base text-white m-0">
-                {boat.nameLocal?.[currentLanguage as keyof typeof boat.nameLocal] || boat.name}
-              </h3>
-              {boat.region && <div className="text-xs text-sky-200/85 mt-0.5 mb-3">{boat.region.join(', ')}</div>}
-
-              <div className="grid grid-cols-3 gap-2 mb-3 p-2.5 rounded-xl bg-slate-950/55 border border-white/10 text-center tabular-nums">
-                <div>
-                  <div className="text-sm font-bold text-white">{boat.L}m</div>
-                  <div className="text-[10px] text-slate-200">Length</div>
+      {/* Vessel Grid */}
+      {filteredBoats.length === 0 ? (
+        <SurfaceCard className="text-center py-10">
+          <p className="text-sm text-[#475569] dark:text-[#CBD5E1] m-0">
+            No vessels match the current filters.
+          </p>
+        </SurfaceCard>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredBoats.map((boat) => {
+            const label = boat.nameLocal?.[currentLanguage as keyof typeof boat.nameLocal] || boat.name;
+            return (
+              <SurfaceCard key={boat.id} padding="none" className="overflow-hidden flex flex-col">
+                <div className="relative aspect-[16/10] w-full bg-[#F1F5F9] dark:bg-[#0B1522] border-b border-[#CBD5E1] dark:border-[#263B54]">
+                  <img
+                    src={boat.image || '/boats/fishing-boat.png'}
+                    alt={label}
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                  <span className="absolute top-2 right-2 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#0F172A]/85 text-white">
+                    {boat.deckType === 'open'
+                      ? t('openCraft', currentLanguage)
+                      : t('deckedCraft', currentLanguage)}
+                  </span>
                 </div>
-                <div>
-                  <div className="text-sm font-bold text-white">{boat.B}m</div>
-                  <div className="text-[10px] text-slate-200">Width</div>
-                </div>
-                <div>
-                  <div className="text-sm font-bold text-sky-300">{boat.T}m</div>
-                  <div className="text-[10px] text-slate-200">Depth</div>
-                </div>
-              </div>
 
-              {boat.description && <p className="text-xs text-slate-100 line-clamp-2 mb-4">{boat.description}</p>}
+                <div className="p-4 flex-1 flex flex-col gap-3">
+                  <div>
+                    <h3 className="font-bold text-base text-[#0F172A] dark:text-[#F8FAFC] m-0">
+                      {label}
+                    </h3>
+                    {boat.region && (
+                      <div className="text-xs text-[#0369A1] dark:text-[#7DD3FC] font-medium mt-0.5">
+                        {boat.region.join(', ')}
+                      </div>
+                    )}
+                  </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <WaterButton size="sm" variant="secondary" onClick={() => setPreviewBoat(boat)} className="bg-white/10 text-white border-white/15">
-                  <Eye className="w-4 h-4" />
-                  3D
-                </WaterButton>
-                <WaterButton size="sm" variant="primary" haptic onClick={() => onSelectBoat(boat)}>
-                  {t('checkStability', currentLanguage)}
-                </WaterButton>
-              </div>
-            </WaterCard>
-          ))}
+                  <div className="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54] text-center tabular-nums">
+                    <div>
+                      <div className="text-sm font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">{boat.L}m</div>
+                      <div className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">Length</div>
+                    </div>
+                    <div>
+                      <div className="text-sm font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">{boat.B}m</div>
+                      <div className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">Beam</div>
+                    </div>
+                    <div>
+                      <div className="text-sm font-mono font-bold text-[#0369A1] dark:text-[#7DD3FC]">{boat.T}m</div>
+                      <div className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">Draft</div>
+                    </div>
+                  </div>
+
+                  {boat.description && (
+                    <p className="text-xs text-[#475569] dark:text-[#CBD5E1] m-0 line-clamp-2 flex-1">
+                      {boat.description}
+                    </p>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2 pt-1">
+                    <ActionButton
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setPreviewBoat(boat)}
+                    >
+                      <Eye className="w-4 h-4" />
+                      <span>3D View</span>
+                    </ActionButton>
+                    <ActionButton
+                      variant="primary"
+                      size="sm"
+                      onClick={() => onSelectBoat(boat)}
+                    >
+                      <span>Select</span>
+                    </ActionButton>
+                  </div>
+                </div>
+              </SurfaceCard>
+            );
+          })}
         </div>
-      </PageContent>
-    </LiquidWaterLayout>
+      )}
+
+      {/* Optional 3D Preview Modal */}
+      {previewBoat && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1522]/70"
+          role="dialog"
+          aria-modal="true"
+          aria-label="3D Vessel Preview"
+          onClick={() => setPreviewBoat(null)}
+        >
+          <div
+            className="w-full max-w-2xl rounded-2xl bg-[#FFFFFF] dark:bg-[#132236] border border-[#CBD5E1] dark:border-[#263B54] p-4 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
+                3D Preview — {previewBoat.name}
+              </h2>
+              <button
+                type="button"
+                onClick={() => setPreviewBoat(null)}
+                aria-label="Close 3D Preview"
+                className="min-h-[44px] min-w-[44px] rounded-lg border border-[#CBD5E1] dark:border-[#263B54] flex items-center justify-center text-[#0F172A] dark:text-[#F8FAFC] cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <Suspense
+              fallback={
+                <div className="h-[320px] rounded-xl bg-[#0B1522] flex items-center justify-center text-[#7DD3FC] text-sm font-semibold">
+                  Loading 3D Preview…
+                </div>
+              }
+            >
+              <LazyAnimatedBoat3D model={previewBoat} showFigureSwitcher />
+            </Suspense>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

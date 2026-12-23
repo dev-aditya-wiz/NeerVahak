@@ -1,16 +1,17 @@
 /**
- * NeerVahak - Details Page
- * Technical details including GZ curve chart, ShowMath drawers, and Wolfson Hull Paint Mark
+ * NeerVahak - Technical Details Page
+ * Hydrostatics, ShowMath drawers, GZ curve, and Wolfson Hull Paint Mark.
  */
 
 import { useState, type ReactNode } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import type { BoatSpec, LoadState, PhysicsResult } from '../engine/types';
 import { getFormulaExplanations, resolveDeckType } from '../engine/stability';
 import { ShowMathAccordion } from '../components/ShowMathAccordion';
 import { HullPaintMarkCard } from '../components/HullPaintMarkCard';
 import { StabilityNoticeCard } from '../components/StabilityNoticeCard';
 import { Mgn526ReferenceDrawer } from '../components/Mgn526ReferenceDrawer';
-import { LiquidWaterBackground } from '../components/LiquidWaterBackground';
+import { SurfaceCard, ActionButton } from '../components';
 
 interface DetailsProps {
   physics: PhysicsResult;
@@ -47,251 +48,218 @@ export function Details({
   const deckType = resolveDeckType(boat);
 
   const renderGZCurve = () => {
-    const width = 400;
-    const height = 250;
-    const maxGZ = Math.max(...physics.GZCurve.map(p => p.GZ), 0.1);
+    const width = 420;
+    const height = 240;
+    const maxGZ = Math.max(...physics.GZCurve.map((p) => p.GZ), 0.1);
 
     return (
-      <div className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-4 mb-4">
-        <h3 className="font-semibold mb-3">GZ Curve (Righting Arm)</h3>
-        <div className="text-xs text-muted-light dark:text-muted-dark mb-2">
-          Angle of Vanishing Stability: {physics.vanishingStabilityAngle.toFixed(1)}°
-        </div>
-
-        <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-56">
-          {/* Grid lines */}
-          <g stroke="#e2e8f0" strokeDasharray="2,2">
-            <line x1={0} y1={height * 0.8} x2={width} y2={height * 0.8} />
-            <line x1={width * 0.33} y1={0} x2={width * 0.33} y2={height} />
-            <line x1={width * 0.66} y1={0} x2={width * 0.66} y2={height} />
-          </g>
-
-          {/* GZ Curve */}
-          <path
-            d={physics.GZCurve.map((p, i) => {
+      <SurfaceCard
+        title="GZ Curve (Righting Arm)"
+        subtitle={`Angle of Vanishing Stability: ${physics.vanishingStabilityAngle.toFixed(1)}°`}
+      >
+        <div className="overflow-x-auto">
+          <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-56 min-w-[300px]">
+            <g stroke="#CBD5E1" strokeDasharray="2,2">
+              <line x1={0} y1={height * 0.8} x2={width} y2={height * 0.8} />
+              <line x1={width * 0.33} y1={0} x2={width * 0.33} y2={height * 0.8} />
+              <line x1={width * 0.66} y1={0} x2={width * 0.66} y2={height * 0.8} />
+            </g>
+            <path
+              d={physics.GZCurve.map((p, i) => {
+                const x = (p.angle / 90) * width;
+                const y = height * 0.8 - (p.GZ / maxGZ) * (height * 0.68);
+                return i === 0 ? `M ${x} ${y}` : `L ${x} ${y}`;
+              }).join(' ')}
+              fill="none"
+              stroke="#0369A1"
+              strokeWidth={2.5}
+            />
+            {physics.GZCurve.map((p, i) => {
+              if (i % 3 !== 0) return null;
               const x = (p.angle / 90) * width;
               const y = height * 0.8 - (p.GZ / maxGZ) * (height * 0.68);
-              return i === 0 ? `M ${x} ${y}` : `L ${x} ${y}`;
-            }).join(' ')}
-            fill="none"
-            stroke="#0369a1"
-            strokeWidth={2.5}
-          />
-
-          {/* Data points */}
-          {physics.GZCurve.map((p, i) => {
-            if (i % 3 !== 0) return null;
-            const x = (p.angle / 90) * width;
-            const y = height * 0.8 - (p.GZ / maxGZ) * (height * 0.68);
-            return (
-              <circle key={i} cx={x} cy={y} r={3.5} fill="#059669" />
-            );
-          })}
-
-          {/* Axes */}
-          <line x1={0} y1={height * 0.8} x2={width} y2={height * 0.8} stroke="#475569" strokeWidth={1} />
-          <line x1={0} y1={0} x2={0} y2={height * 0.8} stroke="#475569" strokeWidth={1} />
-
-          {/* Labels */}
-          <text x={6} y={height * 0.92} fontSize={11} fill="#475569">0°</text>
-          <text x={width / 2 - 10} y={height * 0.92} fontSize={11} fill="#475569">45°</text>
-          <text x={width - 26} y={height * 0.92} fontSize={11} fill="#475569">90°</text>
-          <text x={6} y={18} fontSize={11} fill="#475569">
-            Max GZ: {maxGZ.toFixed(2)}m
-          </text>
-        </svg>
-      </div>
+              return <circle key={i} cx={x} cy={y} r={3.5} fill="#15803D" />;
+            })}
+            <line x1={0} y1={height * 0.8} x2={width} y2={height * 0.8} stroke="#475569" strokeWidth={1.2} />
+            <line x1={0} y1={0} x2={0} y2={height * 0.8} stroke="#475569" strokeWidth={1.2} />
+            <text x={6} y={height * 0.92} fontSize={11} fill="#475569">0°</text>
+            <text x={width / 2 - 10} y={height * 0.92} fontSize={11} fill="#475569">45°</text>
+            <text x={width - 26} y={height * 0.92} fontSize={11} fill="#475569">90°</text>
+            <text x={8} y={18} fontSize={11} fill="#475569">Max GZ: {maxGZ.toFixed(2)} m</text>
+          </svg>
+        </div>
+      </SurfaceCard>
     );
   };
 
   return (
-    <div className="relative min-h-screen bg-[#041627] text-white overflow-x-hidden">
-      <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
-        <LiquidWaterBackground variant="calm" />
+    <div className="max-w-5xl mx-auto space-y-5">
+      <div className="flex flex-wrap justify-between items-center gap-3">
+        <div>
+          <h1 className="text-2xl font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
+            Technical Details
+          </h1>
+          <p className="text-sm text-[#475569] dark:text-[#CBD5E1] m-0 mt-0.5">
+            {boat.name} • {deckType === 'open' ? 'Open Craft' : 'Decked Craft'}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <ActionButton variant="outline" size="sm" onClick={onBack}>
+            <ArrowLeft className="w-4 h-4" />
+            <span>Back</span>
+          </ActionButton>
+          {onOpenStudio && (
+            <ActionButton variant="secondary" size="sm" onClick={onOpenStudio}>
+              Hull Studio
+            </ActionButton>
+          )}
+          {onAdvanced && (
+            <ActionButton variant="primary" size="sm" onClick={onAdvanced}>
+              Advanced
+            </ActionButton>
+          )}
+        </div>
       </div>
-      <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        <div className="flex justify-between items-center mb-4">
-          <button
-            className="btn btn-outline btn-sm flex items-center gap-2"
-            onClick={onBack}
+
+      <SurfaceCard tone="info" padding="sm">
+        <div className="text-xs sm:text-sm">
+          <strong>Pre-Departure Decision-Support Aid:</strong> Estimates are based on parametric hull geometry, UK MCA MGN 526 (F), and IMO IS Code 2008. Not an IMO or classification-approved stability instrument.
+        </div>
+      </SurfaceCard>
+
+      <SurfaceCard title={`Hydrostatic Properties (${deckType === 'open' ? 'Open Craft' : 'Decked Craft'})`}>
+        <dl className="grid grid-cols-2 md:grid-cols-3 gap-4 m-0 tabular-nums">
+          <div>
+            <dt className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">Length (L)</dt>
+            <dd className="text-lg font-mono font-bold m-0">{boat.L} m</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">Beam (B)</dt>
+            <dd className="text-lg font-mono font-bold m-0">{boat.B} m</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">Effective Draft (T)</dt>
+            <dd className="text-lg font-mono font-bold m-0">{(physics.effectiveDraft ?? boat.T).toFixed(2)} m</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">Block Coefficient (Cb)</dt>
+            <dd className="text-lg font-mono font-bold m-0">{boat.Cb}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">Waterplane Coef. (Cwp)</dt>
+            <dd className="text-lg font-mono font-bold m-0">{boat.Cwp}</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">Displacement</dt>
+            <dd className="text-lg font-mono font-bold m-0">{physics.displacement.toFixed(2)} t</dd>
+          </div>
+        </dl>
+      </SurfaceCard>
+
+      <SurfaceCard title="Stability Metrics & Transparent Math" className="space-y-3">
+        {[
+          { label: 'GM (Metacentric Height)', value: `${physics.GM.toFixed(3)} m`, exp: explanations.GM, accent: true },
+          { label: 'KB (Keel to Buoyancy)', value: `${physics.KB.toFixed(3)} m`, exp: explanations.KB },
+          { label: 'BM (Metacentric Radius)', value: `${physics.BM.toFixed(3)} m`, exp: explanations.BM },
+          { label: 'KG (Center of Gravity)', value: `${physics.KG.toFixed(3)} m`, exp: explanations.KG },
+          {
+            label: 'Roll Period',
+            value: Number.isFinite(physics.rollPeriod) ? `${physics.rollPeriod.toFixed(2)} s` : '∞',
+            exp: explanations.rollPeriod,
+          },
+        ].map((row) => (
+          <div
+            key={row.label}
+            className="p-3 rounded-lg border border-[#CBD5E1] dark:border-[#263B54] bg-[#F8FAFC] dark:bg-[#0F1C2E]"
           >
-            ← Back
-          </button>
-          <h1 className="text-2xl font-bold">Technical Details</h1>
-          <div className="flex gap-2">
-            {onOpenStudio && (
-              <button
-                className="btn btn-outline btn-sm flex items-center gap-2"
-                onClick={onOpenStudio}
+            <div className="flex flex-wrap justify-between items-baseline gap-2">
+              <span className="font-bold text-sm">{row.label}</span>
+              <span
+                className={`text-base font-mono font-bold tabular-nums ${
+                  row.accent ? 'text-[#0369A1] dark:text-[#7DD3FC]' : ''
+                }`}
               >
-                CAD Studio
-              </button>
-            )}
-            {onAdvanced && (
-              <button
-                className="btn btn-outline btn-sm flex items-center gap-2"
-                onClick={onAdvanced}
-              >
-                Advanced
-              </button>
-            )}
+                {row.value}
+              </span>
+            </div>
+            <ShowMathAccordion label={row.label} explanation={row.exp} />
+          </div>
+        ))}
+
+        {explanations.freeSurfaceCorrection && (
+          <div className="p-3 rounded-lg border border-[#CBD5E1] dark:border-[#263B54] bg-[#F8FAFC] dark:bg-[#0F1C2E]">
+            <ShowMathAccordion
+              label="Free-Surface Effect (FSE)"
+              explanation={explanations.freeSurfaceCorrection}
+            />
+          </div>
+        )}
+
+        {physics.wolfson && (
+          <div className="p-3 rounded-lg border border-[#CBD5E1] dark:border-[#263B54] bg-[#F8FAFC] dark:bg-[#0F1C2E]">
+            <div className="flex flex-wrap justify-between items-baseline gap-2">
+              <span className="font-bold text-sm">Wolfson Freeboard (MGN 526)</span>
+              <span className="text-base font-mono font-bold tabular-nums">
+                {physics.wolfson.freeboardCm.toFixed(1)} cm ({physics.wolfson.wolfsonZone.toUpperCase()})
+              </span>
+            </div>
+            <ShowMathAccordion
+              label="Wolfson Freeboard"
+              explanation={explanations.wolfsonFreeboard}
+            />
+          </div>
+        )}
+      </SurfaceCard>
+
+      <HullPaintMarkCard boat={boat} physics={physics} />
+      <StabilityNoticeCard boat={boat} physics={physics} />
+
+      <div className="space-y-3">
+        <ActionButton
+          variant="outline"
+          fullWidth
+          onClick={() => setShowMgnGuide(!showMgnGuide)}
+        >
+          {showMgnGuide
+            ? 'Hide Complete MGN 526 (F) Guide & Flowchart'
+            : 'Show Complete MGN 526 (F) Guide & Flowchart'}
+        </ActionButton>
+        {showMgnGuide && <Mgn526ReferenceDrawer boat={boat} />}
+      </div>
+
+      {showGZCurve && renderGZCurve()}
+
+      <SurfaceCard title="Safety Thresholds">
+        <div className="space-y-2 text-sm tabular-nums">
+          <div className="flex justify-between gap-2">
+            <span className="text-[#475569] dark:text-[#CBD5E1]">Safe Zone:</span>
+            <span className="font-mono font-bold text-[#14532D] dark:text-[#86EFAC]">
+              GM &gt; {boat.GM_safe} m
+            </span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-[#475569] dark:text-[#CBD5E1]">Caution Zone:</span>
+            <span className="font-mono font-bold text-[#78350F] dark:text-[#FCD34D]">
+              {boat.GM_caution} m &lt; GM &le; {boat.GM_safe} m
+            </span>
+          </div>
+          <div className="flex justify-between gap-2">
+            <span className="text-[#475569] dark:text-[#CBD5E1]">Danger Zone:</span>
+            <span className="font-mono font-bold text-[#7F1D1D] dark:text-[#FCA5A5]">
+              GM &le; {boat.GM_caution} m
+            </span>
           </div>
         </div>
+      </SurfaceCard>
 
-        {/* Honest Safety Scope */}
-        <div className="mb-6 p-3.5 rounded-2xl bg-sky-500/15 border border-sky-300/35 text-xs sm:text-sm text-sky-100">
-          <strong className="text-white">Pre-Departure Decision-Support Aid:</strong> Estimates are based on parametric hull geometry, UK MCA MGN 526 (F), and IMO IS Code 2008. Not an IMO or classification-approved stability instrument.
-        </div>
-
-        <div className="space-y-6">
-          {/* Hydrostatic Properties */}
-          <div className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-4">
-            <h2 className="text-xl font-bold mb-4">Hydrostatic Properties ({deckType === 'open' ? 'Open Craft' : 'Decked Craft'})</h2>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-              <div>
-                <dt className="text-sm text-muted-light dark:text-muted-dark">Length (L)</dt>
-                <dd className="text-lg font-medium">{boat.L} m</dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-light dark:text-muted-dark">Beam (B)</dt>
-                <dd className="text-lg font-medium">{boat.B} m</dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-light dark:text-muted-dark">Effective Draft (T)</dt>
-                <dd className="text-lg font-medium">{(physics.effectiveDraft ?? boat.T).toFixed(2)} m</dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-light dark:text-muted-dark">Block Coefficient</dt>
-                <dd className="text-lg font-medium">{boat.Cb}</dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-light dark:text-muted-dark">Waterplane Coef.</dt>
-                <dd className="text-lg font-medium">{boat.Cwp}</dd>
-              </div>
-              <div>
-                <dt className="text-sm text-muted-light dark:text-muted-dark">Displacement</dt>
-                <dd className="text-lg font-medium">{physics.displacement.toFixed(2)} t</dd>
-              </div>
-            </div>
-          </div>
-
-          {/* Stability Metrics + MetaCAD ShowMath Drawers */}
-          <div className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-4 space-y-4">
-            <h2 className="text-xl font-bold">Stability Metrics &amp; Transparent Math</h2>
-
-            <div className="space-y-3">
-              <div className="p-3 rounded-xl border border-border-light dark:border-border-dark">
-                <div className="flex justify-between items-baseline">
-                  <span className="font-semibold">GM (Metacentric Height)</span>
-                  <span className="text-lg font-bold text-accent-light dark:text-accent-dark">{physics.GM.toFixed(3)} m</span>
-                </div>
-                <ShowMathAccordion label="GM" explanation={explanations.GM} />
-              </div>
-
-              <div className="p-3 rounded-xl border border-border-light dark:border-border-dark">
-                <div className="flex justify-between items-baseline">
-                  <span className="font-semibold">KB (Keel to Buoyancy)</span>
-                  <span className="text-lg font-bold">{physics.KB.toFixed(3)} m</span>
-                </div>
-                <ShowMathAccordion label="KB" explanation={explanations.KB} />
-              </div>
-
-              <div className="p-3 rounded-xl border border-border-light dark:border-border-dark">
-                <div className="flex justify-between items-baseline">
-                  <span className="font-semibold">BM (Metacentric Radius)</span>
-                  <span className="text-lg font-bold">{physics.BM.toFixed(3)} m</span>
-                </div>
-                <ShowMathAccordion label="BM" explanation={explanations.BM} />
-              </div>
-
-              <div className="p-3 rounded-xl border border-border-light dark:border-border-dark">
-                <div className="flex justify-between items-baseline">
-                  <span className="font-semibold">KG (Center of Gravity)</span>
-                  <span className="text-lg font-bold">{physics.KG.toFixed(3)} m</span>
-                </div>
-                <ShowMathAccordion label="KG" explanation={explanations.KG} />
-                {explanations.freeSurfaceCorrection && (
-                  <ShowMathAccordion label="Free-Surface Effect (FSE)" explanation={explanations.freeSurfaceCorrection} />
-                )}
-              </div>
-
-              <div className="p-3 rounded-xl border border-border-light dark:border-border-dark">
-                <div className="flex justify-between items-baseline">
-                  <span className="font-semibold">Roll Period</span>
-                  <span className="text-lg font-bold">
-                    {Number.isFinite(physics.rollPeriod) ? `${physics.rollPeriod.toFixed(2)} s` : '∞'}
-                  </span>
-                </div>
-                <ShowMathAccordion label="Roll Period" explanation={explanations.rollPeriod} />
-              </div>
-
-              {physics.wolfson && (
-                <div className="p-3 rounded-xl border border-border-light dark:border-border-dark">
-                  <div className="flex justify-between items-baseline">
-                    <span className="font-semibold">Wolfson Freeboard (MGN 526)</span>
-                    <span className="text-lg font-bold">
-                      {physics.wolfson.freeboardCm.toFixed(1)} cm ({physics.wolfson.wolfsonZone.toUpperCase()})
-                    </span>
-                  </div>
-                  <ShowMathAccordion label="Wolfson Freeboard" explanation={explanations.wolfsonFreeboard} />
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Hull Paint Mark Helper & Printable Stability Notice */}
-          <HullPaintMarkCard boat={boat} physics={physics} />
-          <StabilityNoticeCard boat={boat} physics={physics} />
-
-          {/* Expandable Full MGN 526 Guide & Flowchart */}
-          <div className="space-y-3">
-            <button
-              type="button"
-              className="btn btn-outline btn-sm w-full"
-              onClick={() => setShowMgnGuide(!showMgnGuide)}
-            >
-              {showMgnGuide ? 'Hide Complete MGN 526 (F) Guide & Flowchart' : 'Show Complete MGN 526 (F) Guide & Flowchart'}
-            </button>
-            {showMgnGuide && <Mgn526ReferenceDrawer boat={boat} />}
-          </div>
-
-          {/* GZ Curve */}
-          {showGZCurve && renderGZCurve()}
-
-          {/* Safety Thresholds */}
-          <div className="bg-card-light dark:bg-card-dark border border-border-light dark:border-border-dark rounded-xl p-4">
-            <h2 className="text-xl font-bold mb-4">Safety Thresholds</h2>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span className="text-slate-200">Safe Zone:</span>
-                <span className="font-bold text-emerald-300 tabular-nums">GM &gt; {boat.GM_safe}m</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-200">Caution Zone:</span>
-                <span className="font-bold text-amber-300 tabular-nums">{boat.GM_caution}m &lt; GM &le; {boat.GM_safe}m</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-slate-200">Danger Zone:</span>
-                <span className="font-bold text-red-300 tabular-nums">GM &le; {boat.GM_caution}m</span>
-              </div>
-            </div>
-          </div>
-
-          {/* GZ Curve Toggle */}
-          <button
-            className="btn btn-outline btn-sm w-full"
-            onClick={() => setShowGZCurve(!showGZCurve)}
-          >
-            {showGZCurve ? 'Hide GZ Curve' : 'Show GZ Curve'}
-          </button>
-
-          <button
-            className="btn btn-outline btn-sm w-full"
-            onClick={onBack}
-          >
-            ← Back to Stability Check
-          </button>
-        </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <ActionButton variant="outline" onClick={() => setShowGZCurve(!showGZCurve)}>
+          {showGZCurve ? 'Hide GZ Curve' : 'Show GZ Curve'}
+        </ActionButton>
+        <ActionButton variant="secondary" onClick={onBack}>
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Stability Check</span>
+        </ActionButton>
       </div>
     </div>
   );

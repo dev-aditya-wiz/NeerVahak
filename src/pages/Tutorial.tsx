@@ -1,11 +1,21 @@
 /**
  * NeerVahak - Interactive Tutorial Page
- * Guided tour for first-time users
+ * Step-by-step pre-departure walkthrough in Daylight/Night maritime style.
  */
 
 import { useState, type ReactNode } from 'react';
-import { Home, Ship, Weight, Activity, Shield, CheckCircle, BarChart3 } from 'lucide-react';
-import { LiquidWaterBackground } from '../components/LiquidWaterBackground';
+import {
+  Home,
+  Ship,
+  Weight,
+  Activity,
+  Shield,
+  CheckCircle,
+  BarChart3,
+  ArrowLeft,
+  ArrowRight,
+} from 'lucide-react';
+import { SurfaceCard, ActionButton } from '../components';
 
 interface TutorialProps {
   currentLanguage: string;
@@ -16,233 +26,191 @@ interface TutorialProps {
 const tutorialSteps = [
   {
     id: 'welcome',
-    title: { en: 'Welcome!', ta: 'வரவேற்பு!' },
+    title: { en: 'Welcome to NeerVahak', ta: 'வரவேற்பு!' },
     description: {
-      en: 'NeerVahak helps you check vessel stability before fishing trips. Follow this guide to get started.',
-      ta: 'NeerVahak உங்கள் மன பயணங்களுக்கு முன் எண்ணக் கப்பல் நிலைத்தன்மையைச் சரிபார்க்கவும் உதவுகிறது. இந்த வழிமுறையை பின்பற்றி தொடங்குங்கள்.'
+      en: 'NeerVahak helps you check vessel stability before fishing trips. Follow this short guide to get started.',
+      ta: 'NeerVahak உங்கள் பயணங்களுக்கு முன் கப்பல் நிலைத்தன்மையைச் சரிபார்க்க உதவுகிறது.',
     },
-    icon: Home
+    tip: 'This app works 100% offline. No internet or cellular connection needed.',
+    icon: Home,
   },
   {
     id: 'select',
     title: { en: 'Step 1: Select Your Boat', ta: 'படி 1: உங்கள் கப்பலை தேர்ந்தெடுக்கவும்' },
     description: {
-      en: 'Choose from 8 traditional Indian craft types or create a custom profile in CAD Studio.',
-      ta: '8 பாரம்பரிய இந்திய கப்பல் வகைகளில் இருந்து தேர்ந்தெடுக்கவும் அல்லது CAD Studioஇல் தனிப்பயன் தகவதை உருவாக்கவும்.'
+      en: 'Choose from 8 traditional Indian craft types or create a custom profile in Hull Studio.',
+      ta: '8 பாரம்பரிய இந்திய கப்பல் வகைகளில் இருந்து தேர்ந்தெடுக்கவும்.',
     },
-    icon: Ship
+    tip: 'Check the Region Guide to find the common craft used along your coast.',
+    icon: Ship,
   },
   {
     id: 'load',
-    title: { en: 'Step 2: Enter Load Details', ta: 'படி 2: எடை விவரங்களைப் பொறுக்கவும்' },
+    title: { en: 'Step 2: Enter Load Details', ta: 'படி 2: எடை விவரங்களைப் பதிவு செய்யவும்' },
     description: {
-      en: 'Add crew count, catch weight, fuel, ice, and gear. Position items correctly on the boat.',
-      ta: 'கலைவாணிகள் எண்ணம், வீட்டு எடை, தேவே, ஊர் மற்றும் கருவிகளைச் சேர்க்கவும். பொருட்களை கப்பலில் சரியான இடத்தில் இடுங்கள்.'
+      en: 'Add crew count, catch weight, fuel, ice, and gear. Choose Port, Center, or Starboard placement.',
+      ta: 'குழுவினர், மீன் எடை, எரிபொருள், பனி மற்றும் கருவிகளைச் சேர்க்கவும்.',
     },
-    icon: Weight
+    tip: 'Enable loose catch or bilge water if water is sloshing on deck or below.',
+    icon: Weight,
   },
   {
     id: 'measure',
-    title: { en: 'Step 3: Measure or Calculate', ta: 'படி 3: அளிக்கவும் அல்லது கணக்கிடவும்' },
+    title: { en: 'Step 3: Measure or Calculate', ta: 'படி 3: அளவிடவும் அல்லது கணக்கிடவும்' },
     description: {
-      en: 'Use phone sensors for live roll period measurement or estimate from dimensions. Calibration gives best accuracy.',
-      ta: '஫ோன் சென்ஸார்களைப் பயன்படுத்தி நேர்மாறு வளைவு பரிமாணத்தைப் பொறுக்கவும் இல்லாத் வரை மதிப்பிடவும். கேலிபிரேஷன் உத்யம துல்லியத்தை வழங்கும்.'
+      en: 'Use phone sensors for live roll period measurement or continue with calculated stability.',
+      ta: 'நேரடி ரோல் காலத்தை அளவிட போன் சென்ஸார்களைப் பயன்படுத்தவும்.',
     },
-    icon: Activity
+    tip: 'Place your phone flat on the deck for accurate sensor measurements.',
+    icon: Activity,
   },
   {
     id: 'check',
     title: { en: 'Step 4: Review Results', ta: 'படி 4: முடிவைப் பாருங்கள்' },
     description: {
       en: 'Check GM, freeboard, and stability verdict. Green = Safe, Amber = Caution, Red = Danger.',
-      ta: 'GM, இலசை மற்றும் நிலைத்தன்மை வாக்குச்சொலையைச் சரிபாருங்கள். பச்சை = பாதுகாப்பு, ஆம்பர் = எச்சரிக்கை, சிவயா = அபாயம்.'
+      ta: 'GM, இலசை மற்றும் நிலைத்தன்மை முடிவைச் சரிபாருங்கள்.',
     },
-    icon: Shield
+    tip: 'Always check wind, wave height, and tide alerts alongside your stability result.',
+    icon: Shield,
   },
   {
     id: 'details',
-    title: { en: 'Step 5: View Technical Details', ta: 'படி 5: தொழில்நுட்ப விவரங்களைப் பாருங்கள்' },
+    title: { en: 'Step 5: View Technical Details', ta: 'படி 5: தொழில்நுட்ப விவரங்கள்' },
     description: {
-      en: 'Tap "Show Math" to see formulas, GZ curve, and hull marks. Export as CSV for your records.',
-      ta: '"Show Math"க்கு தடிக்கவும் வெடிக்கி, GZ வளைவை மற்றும் கப்பல் மெக்களைப் பாருங்கள். வரிகளுக்காக CSVஆக ஏற்றுமதி செய்யவும்.'
+      en: 'Expand Technical / Naval Details for Wolfson freeboard, GZ curves, and CSV export.',
+      ta: 'GZ வளைவு மற்றும் CSV ஏற்றுமதிக்காக தொழில்நுட்ப விவரங்களைப் பாருங்கள்.',
     },
-    icon: CheckCircle
+    tip: 'Exported CSV files can be shared with captains or harbor safety officers.',
+    icon: CheckCircle,
   },
   {
     id: 'advanced',
-    title: { en: 'Step 6: Try Advanced Features', ta: 'படி 6: மேம்பட்ட அம்சங்களை முயற்சிக்கவும்' },
+    title: { en: 'Step 6: Advanced Analysis', ta: 'படி 6: மேம்பட்ட நிலைத்தன்மை' },
     description: {
-      en: 'Use Advanced Stability for what-if analysis, IMO criteria checking, and live 3D preview.',
-      ta: 'What-if விரலாக்கம், IMO விதிமுறைகள் பரிஶோதனை, மற்றும் நேர்மாறு 3D பார்வைக்கு மேம்பட்ட நிலைத்தன்மையைப் பயன்படுத்தவும்.'
+      en: 'Use Advanced Stability and Hull Studio for what-if tests, IMO criteria, and custom hulls.',
+      ta: 'What-if மற்றும் IMO விதிமுறை சரிபார்ப்பிற்கு மேம்பட்ட பக்கத்தைப் பயன்படுத்தவும்.',
     },
-    icon: BarChart3
-  }
+    tip: 'Test raising cargo weight to see how high top-loads reduce righting stability.',
+    icon: BarChart3,
+  },
 ];
 
 export function Tutorial({ currentLanguage, onBack, onComplete }: TutorialProps): ReactNode {
   const [currentStep, setCurrentStep] = useState(0);
   const [completed, setCompleted] = useState(false);
 
-  const handleNext = () => {
-    if (currentStep < tutorialSteps.length - 1) {
-      setCurrentStep(currentStep + 1);
-    } else {
-      setCompleted(true);
-    }
-  };
-
-  const handleBack = () => {
-    if (currentStep > 0) {
-      setCurrentStep(currentStep - 1);
-    }
-  };
-
-  const handleSkip = () => {
-    onComplete();
-  };
-
   const step = tutorialSteps[currentStep];
   const Icon = step.icon;
 
   if (completed) {
     return (
-      <div className="relative min-h-screen bg-[#041627] text-white flex items-center justify-center overflow-x-hidden">
-        <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
-          <LiquidWaterBackground variant="calm" />
-        </div>
-        <div className="relative z-10 max-w-md mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center liquid-glass-ocean rounded-3xl">
-          <div className="w-16 h-16 bg-emerald-500/20 border border-emerald-400/40 rounded-full flex items-center justify-center mx-auto mb-4">
-            <CheckCircle className="w-8 h-8 text-emerald-300" />
-          </div>
-          <h2 className="text-2xl font-extrabold text-white mb-3">Tutorial Complete!</h2>
-          <p className="text-slate-100 mb-6">
-            You&apos;ve learned the basics of using NeerVahak for safe fishing.
+      <div className="max-w-lg mx-auto py-6">
+        <SurfaceCard tone="safe" padding="lg" className="text-center space-y-4">
+          <CheckCircle className="w-12 h-12 mx-auto" />
+          <h1 className="text-2xl font-bold m-0 text-current">Tutorial Complete</h1>
+          <p className="text-sm m-0 text-current opacity-90">
+            You are ready to run pre-departure stability checks with NeerVahak.
           </p>
-          <button
-            type="button"
-            onClick={onComplete}
-            className="btn btn-primary btn-large"
-          >
-            Start Using NeerVahak
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setCurrentStep(0);
-              setCompleted(false);
-            }}
-            className="block mx-auto mt-3 text-sm text-sky-200 hover:underline"
-          >
-            Review Tutorial
-          </button>
-        </div>
+          <div className="flex flex-col gap-2 pt-2">
+            <ActionButton variant="safe" size="lg" fullWidth onClick={onComplete}>
+              Start Using NeerVahak
+            </ActionButton>
+            <ActionButton
+              variant="outline"
+              size="sm"
+              fullWidth
+              onClick={() => {
+                setCurrentStep(0);
+                setCompleted(false);
+              }}
+              className="bg-[#FFFFFF] dark:bg-[#132236]"
+            >
+              Review Tutorial
+            </ActionButton>
+          </div>
+        </SurfaceCard>
       </div>
     );
   }
 
   return (
-    <div className="relative min-h-screen bg-[#041627] text-white overflow-x-hidden">
-      <div className="fixed inset-0 z-0 pointer-events-none" aria-hidden="true">
-        <LiquidWaterBackground variant="calm" />
+    <div className="max-w-2xl mx-auto space-y-5">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">Tutorial</h1>
+          <p className="text-xs font-mono font-bold text-[#475569] dark:text-[#CBD5E1] m-0 mt-0.5 tabular-nums">
+            Step {currentStep + 1} of {tutorialSteps.length}
+          </p>
+        </div>
+        <ActionButton variant="outline" size="sm" onClick={onBack}>
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back</span>
+        </ActionButton>
       </div>
-      <div className="relative z-10 max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Progress */}
-        <div className="flex justify-between items-center mb-6">
-          <button
-            className="btn btn-outline btn-sm flex items-center gap-2"
-            onClick={onBack}
-          >
-            ← Back
-          </button>
-          <h1 className="text-2xl font-bold">Tutorial</h1>
+
+      {/* Progress Bar */}
+      <div className="h-2 w-full rounded-full bg-[#E2E8F0] dark:bg-[#1B2F48] overflow-hidden">
+        <div
+          className="h-full bg-[#0369A1] dark:bg-[#38BDF8] transition-all duration-200"
+          style={{ width: `${((currentStep + 1) / tutorialSteps.length) * 100}%` }}
+        />
+      </div>
+
+      <SurfaceCard padding="lg" className="space-y-5">
+        <div className="text-center space-y-3">
+          <div className="w-16 h-16 rounded-xl bg-[#E0F2FE] dark:bg-[#0C4A6E] text-[#0369A1] dark:text-[#7DD3FC] border border-[#0369A1]/30 flex items-center justify-center mx-auto">
+            <Icon className="w-8 h-8" />
+          </div>
+          <h2 className="text-xl sm:text-2xl font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
+            {step.title[currentLanguage as keyof typeof step.title] || step.title.en}
+          </h2>
+          <p className="text-sm sm:text-base text-[#475569] dark:text-[#CBD5E1] max-w-lg mx-auto m-0">
+            {step.description[currentLanguage as keyof typeof step.description] || step.description.en}
+          </p>
         </div>
 
-        {/* Step Content */}
-        <div className="space-y-6">
-          {/* Step Header */}
-          <div className="text-center space-y-4">
-            <div className="w-20 h-20 bg-cyan-500/20 border border-cyan-300/35 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Icon className="w-10 h-10 text-cyan-300" />
+        <SurfaceCard tone="info" padding="sm">
+          <div className="flex items-start gap-2 text-sm">
+            <Shield className="w-4 h-4 shrink-0 mt-0.5" />
+            <div>
+              <strong>Quick Tip: </strong>
+              {step.tip}
             </div>
-            <h2 className="text-2xl font-bold text-white">
-              {step.title[currentLanguage as keyof typeof step.title] || step.title.en}
-            </h2>
-            <p className="text-slate-200 max-w-lg mx-auto text-balance">
-              {step.description[currentLanguage as keyof typeof step.description] || step.description.en}
-            </p>
           </div>
+        </SurfaceCard>
 
-          {/* Step-specific tips */}
-          <div className="liquid-glass-ocean border border-cyan-300/30 rounded-2xl p-5 mb-6 text-white">
-            <h3 className="font-bold text-sm text-white mb-2 flex items-center gap-2">
-              <Shield className="w-4 h-4 text-cyan-300" />
-              Quick Tip
-            </h3>
-            {currentStep === 0 && (
-              <p className="text-sm text-muted-light">
-                This app works 100% offline. No internet or cellular connection needed.
-              </p>
-            )}
-            {currentStep === 1 && (
-              <p className="text-sm text-muted-light">
-                Long press a craft type to see regional variants and local names.
-              </p>
-            )}
-            {currentStep === 2 && (
-              <p className="text-sm text-muted-light">
-                Tap the position dots on items to adjust their placement in 3D.
-              </p>
-            )}
-            {currentStep === 3 && (
-              <p className="text-sm text-muted-light">
-                Place your phone flat on the deck for accurate sensor measurements.
-              </p>
-            )}
-            {currentStep === 4 && (
-              <p className="text-sm text-muted-light">
-                A safe GM (&gt; 0.3m) means you can confidently depart. Check waves and wind too!
-              </p>
-            )}
-            {currentStep === 5 && (
-              <p className="text-sm text-muted-light">
-                Export CSV files can be shared with boat captains or safety officers.
-              </p>
-            )}
-            {currentStep === 6 && (
-              <p className="text-sm text-muted-light">
-                Try moving weight around in Advanced to see how it affects stability.
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Navigation */}
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={handleBack}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#CBD5E1] dark:border-[#263B54]">
+          <ActionButton
+            variant="outline"
+            size="sm"
             disabled={currentStep === 0}
-            className="btn btn-outline btn-sm"
+            onClick={() => setCurrentStep((s) => Math.max(0, s - 1))}
           >
-            Back
-          </button>
-          <button
-            type="button"
-            onClick={handleSkip}
-            className="btn btn-outline btn-sm text-sm"
-          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Previous</span>
+          </ActionButton>
+
+          <ActionButton variant="ghost" size="sm" onClick={onComplete}>
             Skip Tutorial
-          </button>
-          <button
-            type="button"
-            onClick={handleNext}
-            className="btn btn-primary btn-sm flex items-center gap-2"
+          </ActionButton>
+
+          <ActionButton
+            variant="primary"
+            size="md"
+            onClick={() => {
+              if (currentStep < tutorialSteps.length - 1) {
+                setCurrentStep((s) => s + 1);
+              } else {
+                setCompleted(true);
+              }
+            }}
           >
-            {currentStep === tutorialSteps.length - 1 ? 'Finish' : 'Next'}
-            {currentStep === tutorialSteps.length - 1 ? '' : '→'}
-          </button>
+            <span>{currentStep === tutorialSteps.length - 1 ? 'Finish' : 'Next'}</span>
+            <ArrowRight className="w-4 h-4" />
+          </ActionButton>
         </div>
-      </div>
+      </SurfaceCard>
     </div>
   );
 }

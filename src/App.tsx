@@ -1,11 +1,12 @@
 /**
  * NeerVahak - Main App with Hash-based Routing
- * PWA-ready URL routing for all 14 pages + browser Back button support
+ * PWA-ready URL routing for all 14 pages wrapped in unified AppShell
  */
 
 import { lazy, Suspense, useState, useEffect, useMemo } from 'react';
 import { Home } from './pages/Home';
 import { Check } from './pages/Check';
+import { AppShell, type AppRoute } from './components/layout/AppShell';
 import { useRollPeriod } from './hooks/useRollPeriod';
 import { calculatePhysics, estimateGMFromRollPeriod, fuseGM } from './engine/physics';
 import type { BoatSpec, LoadState, PhysicsResult } from './engine/types';
@@ -49,8 +50,8 @@ const EMPTY_LOAD: LoadState = {
   },
 };
 
-// Hash router map
-const routeMap: Record<string, 'home' | 'check' | 'demo' | 'details' | 'calibrate' | 'advanced' | 'studio' | 'about' | 'gallery' | 'faq' | 'history' | 'contact' | 'tutorial' | 'region'> = {
+// Hash router map (all 14 existing routes preserved)
+const routeMap: Record<string, AppRoute> = {
   '': 'home',
   '#/': 'home',
   '#/check': 'check',
@@ -68,12 +69,12 @@ const routeMap: Record<string, 'home' | 'check' | 'demo' | 'details' | 'calibrat
   '#/region': 'region',
 };
 
-function getPhaseFromHash(): string {
+function getPhaseFromHash(): AppRoute {
   const hash = window.location.hash || '#/';
   return routeMap[hash] || 'home';
 }
 
-function setHash(phase: string) {
+function setHash(phase: AppRoute) {
   const hash = `#/${phase === 'home' ? '' : phase}`;
   window.history.pushState(null, '', hash);
 }
@@ -98,19 +99,18 @@ export function App(): ReactNode {
     setCurrentLanguage(next);
     void switchVoicePack(next, true);
   };
+
   const [load, setLoad] = useState<LoadState>(EMPTY_LOAD);
   const [calibratedGM, setCalibratedGM] = useState<{ gm: number; confidence: number } | null>(null);
   const [customBoats, setCustomBoats] = useState<BoatSpec[]>([]);
 
   // URL routing
-  const [urlPhase, setUrlPhase] = useState(getPhaseFromHash());
-  const [currentPhase, setCurrentPhase] = useState(urlPhase);
+  const [currentPhase, setCurrentPhase] = useState<AppRoute>(getPhaseFromHash);
   const [showCalibration, setShowCalibration] = useState(false);
 
   // Browser Back button handling
   useEffect(() => {
     const handlePopState = () => {
-      setUrlPhase(getPhaseFromHash());
       setCurrentPhase(getPhaseFromHash());
     };
     window.addEventListener('popstate', handlePopState);
@@ -175,7 +175,8 @@ export function App(): ReactNode {
     return basePhysics;
   }, [activeBoat, load, calibratedGM, rollPeriodResult.period, rollPeriodResult.confidence]);
 
-  const calibrationComplete = calibratedGM !== null || (rollPeriodResult.confidence > 0.7 && rollPeriodResult.period !== null);
+  const calibrationComplete =
+    calibratedGM !== null || (rollPeriodResult.confidence > 0.7 && rollPeriodResult.period !== null);
 
   // Trigger voice alert on verdict change after calibration
   useEffect(() => {
@@ -212,16 +213,23 @@ export function App(): ReactNode {
   };
 
   return (
-    <div className="min-h-screen bg-[#041627] text-white antialiased">
+    <AppShell
+      currentRoute={currentPhase}
+      onNavigate={(route) => setCurrentPhase(route)}
+      currentLanguage={currentLanguage}
+      onLanguageChange={handleLanguageChange}
+      selectedBoatName={activeBoat?.nameLocal?.[currentLanguage] || activeBoat?.name}
+    >
       {currentPhase === 'home' && (
         <Home
           currentLanguage={currentLanguage}
-          onLanguageChange={handleLanguageChange}
+          selectedBoat={activeBoat}
           onSelectBoat={(boat) => {
             setSelectedBoat(boat);
             setCalibratedGM(null);
             setCurrentPhase('check');
           }}
+          onStartCheck={() => setCurrentPhase('check')}
           onOpenDemo={() => setCurrentPhase('demo')}
           onOpenStudio={() => setCurrentPhase('studio')}
           onOpenAbout={() => setCurrentPhase('about')}
@@ -236,12 +244,7 @@ export function App(): ReactNode {
       {currentPhase === 'check' && activeBoat && currentPhysics && (
         <Check
           currentLanguage={currentLanguage}
-          onLanguageChange={handleLanguageChange}
-          onBack={() => {
-            setLoad(EMPTY_LOAD);
-            setCalibratedGM(null);
-            setCurrentPhase('home');
-          }}
+          onBack={() => setCurrentPhase('home')}
           boat={activeBoat}
           load={load}
           physics={currentPhysics}
@@ -254,142 +257,142 @@ export function App(): ReactNode {
           showDetails={() => setCurrentPhase('details')}
           showAdvanced={() => setCurrentPhase('advanced')}
           showCalibratePage={() => setCurrentPhase('calibrate')}
+          onChangeBoat={() => setCurrentPhase('gallery')}
         />
       )}
 
       <Suspense
         fallback={
-          <div className="min-h-screen flex items-center justify-center bg-slate-950 text-sky-300 text-sm font-semibold">
+          <div className="min-h-[40vh] flex items-center justify-center text-[#0369A1] dark:text-[#7DD3FC] text-sm font-semibold">
             Loading…
           </div>
         }
       >
         {currentPhase === 'demo' && (
-        <DemoMode
-          currentLanguage={currentLanguage}
-          onBack={() => setCurrentPhase(selectedBoat ? 'check' : 'home')}
-          onScenarioSelect={handleDemoScenario}
-        />
-      )}
+          <DemoMode
+            currentLanguage={currentLanguage}
+            onBack={() => setCurrentPhase(selectedBoat ? 'check' : 'home')}
+            onScenarioSelect={handleDemoScenario}
+          />
+        )}
 
-      {currentPhase === 'details' && activeBoat && currentPhysics && (
-        <Details
-          physics={currentPhysics}
-          boat={activeBoat}
-          load={load}
-          currentLanguage={currentLanguage}
-          onBack={() => setCurrentPhase('check')}
-          onAdvanced={() => setCurrentPhase('advanced')}
-          onOpenStudio={() => setCurrentPhase('studio')}
-        />
-      )}
+        {currentPhase === 'details' && activeBoat && currentPhysics && (
+          <Details
+            physics={currentPhysics}
+            boat={activeBoat}
+            load={load}
+            currentLanguage={currentLanguage}
+            onBack={() => setCurrentPhase('check')}
+            onAdvanced={() => setCurrentPhase('advanced')}
+            onOpenStudio={() => setCurrentPhase('studio')}
+          />
+        )}
 
-      {currentPhase === 'studio' && (
-        <HullStudio
-          initialBoat={activeBoat}
-          customBoats={customBoats}
-          onCustomBoatsChanged={refreshCustomBoats}
-          onUseInCheck={(prototypeBoat) => {
-            setSelectedBoat(prototypeBoat);
-            setCalibratedGM(null);
-            setCurrentPhase('check');
-          }}
-          onBack={() => setCurrentPhase(selectedBoat ? 'check' : 'home')}
-        />
-      )}
+        {currentPhase === 'studio' && (
+          <HullStudio
+            initialBoat={activeBoat}
+            customBoats={customBoats}
+            onCustomBoatsChanged={refreshCustomBoats}
+            onUseInCheck={(prototypeBoat) => {
+              setSelectedBoat(prototypeBoat);
+              setCalibratedGM(null);
+              setCurrentPhase('check');
+            }}
+            onBack={() => setCurrentPhase(selectedBoat ? 'check' : 'home')}
+          />
+        )}
 
-      {currentPhase === 'calibrate' && activeBoat && currentPhysics && (
-        <Calibrate
-          boat={activeBoat}
-          load={load}
-          physics={currentPhysics}
-          currentLanguage={currentLanguage}
-          onComplete={handleCalibrationComplete}
-          onCancel={() => {
-            setShowCalibration(false);
-            setCurrentPhase('check');
-          }}
-        />
-      )}
+        {currentPhase === 'calibrate' && activeBoat && currentPhysics && (
+          <Calibrate
+            boat={activeBoat}
+            load={load}
+            physics={currentPhysics}
+            currentLanguage={currentLanguage}
+            onComplete={handleCalibrationComplete}
+            onCancel={() => {
+              setShowCalibration(false);
+              setCurrentPhase('check');
+            }}
+          />
+        )}
 
-      {currentPhase === 'advanced' && activeBoat && currentPhysics && (
-        <AdvancedStability
-          physics={currentPhysics}
-          boat={activeBoat}
-          load={load}
-          currentLanguage={currentLanguage}
-          onBack={() => setCurrentPhase('check')}
-        />
-      )}
+        {currentPhase === 'advanced' && activeBoat && currentPhysics && (
+          <AdvancedStability
+            physics={currentPhysics}
+            boat={activeBoat}
+            load={load}
+            currentLanguage={currentLanguage}
+            onBack={() => setCurrentPhase('check')}
+          />
+        )}
 
-      {currentPhase === 'about' && (
-        <About
-          currentLanguage={currentLanguage}
-          onBack={() => setCurrentPhase('home')}
-          onOpenGallery={() => setCurrentPhase('gallery')}
-          onOpenTutorial={() => setCurrentPhase('tutorial')}
-        />
-      )}
+        {currentPhase === 'about' && (
+          <About
+            currentLanguage={currentLanguage}
+            onBack={() => setCurrentPhase('home')}
+            onOpenGallery={() => setCurrentPhase('gallery')}
+            onOpenTutorial={() => setCurrentPhase('tutorial')}
+          />
+        )}
 
-      {currentPhase === 'gallery' && (
-        <BoatGallery
-          currentLanguage={currentLanguage}
-          onLanguageChange={handleLanguageChange}
-          onBack={() => setCurrentPhase('home')}
-          onSelectBoat={(boat) => {
-            setSelectedBoat(boat);
-            setCalibratedGM(null);
-            setCurrentPhase('check');
-          }}
-        />
-      )}
-
-      {currentPhase === 'faq' && (
-        <FAQ currentLanguage={currentLanguage} onBack={() => setCurrentPhase('home')} />
-      )}
-
-      {currentPhase === 'history' && (
-        <History
-          currentLanguage={currentLanguage}
-          onBack={() => setCurrentPhase('home')}
-          onSelectSession={(session) => {
-            const boat = _boats.find(b => b.id === session.boatId);
-            if (boat) {
+        {currentPhase === 'gallery' && (
+          <BoatGallery
+            currentLanguage={currentLanguage}
+            onBack={() => setCurrentPhase('home')}
+            onSelectBoat={(boat) => {
               setSelectedBoat(boat);
-              setLoad(session.load);
-              setCalibratedGM({ gm: session.physics.GM, confidence: 1 });
-              setCurrentPhase('details');
-            } else {
-              setCurrentPhase('home');
-            }
-          }}
-        />
-      )}
+              setCalibratedGM(null);
+              setCurrentPhase('check');
+            }}
+          />
+        )}
 
-      {currentPhase === 'contact' && (
-        <Contact currentLanguage={currentLanguage} onBack={() => setCurrentPhase('home')} />
-      )}
+        {currentPhase === 'faq' && (
+          <FAQ currentLanguage={currentLanguage} onBack={() => setCurrentPhase('home')} />
+        )}
 
-      {currentPhase === 'tutorial' && (
-        <Tutorial
-          currentLanguage={currentLanguage}
-          onBack={() => setCurrentPhase('home')}
-          onComplete={() => setCurrentPhase('home')}
-        />
-      )}
+        {currentPhase === 'history' && (
+          <History
+            currentLanguage={currentLanguage}
+            onBack={() => setCurrentPhase('home')}
+            onSelectSession={(session) => {
+              const boat = _boats.find((b) => b.id === session.boatId);
+              if (boat) {
+                setSelectedBoat(boat);
+                setLoad(session.load);
+                setCalibratedGM({ gm: session.physics.GM, confidence: 1 });
+                setCurrentPhase('details');
+              } else {
+                setCurrentPhase('home');
+              }
+            }}
+          />
+        )}
 
-      {currentPhase === 'region' && (
-        <RegionGuide
-          currentLanguage={currentLanguage}
-          onBack={() => setCurrentPhase('home')}
-          onSelectBoat={(boat) => {
-            setSelectedBoat(boat);
-            setCalibratedGM(null);
-            setCurrentPhase('check');
-          }}
-        />
-      )}
+        {currentPhase === 'contact' && (
+          <Contact currentLanguage={currentLanguage} onBack={() => setCurrentPhase('home')} />
+        )}
+
+        {currentPhase === 'tutorial' && (
+          <Tutorial
+            currentLanguage={currentLanguage}
+            onBack={() => setCurrentPhase('home')}
+            onComplete={() => setCurrentPhase('home')}
+          />
+        )}
+
+        {currentPhase === 'region' && (
+          <RegionGuide
+            currentLanguage={currentLanguage}
+            onBack={() => setCurrentPhase('home')}
+            onSelectBoat={(boat) => {
+              setSelectedBoat(boat);
+              setCalibratedGM(null);
+              setCurrentPhase('check');
+            }}
+          />
+        )}
       </Suspense>
-    </div>
+    </AppShell>
   );
 }
