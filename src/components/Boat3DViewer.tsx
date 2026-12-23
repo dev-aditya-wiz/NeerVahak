@@ -16,9 +16,34 @@ import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
 import * as THREE from 'three';
 import type { BoatSpec, PhysicsResult, LoadState, LoadItem } from '../engine/types';
 import { resolveDeckType } from '../engine/stability';
-import { getBoat3DImageUrl, getLocalizedBoatName } from './AnimatedBoat3D';
 import { t } from '../i18n/translations';
 import { ErrorBoundary } from './ErrorBoundary';
+
+export const BOAT_3D_ASSET_VERSION = '3';
+
+const KNOWN_3D_IDS = new Set([
+  'kattumaram',
+  'dugout_canoe',
+  'plank_vallam',
+  'masula_boat',
+  'coracle',
+  'padagu',
+  'hodi',
+  'chandipur_boat',
+]);
+
+export function getBoat3DImageUrl(boat?: BoatSpec | null): string {
+  const id = boat?.id;
+  if (id && KNOWN_3D_IDS.has(id)) {
+    return `/boats/3d/${id}.png?v=${BOAT_3D_ASSET_VERSION}`;
+  }
+  return `/boats/3d/hodi.png?v=${BOAT_3D_ASSET_VERSION}`;
+}
+
+export function getLocalizedBoatName(boat: BoatSpec, lang = 'en'): string {
+  const localMap = boat.nameLocal as Record<string, string> | undefined;
+  return localMap?.[lang] || localMap?.en || boat.name;
+}
 
 const CARGO_COLORS: Record<LoadItem['type'], string> = {
   catch: '#38bdf8',
@@ -81,16 +106,16 @@ const WATER_FRAGMENT_SHADER = /* glsl */ `
 `;
 
   // Shared wave elevation helper (must match WATER_VERTEX_SHADER at position 0,0)
-  const WAVE_AMP = 0.032;
+  export const WAVE_AMP = 0.032;
 
-  function sampleWaveElevationAtOrigin(tClock: number, waveAmp: number): number {
+  export function sampleWaveElevationAtOrigin(tClock: number, waveAmp: number): number {
     const w1 = Math.sin(tClock * 1.35) * Math.cos(tClock * 0.85);
     const w2 = Math.sin(-tClock * 1.8) * 0.45;
     const w3 = Math.cos(tClock * 1.15) * 0.2;
     return (w1 + w2 + w3) * waveAmp;
   }
 
-  function DynamicWaterPlane({
+  export function DynamicWaterPlane({
     waveAmp = WAVE_AMP,
     hullL = 6,
     hullB = 1.8,
@@ -756,7 +781,7 @@ function PlankedCraftCAD({
   );
 }
 
-function HullMesh({ boat, depth }: { boat: BoatSpec; depth: number }): ReactNode {
+export function HullMesh({ boat, depth }: { boat: BoatSpec; depth: number }): ReactNode {
   if (boat.id === 'kattumaram') {
     return <KattumaramCAD L={boat.L} B={boat.B} depth={depth} />;
   }
@@ -972,7 +997,7 @@ export const Boat3DViewer = ({
   currentLanguage?: string;
 }): ReactNode => {
   const [showLegend, setShowLegend] = useState(true);
-  const [viewMode, setViewMode] = useState<'studio' | 'cad'>('studio');
+  const [viewMode, setViewMode] = useState<'studio' | 'cad'>('cad');
   const camDist = Math.max(4.6, boat.L * 0.88);
   const depth = boat.depth ?? boat.T * 1.5;
   const effectiveDraft = physics.effectiveDraft ?? boat.T;
@@ -1191,20 +1216,20 @@ export const Boat3DViewer = ({
       </div>
 
       {/* Bottom Stats Overlay */}
-      <div className="absolute bottom-3 left-3 right-3 z-20 flex justify-between gap-2 pointer-events-none">
-        <div className="bg-slate-950/80 backdrop-blur-md border border-sky-400/30 rounded-xl px-3 py-2">
-          <p className="text-[10px] text-sky-300 font-bold uppercase tracking-tight m-0">
+      <div className="absolute bottom-3 left-3 right-3 z-20 flex items-end justify-between gap-2 pointer-events-none">
+        <div className="bg-slate-950/82 backdrop-blur-md border border-sky-400/30 rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 max-w-[54%]">
+          <p className="text-[10px] text-sky-300 font-bold uppercase tracking-tight m-0 leading-tight">
             {t('draftLabel', currentLanguage)} {effectiveDraft.toFixed(2)}m • {t('freeboardLabel', currentLanguage)}{' '}
             {freeboardCm.toFixed(0)}cm
           </p>
-          <p className="text-sm font-bold text-white uppercase m-0">{localizedBoatName}</p>
+          <p className="text-xs sm:text-sm font-bold text-white uppercase m-0 truncate mt-0.5">{localizedBoatName}</p>
         </div>
-        <div className="bg-slate-950/80 backdrop-blur-md border border-sky-400/30 rounded-xl px-3 py-2 text-right">
-          <p className="text-[10px] text-sky-300 font-bold uppercase tracking-tight m-0">
+        <div className="bg-slate-950/82 backdrop-blur-md border border-sky-400/30 rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 text-right shrink-0">
+          <p className="text-[10px] text-sky-300 font-bold uppercase tracking-tight m-0 leading-tight">
             {t('realTimeStability', currentLanguage)}
           </p>
           <p
-            className={`text-sm font-bold m-0 ${
+            className={`text-xs sm:text-sm font-bold m-0 whitespace-nowrap mt-0.5 ${
               physics.verdict === 'safe'
                 ? 'text-emerald-400'
                 : physics.verdict === 'caution'
