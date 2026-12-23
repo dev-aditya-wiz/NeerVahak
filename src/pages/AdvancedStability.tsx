@@ -145,6 +145,7 @@ export function AdvancedStability({
           physics={previewPhysics}
           load={load}
           previewHeelDeg={previewHeelDeg}
+          currentLanguage={_currentLanguage}
           className="h-[340px] rounded-xl"
         />
 

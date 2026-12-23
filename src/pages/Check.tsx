@@ -709,6 +709,7 @@ export function Check({
                   boat={boat}
                   physics={physics}
                   load={load}
+                  currentLanguage={currentLanguage}
                   className="h-[360px] sm:h-[420px] rounded-2xl"
                 />
               </Suspense>

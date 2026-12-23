@@ -359,6 +359,79 @@
   animation: neervahakCausticSheen 18s ease-in-out infinite;
 }
 
+/* Museum-grade 3D boat stage motion (GPU-composited) */
+@keyframes nvBoatBob {
+  0%, 100% {
+    transform: translate3d(0, 0px, 0) rotateZ(-0.6deg);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0) rotateZ(0.75deg);
+  }
+}
+
+@keyframes nvShadowBreathe {
+  0%, 100% {
+    transform: scale(1, 1);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(0.92, 0.88);
+    opacity: 0.48;
+  }
+}
+
+@keyframes nvRippleExpand {
+  0% {
+    transform: translate(-50%, -50%) scale(0.72, 0.72);
+    opacity: 0.46;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.38, 1.38);
+    opacity: 0;
+  }
+}
+
+@keyframes nvWaterlineDrift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-4%, 2px, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.nv-boat-bob {
+  animation: nvBoatBob 4.8s ease-in-out infinite;
+  will-change: transform;
+}
+
+.nv-shadow-breathe {
+  animation: nvShadowBreathe 4.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.nv-ripple-ring {
+  transform: translate(-50%, -50%) scale(0.72, 0.72);
+  opacity: 0;
+  animation: nvRippleExpand 4.2s cubic-bezier(0.22, 1, 0.36, 1) both infinite;
+  will-change: transform, opacity;
+}
+
+.nv-ripple-ring-delayed {
+  transform: translate(-50%, -50%) scale(0.72, 0.72);
+  opacity: 0;
+  animation: nvRippleExpand 4.2s cubic-bezier(0.22, 1, 0.36, 1) 2.1s both infinite;
+  will-change: transform, opacity;
+}
+
+.nv-waterline-drift {
+  animation: nvWaterlineDrift 9s ease-in-out infinite;
+  will-change: transform;
+}
+
 /* Clean maritime scrollbars */
 @media print {
   .no-print {

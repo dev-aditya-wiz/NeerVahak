@@ -46,6 +46,7 @@ export function BoatGallery({
   const [selectedRegion, setSelectedRegion] = useState<string>('');
   const [selectedDeckType, setSelectedDeckType] = useState<'all' | 'open' | 'decked'>('all');
   const [previewBoat, setPreviewBoat] = useState<BoatSpec | null>(null);
+  const [activePreviewBoat, setActivePreviewBoat] = useState<BoatSpec | null>(null);
 
   const filteredBoats = useMemo(() => {
     return _boats.filter((boat) => {
@@ -196,7 +197,10 @@ export function BoatGallery({
                     <ActionButton
                       variant="outline"
                       size="sm"
-                      onClick={() => setPreviewBoat(boat)}
+                      onClick={() => {
+                        setPreviewBoat(boat);
+                        setActivePreviewBoat(boat);
+                      }}
                     >
                       <Eye className="w-4 h-4" />
                       <span>{t('view3D', currentLanguage)}</span>
@@ -220,25 +224,34 @@ export function BoatGallery({
       {previewBoat &&
         createPortal(
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1522]/70"
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0B1522]/75 backdrop-blur-sm"
             role="dialog"
             aria-modal="true"
-            aria-label="3D Vessel Preview"
-            onClick={() => setPreviewBoat(null)}
+            aria-label={t('preview3D', currentLanguage)}
+            onClick={() => {
+              setPreviewBoat(null);
+              setActivePreviewBoat(null);
+            }}
           >
             <div
-              className="w-full max-w-2xl rounded-2xl bg-[#FFFFFF] dark:bg-[#132236] border border-[#CBD5E1] dark:border-[#263B54] p-4 space-y-3"
+              className="w-full max-w-2xl max-h-[94vh] overflow-y-auto rounded-2xl bg-[#FFFFFF] dark:bg-[#132236] border border-[#CBD5E1] dark:border-[#263B54] p-4 space-y-3 shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="flex items-center justify-between">
-                <h2 className="text-base font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
-                  {t('preview3D', currentLanguage)} — {previewBoat.nameLocal?.[currentLanguage as keyof typeof previewBoat.nameLocal] || previewBoat.name}
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC] truncate">
+                  {t('preview3D', currentLanguage)} —{' '}
+                  {(activePreviewBoat ?? previewBoat).nameLocal?.[
+                    currentLanguage as keyof typeof previewBoat.nameLocal
+                  ] || (activePreviewBoat ?? previewBoat).name}
                 </h2>
                 <button
                   type="button"
-                  onClick={() => setPreviewBoat(null)}
+                  onClick={() => {
+                    setPreviewBoat(null);
+                    setActivePreviewBoat(null);
+                  }}
                   aria-label="Close 3D Preview"
-                  className="min-h-[44px] min-w-[44px] rounded-lg border border-[#CBD5E1] dark:border-[#263B54] flex items-center justify-center text-[#0F172A] dark:text-[#F8FAFC] cursor-pointer"
+                  className="min-h-[44px] min-w-[44px] shrink-0 rounded-lg border border-[#CBD5E1] dark:border-[#263B54] flex items-center justify-center text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#F1F5F9] dark:hover:bg-[#1E334D] transition-colors cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -250,7 +263,12 @@ export function BoatGallery({
                   </div>
                 }
               >
-                <LazyAnimatedBoat3D model={previewBoat} showFigureSwitcher />
+                <LazyAnimatedBoat3D
+                  model={previewBoat}
+                  currentLanguage={currentLanguage}
+                  showFigureSwitcher
+                  onActiveBoatChange={(nextBoat) => setActivePreviewBoat(nextBoat)}
+                />
               </Suspense>
             </div>
           </div>,
