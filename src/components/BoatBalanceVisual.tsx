@@ -25,7 +25,7 @@ export function BoatBalanceVisual({
   currentLanguage,
   className = '',
 }: BoatBalanceVisualProps): ReactNode {
-  const { tiltDeg, portKg, stbdKg, freeboardRatio } = useMemo(() => {
+  const { tiltDeg, portKg, stbdKg, freeboardRatio, freeboardCm } = useMemo(() => {
     let port = 0;
     let stbd = 0;
     let moment = 0;
@@ -43,10 +43,11 @@ export function BoatBalanceVisual({
 
     const depth = boat.depth ?? boat.T * 1.5;
     const draft = physics.effectiveDraft ?? boat.T;
-    const freeRatio = Math.max(0, Math.min(1, (depth - draft) / Math.max(0.2, depth)));
+    const fbCm = physics.wolfson?.freeboardCm ?? Math.max(0, depth - draft) * 100;
+    const freeRatio = Math.max(0, Math.min(1, fbCm / Math.max(20, depth * 100)));
 
-    return { tiltDeg: deg, portKg: port, stbdKg: stbd, freeboardRatio: freeRatio };
-  }, [load.items, boat.B, boat.T, boat.depth, physics.displacement, physics.GM, physics.effectiveDraft]);
+    return { tiltDeg: deg, portKg: port, stbdKg: stbd, freeboardRatio: freeRatio, freeboardCm: fbCm };
+  }, [load.items, boat.B, boat.T, boat.depth, physics.displacement, physics.GM, physics.effectiveDraft, physics.wolfson?.freeboardCm]);
 
   const verdict = physics.verdict;
   const moodLabel =
@@ -65,7 +66,11 @@ export function BoatBalanceVisual({
       ? t('kidTakeWeightOff', currentLanguage)
       : t('kidBalanced', currentLanguage);
 
-  const sinkPx = Math.round((1 - freeboardRatio) * 18);
+  // Map freeboardRatio directly onto hull height so SVG waterline intersects only submerged draft
+  // Waterline top = 98px (h-11 = 44px from bottom of h-36=144px → y=100px).
+  // In SVG viewBox 320×130 (h-32 = 128px, centered at y=8px), gunwale=y53(61px), keel=y105(113px).
+  // At 50% freeboard, midline y=79(87px) sits 13px above waterline y=100px -> translateY(+13px).
+  const sinkPx = Math.max(-8, Math.min(16, Math.round(24 - freeboardRatio * 34)));
   const badgeColors =
     verdict === 'safe'
       ? 'bg-[#DCFCE7] dark:bg-[#0B331E] border-[#15803D] dark:border-[#22C55E] text-[#14532D] dark:text-[#BBF7D0]'
@@ -116,12 +121,12 @@ export function BoatBalanceVisual({
           aria-hidden="true"
         />
 
-        {/* Waterline Horizon */}
-        <div className="absolute inset-x-0 bottom-0 h-12 bg-[#0369A1]/18 dark:bg-[#0369A1]/35 border-t-2 border-[#0369A1] dark:border-[#38BDF8]" />
+        {/* Back Waterline Horizon (behind hull) */}
+        <div className="absolute inset-x-0 bottom-0 z-0 h-11 bg-[#0369A1]/20 dark:bg-[#0369A1]/38 border-t-2 border-[#0369A1] dark:border-[#38BDF8]" />
 
         <svg
           viewBox="0 0 320 130"
-          className="w-64 h-32 transition-transform duration-300 ease-out"
+          className="relative z-10 w-64 h-32 transition-transform duration-300 ease-out"
           style={{
             transform: `translateY(${sinkPx}px) rotate(${tiltDeg.toFixed(1)}deg)`,
             transformOrigin: '160px 80px',
@@ -148,12 +153,18 @@ export function BoatBalanceVisual({
           <line x1="160" y1="28" x2="160" y2="53" stroke="#0F172A" strokeWidth="2.5" strokeLinecap="round" className="dark:stroke-[#F8FAFC]" />
           <polygon points="160,29 180,37 160,44" fill="#0369A1" stroke="#0F172A" strokeWidth="1" />
         </svg>
+
+        {/* Subtle Foreground Waterline Kiss (only tints submerged draft) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-11 bg-gradient-to-t from-[#0369A1]/26 to-[#38BDF8]/10 border-t border-[#38BDF8]/55"
+        />
       </div>
 
       <div className="flex items-center justify-between text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">
         <span>{t('kidWaterGap', currentLanguage)}</span>
         <span className="font-mono font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
-          {Math.round(freeboardRatio * 100)}%
+          {Math.round(freeboardCm)} cm ({Math.round(freeboardRatio * 100)}%)
         </span>
       </div>
     </div>

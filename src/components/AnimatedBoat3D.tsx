@@ -266,25 +266,25 @@ export function AnimatedBoat3D({
           <div className="absolute left-1/2 top-[44%] -translate-x-1/2 -translate-y-1/2 w-[54%] h-[54%] rounded-full border border-sky-300/[0.07]" />
         </div>
 
-        {/* Layer 1: Animated Ocean Caustics & Waterline Horizon */}
+        {/* Layer 1: Back Ocean Layer (z-0) — Calm horizon behind the floating boat */}
         <div
           aria-hidden="true"
           style={{
             transform: `translate3d(${(-tilt.ry * 0.28).toFixed(1)}px, ${(tilt.rx * 0.22).toFixed(1)}px, -32px)`,
             transition: isDragging ? 'none' : 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)',
           }}
-          className="pointer-events-none absolute inset-x-[-8%] bottom-0 h-[40%]"
+          className="pointer-events-none absolute inset-x-[-8%] bottom-0 z-0 h-[35%]"
         >
-          <div className="absolute inset-0 bg-gradient-to-t from-[#025587]/65 via-[#0284C7]/28 to-transparent border-t border-sky-300/20" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#025587]/78 via-[#0284C7]/35 to-transparent border-t border-sky-300/30" />
           <div className="neervahak-caustic-sheen absolute inset-0 opacity-45 mix-blend-screen" />
           <svg
             viewBox="0 0 800 80"
             preserveAspectRatio="none"
-            className="nv-waterline-drift absolute -top-3 left-0 w-[112%] h-7 opacity-40"
+            className="nv-waterline-drift absolute -top-3 left-0 w-[112%] h-7 opacity-45"
           >
             <path
-              d="M0,40 Q100,12 200,40 T400,40 T600,40 T800,40 L800,80 L0,80 Z"
-              fill="rgba(56,189,248,0.22)"
+              d="M0,40 Q100,14 200,40 T400,40 T600,40 T800,40 L800,80 L0,80 Z"
+              fill="rgba(56,189,248,0.2)"
             />
             <path
               d="M0,46 Q100,26 200,46 T400,46 T600,46 T800,46"
@@ -335,8 +335,8 @@ export function AnimatedBoat3D({
           <span>{t('dragToInspect3D', currentLanguage)}</span>
         </div>
 
-        {/* Interactive 3D Transformed Stage (Layers 2 & 3) */}
-        <div className="relative z-10 w-full h-full flex items-center justify-center px-5 sm:px-8 pt-10 pb-12">
+        {/* Interactive 3D Transformed Stage (Layers 2 & 3) — Floats ON the waterline */}
+        <div className="relative z-10 w-full h-full flex items-center justify-center px-5 sm:px-8 pt-9 pb-14">
           <div
             style={{
               transform: `rotateX(${tilt.rx.toFixed(2)}deg) rotateY(${tilt.ry.toFixed(2)}deg) scale(${zoom})`,
@@ -397,6 +397,25 @@ export function AnimatedBoat3D({
               </div>
             </div>
           </div>
+        </div>
+
+        {/* Foreground Waterline Foam Kiss (z-20): subtly laps only bottom 18–22% */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[22%] bg-gradient-to-t from-[#034a73]/52 via-[#0284C7]/16 to-transparent"
+        >
+          <svg
+            viewBox="0 0 800 32"
+            preserveAspectRatio="none"
+            className="nv-waterline-drift absolute -top-2 left-0 w-[114%] h-5 opacity-65"
+          >
+            <path
+              d="M0,18 Q100,4 200,18 T400,18 T600,18 T800,18"
+              fill="none"
+              stroke="rgba(224,242,254,0.62)"
+              strokeWidth="1.8"
+            />
+          </svg>
         </div>
 
         {/* Bottom Caption Pill */}

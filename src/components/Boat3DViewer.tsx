@@ -80,48 +80,58 @@ const WATER_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
-function DynamicWaterPlane({
-  waveAmp = 0.04,
-  hullL = 6,
-  hullB = 1.8,
-}: {
-  waveAmp?: number;
-  hullL?: number;
-  hullB?: number;
-}): ReactNode {
-  const materialRef = useRef<THREE.ShaderMaterial>(null);
+  // Shared wave elevation helper (must match WATER_VERTEX_SHADER at position 0,0)
+  const WAVE_AMP = 0.032;
 
-  const uniforms = useMemo(
-    () => ({
-      uTime: { value: 0 },
-      uWaveAmp: { value: waveAmp },
-      uHullHalf: { value: new THREE.Vector2(hullL * 0.44, hullB * 0.44) },
-    }),
-    [waveAmp, hullL, hullB]
-  );
+  function sampleWaveElevationAtOrigin(tClock: number, waveAmp: number): number {
+    const w1 = Math.sin(tClock * 1.35) * Math.cos(tClock * 0.85);
+    const w2 = Math.sin(-tClock * 1.8) * 0.45;
+    const w3 = Math.cos(tClock * 1.15) * 0.2;
+    return (w1 + w2 + w3) * waveAmp;
+  }
 
-  useFrame((state) => {
-    if (materialRef.current) {
-      materialRef.current.uniforms.uTime.value = state.clock.elapsedTime;
-      materialRef.current.uniforms.uHullHalf.value.set(hullL * 0.44, hullB * 0.44);
-    }
-  });
+  function DynamicWaterPlane({
+    waveAmp = WAVE_AMP,
+    hullL = 6,
+    hullB = 1.8,
+  }: {
+    waveAmp?: number;
+    hullL?: number;
+    hullB?: number;
+  }): ReactNode {
+    const materialRef = useRef<THREE.ShaderMaterial>(null);
 
-  return (
-    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
-      <planeGeometry args={[24, 24, 52, 52]} />
-      <shaderMaterial
-        ref={materialRef}
-        vertexShader={WATER_VERTEX_SHADER}
-        fragmentShader={WATER_FRAGMENT_SHADER}
-        uniforms={uniforms}
-        transparent
-        depthWrite={false}
-        side={THREE.DoubleSide}
-      />
-    </mesh>
-  );
-}
+    const uniforms = useMemo(
+      () => ({
+        uTime: { value: 0 },
+        uWaveAmp: { value: waveAmp },
+        uHullHalf: { value: new THREE.Vector2(hullL * 0.46, hullB * 0.46) },
+      }),
+      [waveAmp, hullL, hullB]
+    );
+
+    useFrame((state) => {
+      if (materialRef.current) {
+        materialRef.current.uniforms.uTime.value = state.clock.elapsedTime;
+        materialRef.current.uniforms.uHullHalf.value.set(hullL * 0.46, hullB * 0.46);
+      }
+    });
+
+    return (
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
+        <planeGeometry args={[24, 24, 52, 52]} />
+        <shaderMaterial
+          ref={materialRef}
+          vertexShader={WATER_VERTEX_SHADER}
+          fragmentShader={WATER_FRAGMENT_SHADER}
+          uniforms={uniforms}
+          transparent
+          depthWrite={false}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+    );
+  }
 
 /* -------------------------------------------------------------------------- */
 /* Procedural Authentic Indian Fishing Craft Hull Builder (Three.js)          */
@@ -350,11 +360,11 @@ function KattumaramCAD({ L, B, depth }: { L: number; B: number; depth: number })
         const u = i / 14;
         const s = u * 2 - 1;
         const x = s * (L / 2) * (1 - centerCurve * 0.04);
-        // Upswept curved prow logs converging slightly at the bow
-        const bowLift = s > 0.15 ? Math.pow((s - 0.15) / 0.85, 2.0) * (depth * 0.92) : 0;
-        const sternLift = s < -0.5 ? Math.pow((-s - 0.5) / 0.5, 2.0) * (depth * 0.12) : 0;
+        // Upswept curved prow logs converging slightly at the bow (keel strictly at y = 0)
+        const bowLift = s > 0.15 ? Math.pow((s - 0.15) / 0.85, 2.0) * (depth * 0.82) : 0;
+        const sternLift = s < -0.5 ? Math.pow((-s - 0.5) / 0.5, 2.0) * (depth * 0.1) : 0;
         const converge = s > 0.25 ? 1 - Math.pow((s - 0.25) / 0.75, 1.8) * 0.72 : 1;
-        pts.push(new THREE.Vector3(x, logR + bowLift + sternLift, zOff * converge));
+        pts.push(new THREE.Vector3(x, logR * 0.94 + bowLift + sternLift, zOff * converge));
       }
       const curve = new THREE.CatmullRomCurve3(pts);
       return new THREE.TubeGeometry(curve, 24, logR * 0.94, 12, false);
@@ -522,9 +532,9 @@ function PlankedCraftCAD({
         return {
           L,
           B,
-          depth: depth * 1.06,
-          bowSheer: depth * 0.58,
-          sternSheer: depth * 0.54,
+          depth,
+          bowSheer: depth * 0.56,
+          sternSheer: depth * 0.52,
           bowFullness: 0.82,
           sectionExp: 0.56,
           hullColorHex: '#7c5333',
@@ -538,9 +548,9 @@ function PlankedCraftCAD({
         return {
           L,
           B,
-          depth: depth * 1.05,
-          bowSheer: depth * 0.82,
-          sternSheer: depth * 0.56,
+          depth,
+          bowSheer: depth * 0.78,
+          sternSheer: depth * 0.54,
           bowFullness: 0.72,
           sectionExp: 0.52,
           hullColorHex: '#15803d',
@@ -573,7 +583,7 @@ function PlankedCraftCAD({
         return {
           L,
           B,
-          depth: depth * 1.04,
+          depth,
           bowSheer: depth * 0.52,
           sternSheer: depth * 0.42,
           bowFullness: 0.76,
@@ -877,16 +887,21 @@ export const BoatHologram = ({
   load,
   previewHeelDeg,
   showMarkers = true,
+  waveAmp = WAVE_AMP,
 }: {
   boat: BoatSpec;
   physics: PhysicsResult;
   load: LoadState;
   previewHeelDeg?: number;
   showMarkers?: boolean;
+  waveAmp?: number;
 }): ReactNode => {
   const groupRef = useRef<THREE.Group>(null);
   const depth = boat.depth ?? boat.T * 1.5;
   const effectiveDraft = physics.effectiveDraft ?? boat.T;
+  // Guarantee realistic flotation: hull gunwale, deck, and cargo stay clearly above y=0
+  const maxDraftRatio = physics.verdict === 'danger' ? 0.78 : 0.62;
+  const visualDraft = Math.max(0.08, Math.min(effectiveDraft, depth * maxDraftRatio));
 
   const { staticHeelRad, staticTrimRad } = useMemo(() => {
     let transverseMomentKgM = 0;
@@ -917,18 +932,21 @@ export const BoatHologram = ({
     const period = Number.isFinite(physics.rollPeriod) ? Math.max(1.2, Math.min(10, physics.rollPeriod)) : 6;
     const omega = (2 * Math.PI) / period;
     const waveRock =
-      previewHeelDeg && previewHeelDeg > 0 ? Math.sin(tClock * omega) * 0.015 : Math.sin(tClock * omega) * 0.038;
+      previewHeelDeg && previewHeelDeg > 0 ? Math.sin(tClock * omega) * 0.014 : Math.sin(tClock * omega) * 0.036;
 
     const targetHeel = staticHeelRad + waveRock;
-    const targetTrim = -staticTrimRad + Math.cos(tClock * omega * 0.7) * 0.01;
+    const targetTrim = -staticTrimRad + Math.cos(tClock * omega * 0.7) * 0.009;
+    // Buoyant heave rides ON top of wave crests synced to the ocean shader at (0,0)
+    const waveHeave = sampleWaveElevationAtOrigin(tClock, waveAmp) + 0.045;
 
     groupRef.current.rotation.x += (targetHeel - groupRef.current.rotation.x) * 0.12;
     groupRef.current.rotation.z += (targetTrim - groupRef.current.rotation.z) * 0.12;
+    groupRef.current.position.y += (waveHeave - groupRef.current.position.y) * 0.18;
   });
 
   return (
     <group ref={groupRef}>
-      <group position={[0, -effectiveDraft, 0]}>
+      <group position={[0, -visualDraft, 0]}>
         <HullMesh boat={boat} depth={depth} />
         <WolfsonHullMark boat={boat} physics={physics} depth={depth} />
         <CargoCrates boat={boat} load={load} depth={depth} />
@@ -976,7 +994,9 @@ export const Boat3DViewer = ({
   }, [load.items, boat.B, physics.displacement, physics.GM, previewHeelDeg]);
 
   const imgSrc = getBoat3DImageUrl(boat);
-  const waterHeightPct = Math.round(28 + draftRatio * 18);
+  // Keep boat visibly floating ON the waterline: safe visual sink from -8px (light) to +14px (heavy)
+  const sinkPx = Math.max(-8, Math.min(14, Math.round(-8 + draftRatio * 22)));
+  const frontWaterPct = Math.round(18 + draftRatio * 8); // 18%–25%, kisses only submerged lower keel
 
   return (
     <div
@@ -985,39 +1005,38 @@ export const Boat3DViewer = ({
       {viewMode === 'studio' ? (
         <div
           style={{ perspective: '1200px' }}
-          className="relative h-full w-full flex items-center justify-center px-6 pb-14 pt-12 select-none"
+          className="relative h-full w-full flex items-center justify-center px-6 pb-16 pt-10 select-none"
         >
           {/* Ambient studio rim glow */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_40%,rgba(56,189,248,0.22),transparent_62%)]"
+            className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_50%_38%,rgba(56,189,248,0.22),transparent_62%)]"
           />
 
-          {/* Translucent Animated Ocean Waterline Band */}
+          {/* BACK Ocean Layer (z-0): Distant horizon behind the floating boat */}
           <div
             aria-hidden="true"
-            style={{ height: `${waterHeightPct}%` }}
-            className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#025587]/80 via-[#0284C7]/48 to-[#38BDF8]/24 border-t-2 border-sky-300/65 backdrop-blur-[1px] transition-all duration-500"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[36%] bg-gradient-to-t from-[#025587]/82 via-[#0284C7]/40 to-transparent border-t border-sky-300/35"
           >
             <div className="neervahak-caustic-sheen absolute inset-0 opacity-45 mix-blend-screen" />
             <svg
               viewBox="0 0 800 40"
               preserveAspectRatio="none"
-              className="nv-waterline-drift absolute -top-2.5 left-0 w-[112%] h-5 opacity-55"
+              className="nv-waterline-drift absolute -top-2.5 left-0 w-[112%] h-5 opacity-45"
             >
               <path
-                d="M0,20 Q100,4 200,20 T400,20 T600,20 T800,20"
+                d="M0,20 Q100,6 200,20 T400,20 T600,20 T800,20"
                 fill="none"
-                stroke="rgba(224,242,254,0.65)"
-                strokeWidth="2"
+                stroke="rgba(186,230,253,0.55)"
+                strokeWidth="1.75"
               />
             </svg>
           </div>
 
-          {/* Live Tilting 3D Studio Boat with Grounded Keel Shadow & Ripple Rings */}
+          {/* Live Floating 3D Studio Boat (z-10) riding ON the water surface */}
           <div
             style={{
-              transform: `translate3d(0, ${Math.round((draftRatio - 0.45) * 28)}px, 0) rotate(${heelDeg.toFixed(1)}deg) rotateX(4deg)`,
+              transform: `translate3d(0, ${sinkPx}px, 0) rotate(${heelDeg.toFixed(1)}deg) rotateX(4deg)`,
               transformStyle: 'preserve-3d',
               transition: 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
@@ -1026,11 +1045,11 @@ export const Boat3DViewer = ({
             {/* Grounded soft elliptical contact shadow + perspective waterline ripple rings */}
             <div
               aria-hidden="true"
-              style={{ transform: 'translate(-50%, 42%) rotateX(72deg)' }}
+              style={{ transform: 'translate(-50%, 38%) rotateX(72deg)' }}
               className="pointer-events-none absolute left-1/2 bottom-0 w-[86%] max-w-[360px] h-28"
             >
-              <div className="nv-ripple-ring absolute left-1/2 top-1/2 w-[90%] h-[88%] rounded-full border border-sky-200/40" />
-              <div className="nv-ripple-ring-delayed absolute left-1/2 top-1/2 w-[90%] h-[88%] rounded-full border border-sky-300/28" />
+              <div className="nv-ripple-ring absolute left-1/2 top-1/2 w-[90%] h-[88%] rounded-full border border-sky-200/45" />
+              <div className="nv-ripple-ring-delayed absolute left-1/2 top-1/2 w-[90%] h-[88%] rounded-full border border-sky-300/30" />
               <div className="nv-shadow-breathe absolute inset-x-[10%] inset-y-[20%] rounded-full bg-slate-950/75 blur-xl" />
             </div>
 
@@ -1065,6 +1084,26 @@ export const Boat3DViewer = ({
               </div>
             )}
           </div>
+
+          {/* FOREGROUND Waterline Foam Kiss (z-20): gently laps only lower keel (18–26%) */}
+          <div
+            aria-hidden="true"
+            style={{ height: `${frontWaterPct}%` }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#034a73]/55 via-[#0284C7]/18 to-transparent transition-all duration-500"
+          >
+            <svg
+              viewBox="0 0 800 32"
+              preserveAspectRatio="none"
+              className="nv-waterline-drift absolute -top-2 left-0 w-[114%] h-5 opacity-70"
+            >
+              <path
+                d="M0,18 Q100,4 200,18 T400,18 T600,18 T800,18"
+                fill="none"
+                stroke="rgba(224,242,254,0.65)"
+                strokeWidth="2"
+              />
+            </svg>
+          </div>
         </div>
       ) : (
         <ErrorBoundary
@@ -1091,13 +1130,14 @@ export const Boat3DViewer = ({
             <pointLight position={[0, 4, -8]} intensity={0.45} color="#38bdf8" />
 
             <React.Suspense fallback={null}>
-              <DynamicWaterPlane waveAmp={0.036} hullL={boat.L} hullB={boat.B} />
+              <DynamicWaterPlane waveAmp={WAVE_AMP} hullL={boat.L} hullB={boat.B} />
               <BoatHologram
                 boat={boat}
                 physics={physics}
                 load={load}
                 previewHeelDeg={previewHeelDeg}
                 showMarkers={showLegend}
+                waveAmp={WAVE_AMP}
               />
             </React.Suspense>
 
