@@ -1,8 +1,9 @@
 /**
  * NeerVahak - Upgraded 3D Waterline & Buoyancy Viewer
- * Lightweight animated Gerstner/sine water plane, real-time sinkage/freeboard,
- * Wolfson hull freeboard mark, continuous physics-driven heel/trim,
- * color-coded cargo crates, and toggleable K/B/G/M stability markers.
+ * Defaults to a crisp, physics-driven 3D Studio Render view using the authentic
+ * Indian fishing boat 3D renders (/boats/3d/<id>.png) with live heel tilt,
+ * draft/freeboard waterline, and K/B/G/M stability markers.
+ * Includes a 1-tap toggle to inspect the interactive Three.js CAD Hull view.
  */
 
 import React, { useMemo, useRef, useState } from 'react';
@@ -12,7 +13,7 @@ import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
 import * as THREE from 'three';
 import type { BoatSpec, PhysicsResult, LoadState, LoadItem } from '../engine/types';
 import { resolveDeckType } from '../engine/stability';
-import { BoatGLBModel, resolveBoatModelUrl } from './BoatGLBModel';
+import { getBoat3DImageUrl } from './AnimatedBoat3D';
 import { ErrorBoundary } from './ErrorBoundary';
 
 const CARGO_COLORS: Record<LoadItem['type'], string> = {
@@ -33,7 +34,6 @@ const WATER_VERTEX_SHADER = /* glsl */ `
   void main() {
     vUv = uv;
     vec3 pos = position;
-    // Two superposed lightweight Gerstner-like sine waves (in plane XY before -90deg X rotation)
     float w1 = sin(pos.x * 0.9 + uTime * 1.4) * cos(pos.y * 0.6 + uTime * 0.9);
     float w2 = sin((pos.x + pos.y) * 1.5 - uTime * 1.9) * 0.5;
     float elevation = (w1 + w2) * uWaveAmp;
@@ -95,12 +95,6 @@ function DynamicWaterPlane({ waveAmp = 0.04 }: { waveAmp?: number }): ReactNode 
   );
 }
 
-/**
- * Hull geometry in keel-base coordinates:
- * X: -L/2 (bow) .. +L/2 (stern)
- * Y: 0 (keel) .. depth (gunwale/deck)
- * Z: -B/2 (port) .. +B/2 (starboard)
- */
 function HullMesh({ boat, depth }: { boat: BoatSpec; depth: number }): ReactNode {
   const { id, L, B } = boat;
   const hullColor = '#0ea5e9';
@@ -120,7 +114,6 @@ function HullMesh({ boat, depth }: { boat: BoatSpec; depth: number }): ReactNode
       bevelSize: 0.05,
       curveSegments: 24,
     });
-    // Rotate so extrusion axis (+Z) becomes +Y (keel at Y=0, gunwale at Y=depth)
     geo.rotateX(-Math.PI / 2);
     return geo;
   }, [id, L, B, depth]);
@@ -129,7 +122,7 @@ function HullMesh({ boat, depth }: { boat: BoatSpec; depth: number }): ReactNode
     return (
       <mesh position={[0, depth, 0]}>
         <sphereGeometry args={[B / 2, 28, 14, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2]} />
-        <meshStandardMaterial color={hullColor} transparent opacity={0.78} roughness={0.4} side={THREE.DoubleSide} />
+        <meshStandardMaterial color={hullColor} transparent opacity={0.82} roughness={0.4} side={THREE.DoubleSide} />
       </mesh>
     );
   }
@@ -141,7 +134,7 @@ function HullMesh({ boat, depth }: { boat: BoatSpec; depth: number }): ReactNode
         {[-1, 0, 1].map((idx) => (
           <mesh key={idx} position={[0, logRadius, idx * (B / 3)]} rotation={[0, 0, Math.PI / 2]}>
             <cylinderGeometry args={[logRadius, logRadius, L, 14]} />
-            <meshStandardMaterial color="#0284c7" transparent opacity={0.85} roughness={0.5} />
+            <meshStandardMaterial color="#0284c7" transparent opacity={0.88} roughness={0.5} />
           </mesh>
         ))}
       </group>
@@ -152,7 +145,7 @@ function HullMesh({ boat, depth }: { boat: BoatSpec; depth: number }): ReactNode
     return (
       <mesh position={[0, depth, 0]} rotation={[0, 0, Math.PI / 2]}>
         <cylinderGeometry args={[B / 2, B / 2, L, 24, 1, true, 0, Math.PI]} />
-        <meshStandardMaterial color={hullColor} transparent opacity={0.8} side={THREE.DoubleSide} />
+        <meshStandardMaterial color={hullColor} transparent opacity={0.85} side={THREE.DoubleSide} />
       </mesh>
     );
   }
@@ -161,14 +154,11 @@ function HullMesh({ boat, depth }: { boat: BoatSpec; depth: number }): ReactNode
 
   return (
     <mesh geometry={extrudedHull}>
-      <meshStandardMaterial color={hullColor} transparent opacity={0.76} roughness={0.35} side={THREE.DoubleSide} />
+      <meshStandardMaterial color={hullColor} transparent opacity={0.82} roughness={0.35} side={THREE.DoubleSide} />
     </mesh>
   );
 }
 
-/**
- * Wolfson Freeboard Mark Band on Port & Starboard sides at 25% LOA forward from stern (+L/2 -> +0.25*L)
- */
 function WolfsonHullMark({ boat, physics, depth }: { boat: BoatSpec; physics: PhysicsResult; depth: number }): ReactNode {
   const deckType = resolveDeckType(boat);
   const markX = boat.L / 2 - (physics.wolfson?.freeboardMarkPositionM ?? 0.25 * boat.L);
@@ -218,9 +208,6 @@ function WolfsonHullMark({ boat, physics, depth }: { boat: BoatSpec; physics: Ph
   );
 }
 
-/**
- * Vertical K / B / G / M Markers on centerline mast
- */
 function StabilityMarkers({ physics, depth }: { physics: PhysicsResult; depth: number }): ReactNode {
   const kY = 0;
   const bY = Math.max(0.05, physics.KB);
@@ -230,31 +217,22 @@ function StabilityMarkers({ physics, depth }: { physics: PhysicsResult; depth: n
 
   return (
     <group position={[0, 0, 0]}>
-      {/* Vertical centerline stem from keel */}
       <mesh position={[0, mastHeight / 2, 0]}>
         <cylinderGeometry args={[0.015, 0.015, mastHeight, 8]} />
         <meshBasicMaterial color="#94a3b8" transparent opacity={0.7} />
       </mesh>
-
-      {/* K - Keel */}
       <mesh position={[0, kY, 0]}>
         <sphereGeometry args={[0.065, 14, 14]} />
         <meshBasicMaterial color="#64748b" />
       </mesh>
-
-      {/* B - Center of Buoyancy */}
       <mesh position={[0, bY, 0]}>
         <sphereGeometry args={[0.075, 14, 14]} />
         <meshBasicMaterial color="#0ea5e9" />
       </mesh>
-
-      {/* G - Center of Gravity */}
       <mesh position={[0, gY, 0]}>
         <sphereGeometry args={[0.085, 16, 16]} />
         <meshBasicMaterial color="#ef4444" />
       </mesh>
-
-      {/* M - Metacentre */}
       <mesh position={[0, mY, 0]}>
         <sphereGeometry args={[0.08, 14, 14]} />
         <meshBasicMaterial color="#10b981" />
@@ -292,7 +270,6 @@ export const BoatHologram = ({
   load,
   previewHeelDeg,
   showMarkers = true,
-  useGLBModel = true,
 }: {
   boat: BoatSpec;
   physics: PhysicsResult;
@@ -304,9 +281,7 @@ export const BoatHologram = ({
   const groupRef = useRef<THREE.Group>(null);
   const depth = boat.depth ?? boat.T * 1.5;
   const effectiveDraft = physics.effectiveDraft ?? boat.T;
-  const glbUrl = resolveBoatModelUrl(boat);
 
-  // Continuous physics-driven static heel & trim
   const { staticHeelRad, staticTrimRad } = useMemo(() => {
     let transverseMomentKgM = 0;
     let longitudinalMomentKgM = 0;
@@ -330,7 +305,6 @@ export const BoatHologram = ({
     return { staticHeelRad: computedHeel, staticTrimRad: computedTrim };
   }, [load.items, boat.B, boat.L, physics.displacement, physics.GM, previewHeelDeg]);
 
-  // Smooth continuous rocking at computed rollPeriod + static heel & trim
   useFrame((state) => {
     if (!groupRef.current) return;
     const t = state.clock.elapsedTime;
@@ -345,41 +319,13 @@ export const BoatHologram = ({
     groupRef.current.rotation.z += (targetTrim - groupRef.current.rotation.z) * 0.12;
   });
 
-  const proceduralHull = <HullMesh boat={boat} depth={depth} />;
-
   return (
     <group ref={groupRef}>
-      {/* Sink hull by effectiveDraft so y=0 water plane accurately intersects the waterline */}
       <group position={[0, -effectiveDraft, 0]}>
-        {useGLBModel ? (
-          <BoatGLBModel
-            url={glbUrl}
-            targetL={boat.L}
-            targetB={boat.B}
-            targetDepth={depth}
-            fallback={proceduralHull}
-          />
-        ) : (
-          proceduralHull
-        )}
+        <HullMesh boat={boat} depth={depth} />
         <WolfsonHullMark boat={boat} physics={physics} depth={depth} />
         <CargoCrates boat={boat} load={load} depth={depth} />
         {showMarkers && <StabilityMarkers physics={physics} depth={depth} />}
-      </group>
-      {/* Subtle inverted hull reflection beneath the translucent water surface */}
-      <group position={[0, effectiveDraft * 0.15, 0]} scale={[1, -0.55, 1]}>
-        {useGLBModel ? (
-          <BoatGLBModel
-            url={glbUrl}
-            targetL={boat.L}
-            targetB={boat.B}
-            targetDepth={depth}
-            reflectionOnly
-            fallback={null}
-          />
-        ) : (
-          proceduralHull
-        )}
       </group>
     </group>
   );
@@ -399,72 +345,143 @@ export const Boat3DViewer = ({
   previewHeelDeg?: number;
 }): ReactNode => {
   const [showLegend, setShowLegend] = useState(true);
-  const [useGLBModel, setUseGLBModel] = useState(true);
+  const [viewMode, setViewMode] = useState<'studio' | 'cad'>('studio');
   const camDist = Math.max(4.5, boat.L * 0.85);
-  const freeboardCm = physics.wolfson?.freeboardCm ?? Math.max(0, (boat.depth ?? boat.T * 1.5) - (physics.effectiveDraft ?? boat.T)) * 100;
+  const depth = boat.depth ?? boat.T * 1.5;
+  const effectiveDraft = physics.effectiveDraft ?? boat.T;
+  const freeboardCm = physics.wolfson?.freeboardCm ?? Math.max(0, depth - effectiveDraft) * 100;
+  const draftRatio = Math.max(0.18, Math.min(0.85, effectiveDraft / Math.max(depth, 0.4)));
+
+  // Compute live static heel degrees for the Studio 3D Physics Stage
+  const heelDeg = useMemo(() => {
+    if (previewHeelDeg !== undefined && previewHeelDeg > 0) return previewHeelDeg;
+    let transverseMomentKgM = 0;
+    for (const item of load.items) {
+      transverseMomentKgM += item.totalWeight * item.position.y * (boat.B / 2);
+    }
+    const dispKg = Math.max(100, physics.displacement * 1000);
+    const gmSafe = Math.max(0.05, physics.GM);
+    const rad = Math.atan(transverseMomentKgM / (dispKg * gmSafe));
+    return Math.max(-24, Math.min(24, (rad * 180) / Math.PI));
+  }, [load.items, boat.B, physics.displacement, physics.GM, previewHeelDeg]);
+
+  const imgSrc = getBoat3DImageUrl(boat);
 
   return (
-    <div className={`h-[400px] w-full bg-navy-950 rounded-3xl relative overflow-hidden shadow-2xl border border-sea-500/30 ${className}`}>
-      <ErrorBoundary
-        fallback={
-          <div className="h-full w-full flex flex-col items-center justify-center gap-3 p-4 text-center bg-slate-950">
-            <img
-              src={boat.image || '/boats/fishing-boat.png'}
-              alt={boat.name}
-              className="max-h-56 rounded-2xl object-contain"
-            />
-            <span className="text-xs text-slate-300">3D preview unavailable on this device</span>
-          </div>
-        }
-      >
-        <Canvas>
-        <PerspectiveCamera makeDefault position={[camDist * 0.7, camDist * 0.5, camDist * 0.85]} fov={45} />
-        <ambientLight intensity={0.85} />
-        <directionalLight position={[6, 10, 6]} intensity={1.25} color="#f0f9ff" />
-        <pointLight position={[-6, 6, -6]} intensity={0.65} color="#0ea5e9" />
-
-        <React.Suspense fallback={null}>
-          <DynamicWaterPlane waveAmp={0.035} />
-          <BoatHologram
-            boat={boat}
-            physics={physics}
-            load={load}
-            previewHeelDeg={previewHeelDeg}
-            showMarkers={showLegend}
-            useGLBModel={useGLBModel}
+    <div
+      className={`h-[400px] w-full rounded-3xl relative overflow-hidden shadow-2xl border border-sky-500/30 bg-[radial-gradient(ellipse_at_50%_28%,#123759_0%,#091b2e_58%,#050f1b_100%)] ${className}`}
+    >
+      {viewMode === 'studio' ? (
+        <div className="relative h-full w-full flex flex-col items-center justify-center px-6 pb-12 pt-10 select-none">
+          {/* Translucent Animated Ocean Waterline Band */}
+          <div
+            aria-hidden="true"
+            style={{ height: `${Math.round(28 + draftRatio * 18)}%` }}
+            className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#0369A1]/70 via-[#0284C7]/45 to-[#38BDF8]/25 border-t-2 border-sky-300/60 backdrop-blur-[1px] transition-all duration-500"
           />
-        </React.Suspense>
 
-        <OrbitControls
-          enablePan={false}
-          minDistance={3}
-          maxDistance={18}
-          maxPolarAngle={Math.PI * 0.48}
-        />
-        </Canvas>
-      </ErrorBoundary>
+          {/* Live Tilting 3D Studio Boat */}
+          <div
+            style={{
+              transform: `translateY(${Math.round((draftRatio - 0.45) * 28)}px) rotate(${heelDeg.toFixed(1)}deg)`,
+              transition: 'transform 400ms cubic-bezier(0.22, 1, 0.36, 1)',
+            }}
+            className="relative z-10 flex flex-col items-center justify-center w-full max-w-[440px]"
+          >
+            <img
+              src={imgSrc}
+              alt={`${boat.name} 3D Render`}
+              draggable={false}
+              className="w-full max-h-[215px] object-contain drop-shadow-[0_18px_28px_rgba(0,0,0,0.55)]"
+            />
+            <img
+              src={imgSrc}
+              alt=""
+              aria-hidden="true"
+              draggable={false}
+              className="pointer-events-none w-[90%] max-h-[68px] object-contain -mt-6 scale-y-[-0.4] opacity-25 blur-[2px] [mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.85),transparent)]"
+            />
 
-      {/* Top Legend Toggle + GLB/CAD Toggle + K/B/G/M Legend */}
-      <div className="absolute top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
+            {/* K / B / G / M Vertical Stability Axis Overlay */}
+            {showLegend && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-4 left-1/2 -translate-x-1/2 flex flex-col items-center justify-between py-2"
+              >
+                <div className="w-0.5 flex-1 bg-slate-300/50 absolute inset-y-2" />
+                <span className="relative z-10 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-500 text-white shadow">
+                  M
+                </span>
+                <span className="relative z-10 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-red-500 text-white shadow">
+                  G
+                </span>
+                <span className="relative z-10 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-sky-400 text-slate-950 shadow">
+                  B
+                </span>
+                <span className="relative z-10 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-slate-600 text-white shadow">
+                  K
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      ) : (
+        <ErrorBoundary
+          fallback={
+            <div className="h-full w-full flex flex-col items-center justify-center gap-3 p-4 text-center bg-slate-950">
+              <img src={imgSrc} alt={boat.name} className="max-h-56 rounded-2xl object-contain" />
+              <span className="text-xs text-slate-300">CAD 3D preview unavailable on this device</span>
+            </div>
+          }
+        >
+          <Canvas>
+            <PerspectiveCamera makeDefault position={[camDist * 0.7, camDist * 0.5, camDist * 0.85]} fov={45} />
+            <ambientLight intensity={0.85} />
+            <directionalLight position={[6, 10, 6]} intensity={1.25} color="#f0f9ff" />
+            <pointLight position={[-6, 6, -6]} intensity={0.65} color="#0ea5e9" />
+
+            <React.Suspense fallback={null}>
+              <DynamicWaterPlane waveAmp={0.035} />
+              <BoatHologram
+                boat={boat}
+                physics={physics}
+                load={load}
+                previewHeelDeg={previewHeelDeg}
+                showMarkers={showLegend}
+              />
+            </React.Suspense>
+
+            <OrbitControls
+              enablePan={false}
+              minDistance={3}
+              maxDistance={18}
+              maxPolarAngle={Math.PI * 0.48}
+            />
+          </Canvas>
+        </ErrorBoundary>
+      )}
+
+      {/* Top Controls: K/B/G/M Toggle + Studio/CAD Toggle + Legend */}
+      <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-start justify-between gap-2 pointer-events-none">
         <div className="flex items-center gap-1.5 pointer-events-auto">
           <button
             type="button"
             onClick={() => setShowLegend(!showLegend)}
-            className="bg-navy-900/85 backdrop-blur-md border border-sea-500/40 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-navy-800 transition-colors"
+            className="bg-slate-950/80 backdrop-blur-md border border-sky-400/35 rounded-full px-3 py-1 text-[11px] font-bold text-white hover:bg-slate-900 transition-colors cursor-pointer"
           >
             {showLegend ? 'Hide K/B/G/M' : 'Show K/B/G/M'}
           </button>
           <button
             type="button"
-            onClick={() => setUseGLBModel(!useGLBModel)}
-            className="bg-navy-900/85 backdrop-blur-md border border-sea-500/40 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-sea-200 hover:bg-navy-800 transition-colors"
+            onClick={() => setViewMode((m) => (m === 'studio' ? 'cad' : 'studio'))}
+            className="bg-slate-950/80 backdrop-blur-md border border-sky-400/35 rounded-full px-3 py-1 text-[11px] font-bold text-sky-200 hover:bg-slate-900 transition-colors cursor-pointer"
           >
-            {useGLBModel ? '3D Boat Figure' : 'CAD Hull'}
+            {viewMode === 'studio' ? '3D CAD Hull' : '3D Studio View'}
           </button>
         </div>
 
         {showLegend && (
-          <div className="bg-navy-900/85 backdrop-blur-md border border-sea-500/40 rounded-xl px-2.5 py-1.5 flex flex-wrap gap-2 text-[10px] text-white">
+          <div className="bg-slate-950/80 backdrop-blur-md border border-sky-400/30 rounded-xl px-2.5 py-1.5 flex flex-wrap gap-2 text-[10px] font-semibold text-white">
             <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-slate-500 inline-block" />K</span>
             <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-sky-400 inline-block" />B ({physics.KB.toFixed(2)}m)</span>
             <span className="flex items-center gap-1"><span className="w-2 h-2 rounded-full bg-red-500 inline-block" />G ({physics.KG.toFixed(2)}m)</span>
@@ -474,15 +491,15 @@ export const Boat3DViewer = ({
       </div>
 
       {/* Bottom Stats Overlay */}
-      <div className="absolute bottom-3 left-3 right-3 flex justify-between gap-2 pointer-events-none">
-        <div className="bg-navy-900/85 backdrop-blur-md border border-sea-500/40 rounded-xl px-3 py-2">
-          <p className="text-[10px] text-sea-400 font-bold uppercase tracking-tighter m-0">
-            Draft {(physics.effectiveDraft ?? boat.T).toFixed(2)}m • Freeboard {freeboardCm.toFixed(0)}cm
+      <div className="absolute bottom-3 left-3 right-3 z-20 flex justify-between gap-2 pointer-events-none">
+        <div className="bg-slate-950/80 backdrop-blur-md border border-sky-400/30 rounded-xl px-3 py-2">
+          <p className="text-[10px] text-sky-300 font-bold uppercase tracking-tight m-0">
+            Draft {effectiveDraft.toFixed(2)}m • Freeboard {freeboardCm.toFixed(0)}cm
           </p>
           <p className="text-sm font-bold text-white uppercase m-0">{boat.name}</p>
         </div>
-        <div className="bg-navy-900/85 backdrop-blur-md border border-sea-500/40 rounded-xl px-3 py-2 text-right">
-          <p className="text-[10px] text-sea-400 font-bold uppercase tracking-tighter m-0">Real-Time Stability</p>
+        <div className="bg-slate-950/80 backdrop-blur-md border border-sky-400/30 rounded-xl px-3 py-2 text-right">
+          <p className="text-[10px] text-sky-300 font-bold uppercase tracking-tight m-0">Real-Time Stability</p>
           <p className={`text-sm font-bold m-0 ${physics.verdict === 'safe' ? 'text-emerald-400' : physics.verdict === 'caution' ? 'text-amber-400' : 'text-red-400'}`}>
             {physics.verdict.toUpperCase()} (GM {physics.GM.toFixed(2)}m)
           </p>
