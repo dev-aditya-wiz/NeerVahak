@@ -486,6 +486,13 @@ describe('Maritime Safety Instrument UI Primitives', () => {
         'hearResult',
         'shareSafetyCheck',
         'engineerMode',
+        'customGearWeight',
+        'weightPerItem',
+        'totalEstimatedWeight',
+        'useLivePhoneSensor',
+        'liveSensorActive',
+        'calculatedPreview',
+        'tiltLabel',
       ]) {
         const val = t(key, lang);
         expect(val).toBeTruthy();
@@ -494,6 +501,91 @@ describe('Maritime Safety Instrument UI Primitives', () => {
         }
       }
     }
+  });
+
+  it('Check supports customizable unit weights, custom gear weight, LiveBoatSensorVisual, and mobile sticky pill', () => {
+    const sampleBoat = (boats as unknown as BoatSpec[])[1]; // dugout_canoe
+    const onePersonLoad: LoadState = {
+      items: [
+        {
+          id: 'crew_1',
+          type: 'crew',
+          name: 'People on Boat',
+          count: 1,
+          weightPerUnit: 70,
+          totalWeight: 70,
+          position: { x: 0, y: 0, z: 0 },
+        },
+      ],
+      totalWeight: 70,
+      totalCatchWeight: 0,
+      totalCrewWeight: 70,
+      totalFuelWeight: 0,
+      totalGearWeight: 0,
+      totalIceWeight: 0,
+      freeSurfaceOptions: { looseCatchOnDeck: false, bilgeWaterDepthCm: 0 },
+    };
+    const physics = calculatePhysics(sampleBoat, onePersonLoad);
+    const onLoadChange = vi.fn();
+
+    act(() => {
+      root.render(
+        <Check
+          currentLanguage="en"
+          onBack={vi.fn()}
+          boat={sampleBoat}
+          load={onePersonLoad}
+          physics={physics}
+          showCalibration={false}
+          calibrationComplete={false}
+          onCalibrationStart={vi.fn()}
+          onCalibrationStop={vi.fn()}
+          showDemoMode={vi.fn()}
+          onLoadChange={onLoadChange}
+          showCalibratePage={vi.fn()}
+          engineerMode={false}
+        />
+      );
+    });
+
+    // LiveBoatSensorVisual & mobile sticky verdict pill present
+    expect(container.querySelector('[data-testid="live-boat-sensor-visual"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="mobile-sticky-verdict-pill"]')).not.toBeNull();
+    expect(container.querySelector('[data-testid="total-weight-badge"]')?.textContent).toContain('70 kg');
+    expect(container.textContent).toContain('Calculated Preview');
+    expect(container.textContent).toContain('Use Live Phone Sensor');
+
+    // Selecting 85 kg preset for People updates existing crew item weight immediately
+    const preset85 = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === '85 kg'
+    ) as HTMLButtonElement | undefined;
+    expect(preset85).toBeDefined();
+    act(() => {
+      preset85?.click();
+    });
+    expect(onLoadChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        totalWeight: 85,
+        totalCrewWeight: 85,
+      })
+    );
+
+    // Clicking +10 on Custom Gear / Weight adds a custom item of 10 kg
+    const addCustomBtn = container.querySelector(
+      'button[aria-label="Increase Custom Gear / Weight"]'
+    ) as HTMLButtonElement | null;
+    expect(addCustomBtn).not.toBeNull();
+    act(() => {
+      addCustomBtn?.click();
+    });
+    expect(onLoadChange).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        totalWeight: 80,
+        items: expect.arrayContaining([
+          expect.objectContaining({ type: 'custom', totalWeight: 10 }),
+        ]),
+      })
+    );
   });
 
   it('VoiceOnboardingGuide shows all 7 languages, steps, mute, skip, and persists hide key', () => {

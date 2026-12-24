@@ -233,6 +233,25 @@ export function calculateSecondMomentWaterplane(L: number, B: number, Cwp: numbe
 }
 
 /**
+ * Default vertical center of gravity offset above KG_base for each load category
+ * when placed at standard deck/hull position (item.position.z === 0).
+ */
+function getCategoryVerticalOffsetM(type: LoadState['items'][number]['type']): number {
+  switch (type) {
+    case 'crew':
+      return 0.32; // seated crew COG above baseline
+    case 'catch':
+    case 'ice':
+      return 0.10; // catch and ice stowed low in hull
+    case 'gear':
+    case 'fuel':
+    case 'custom':
+    default:
+      return 0.18; // gear, outboard motors, fuel cans, and custom equipment
+  }
+}
+
+/**
  * Calculate KG with free-surface correction
  */
 export function calculateKG(
@@ -250,7 +269,8 @@ export function calculateKG(
 
   for (const item of loadItems) {
     const deckHeightAboveKeel = 0.5;
-    const itemZ = boatKGBase + item.position.z * deckHeightAboveKeel;
+    const categoryOffset = getCategoryVerticalOffsetM(item.type);
+    const itemZ = boatKGBase + categoryOffset + item.position.z * deckHeightAboveKeel;
     totalMoment += item.totalWeight * itemZ;
     totalWeight += item.totalWeight;
   }
@@ -464,8 +484,27 @@ export function calculatePhysics(boat: BoatSpec, load: LoadState): PhysicsResult
   const { HsAmber, HsRed } = calculateWaveHeightThresholds(boat.L);
   const wolfson = calculateWolfsonFreeboard(boat, HsAmber, HsRed, freeboard);
 
-  // Verdict (without sensor fusion)
-  const verdict = getVerdict(GM, boat.GM_safe, boat.GM_caution);
+  // Static transverse heel angle from off-center load
+  let transverseMomentKgM = 0;
+  for (const item of load.items) {
+    transverseMomentKgM += item.totalWeight * item.position.y * (boat.B / 2);
+  }
+  const dispKg = Math.max(120, displacement * 1000);
+  const rawHeelRad =
+    Math.abs(transverseMomentKgM) > 0
+      ? Math.atan(transverseMomentKgM / (dispKg * Math.max(0.05, GM)))
+      : 0;
+  const staticHeelDeg = Math.max(-45, Math.min(45, (rawHeelRad * 180) / Math.PI));
+  const absHeelDeg = Math.abs(staticHeelDeg);
+
+  // Verdict (without sensor fusion), factoring freeboard loss & excessive static heel
+  const baseVerdict = getVerdict(GM, boat.GM_safe, boat.GM_caution);
+  let finalVerdict = baseVerdict.level;
+  if (GM <= 0 || wolfson.wolfsonZone === 'red' || absHeelDeg > 15) {
+    finalVerdict = 'danger';
+  } else if (absHeelDeg > 8 && finalVerdict === 'safe') {
+    finalVerdict = 'caution';
+  }
 
   return {
     KB,
@@ -485,8 +524,9 @@ export function calculatePhysics(boat: BoatSpec, load: LoadState): PhysicsResult
     areaUnderGZCurve,
     rollPeriod,
     radiusOfGyration,
-    verdict: verdict.level,
-    confidence: verdict.confidence,
+    staticHeelDeg,
+    verdict: finalVerdict,
+    confidence: baseVerdict.confidence,
     wolfson: {
       wolfsonZone: wolfson.wolfsonZone,
       HsAmber,
@@ -592,7 +632,7 @@ export function generateActionAdvice(
     longitudinalMoment += item.totalWeight * item.position.x;
   }
 
-  if (physics.verdict === 'danger') {
+  if (physics.verdict === 'danger' && load.totalWeight > 0) {
     advice.push(t('tipTooHeavy', lang));
   }
 

@@ -13,7 +13,6 @@
 import { useEffect, useState, useCallback, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  Ship,
   PlusCircle,
   ShieldCheck,
   Volume2,
@@ -74,7 +73,7 @@ export function VoiceOnboardingGuide({
       num: 1,
       title: t('guideStep1Title', currentLanguage),
       desc: t('guideStep1Desc', currentLanguage),
-      icon: Ship,
+      icon: null,
       accentClass:
         'bg-[#E0F2FE]/90 dark:bg-[#0C4A6E]/80 text-[#0369A1] dark:text-[#7DD3FC] border-[#0369A1]/30 dark:border-[#38BDF8]/40',
     },
@@ -333,51 +332,54 @@ export function VoiceOnboardingGuide({
           ))}
         </div>
 
-        {/* Active Visual Step Card (with offline inline SVG walkthrough) */}
+        {/* Active Visual Step Card (with website logo on step 1 and offline SVGs for steps 2-3) */}
         <div className="rounded-2xl bg-[#F8FAFC] dark:bg-[#0F1C2E] border-[1.5px] border-[#CBD5E1] dark:border-[#263B54] p-5 sm:p-6 text-center space-y-4">
-          <div
-            className={cn(
-              'mx-auto w-20 h-20 rounded-2xl border-2 flex items-center justify-center shadow-sm',
-              activeStep.accentClass
-            )}
-          >
-            <StepIcon className="w-10 h-10" aria-hidden="true" />
-          </div>
+          {stepIndex === 0 ? (
+            <div className="mx-auto flex items-center justify-center py-2">
+              <img
+                src="/brand-icon.png"
+                alt="NeerVahak"
+                className="w-28 h-28 sm:w-32 sm:h-32 object-contain drop-shadow-sm"
+              />
+            </div>
+          ) : (
+            <>
+              <div
+                className={cn(
+                  'mx-auto w-20 h-20 rounded-2xl border-2 flex items-center justify-center shadow-sm',
+                  activeStep.accentClass
+                )}
+              >
+                {StepIcon && <StepIcon className="w-10 h-10" aria-hidden="true" />}
+              </div>
 
-          {/* Step-specific inline SVG illustration (works 100% offline) */}
-          <div className="mx-auto max-w-[240px]" aria-hidden="true">
-            {stepIndex === 0 && (
-              <svg viewBox="0 0 220 72" className="w-full h-16">
-                <rect x="6" y="6" width="208" height="60" rx="12" fill="#E0F2FE" stroke="#075985" strokeWidth="2" />
-                <path d="M40 40 L178 36 L160 52 Q108 58 58 52 Z" fill="#075985" />
-                <path d="M170 36 L186 22 L178 38 Z" fill="#0C4A6E" />
-                <rect x="108" y="16" width="5" height="22" rx="2" fill="#0C4A6E" />
-                <path d="M113 18 L142 30 L113 32 Z" fill="#0284C7" />
-              </svg>
-            )}
-            {stepIndex === 1 && (
-              <svg viewBox="0 0 220 72" className="w-full h-16">
-                <rect x="6" y="6" width="208" height="60" rx="12" fill="#FEF3C7" stroke="#B45309" strokeWidth="2" />
-                <rect x="34" y="22" width="44" height="28" rx="6" fill="#B91C1C" />
-                <text x="56" y="42" textAnchor="middle" fill="#FFFFFF" fontSize="20" fontWeight="800">−</text>
-                <rect x="92" y="20" width="36" height="32" rx="6" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2" />
-                <text x="110" y="42" textAnchor="middle" fill="#0F172A" fontSize="18" fontWeight="800">3</text>
-                <rect x="142" y="22" width="44" height="28" rx="6" fill="#15803D" />
-                <text x="164" y="42" textAnchor="middle" fill="#FFFFFF" fontSize="20" fontWeight="800">+</text>
-              </svg>
-            )}
-            {stepIndex === 2 && (
-              <svg viewBox="0 0 220 72" className="w-full h-16">
-                <rect x="6" y="6" width="208" height="60" rx="12" fill="#F1F5F9" stroke="#475569" strokeWidth="2" />
-                <circle cx="52" cy="36" r="18" fill="#15803D" />
-                <text x="52" y="43" textAnchor="middle" fill="#FFFFFF" fontSize="20" fontWeight="800">✓</text>
-                <circle cx="110" cy="36" r="18" fill="#B45309" />
-                <text x="110" y="43" textAnchor="middle" fill="#FFFFFF" fontSize="18" fontWeight="800">⚠</text>
-                <circle cx="168" cy="36" r="18" fill="#B91C1C" />
-                <text x="168" y="43" textAnchor="middle" fill="#FFFFFF" fontSize="20" fontWeight="800">✕</text>
-              </svg>
-            )}
-          </div>
+              {/* Step-specific inline SVG illustration (works 100% offline) */}
+              <div className="mx-auto max-w-[240px]" aria-hidden="true">
+                {stepIndex === 1 && (
+                  <svg viewBox="0 0 220 72" className="w-full h-16">
+                    <rect x="6" y="6" width="208" height="60" rx="12" fill="#FEF3C7" stroke="#B45309" strokeWidth="2" />
+                    <rect x="34" y="22" width="44" height="28" rx="6" fill="#B91C1C" />
+                    <text x="56" y="42" textAnchor="middle" fill="#FFFFFF" fontSize="20" fontWeight="800">−</text>
+                    <rect x="92" y="20" width="36" height="32" rx="6" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2" />
+                    <text x="110" y="42" textAnchor="middle" fill="#0F172A" fontSize="18" fontWeight="800">3</text>
+                    <rect x="142" y="22" width="44" height="28" rx="6" fill="#15803D" />
+                    <text x="164" y="42" textAnchor="middle" fill="#FFFFFF" fontSize="20" fontWeight="800">+</text>
+                  </svg>
+                )}
+                {stepIndex === 2 && (
+                  <svg viewBox="0 0 220 72" className="w-full h-16">
+                    <rect x="6" y="6" width="208" height="60" rx="12" fill="#F1F5F9" stroke="#475569" strokeWidth="2" />
+                    <circle cx="52" cy="36" r="18" fill="#15803D" />
+                    <text x="52" y="43" textAnchor="middle" fill="#FFFFFF" fontSize="20" fontWeight="800">✓</text>
+                    <circle cx="110" cy="36" r="18" fill="#B45309" />
+                    <text x="110" y="43" textAnchor="middle" fill="#FFFFFF" fontSize="18" fontWeight="800">⚠</text>
+                    <circle cx="168" cy="36" r="18" fill="#B91C1C" />
+                    <text x="168" y="43" textAnchor="middle" fill="#FFFFFF" fontSize="20" fontWeight="800">✕</text>
+                  </svg>
+                )}
+              </div>
+            </>
+          )}
 
           <div className="space-y-2">
             <div className="text-nv-label uppercase text-[#075985] dark:text-[#7DD3FC]">

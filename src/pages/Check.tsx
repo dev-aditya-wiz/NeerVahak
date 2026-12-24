@@ -36,6 +36,7 @@ import {
   Bookmark,
   RotateCcw,
   Share2,
+  PackagePlus,
 } from 'lucide-react';
 import type { BoatSpec, LoadState, PhysicsResult } from '../engine/types';
 import { generateActionAdvice } from '../engine/physics';
@@ -50,6 +51,7 @@ import {
   VerdictIcon,
   getVerdictSymbol,
   BoatBalanceVisual,
+  LiveBoatSensorVisual,
   ResilientBoatImage,
   BoatLoadingSkeleton,
 } from '../components';
@@ -94,6 +96,20 @@ const ZONE_MAP: Record<'PORT' | 'CENTER' | 'STBD', number> = {
   STBD: 0.7,
 };
 
+type UnitAdjustableType = 'crew' | 'catch' | 'ice';
+
+const UNIT_WEIGHT_PRESETS: Record<UnitAdjustableType, number[]> = {
+  crew: [55, 70, 85],
+  catch: [10, 15, 25],
+  ice: [15, 25, 40],
+};
+
+const DEFAULT_UNIT_WEIGHTS: Record<UnitAdjustableType, number> = {
+  crew: 70,
+  catch: 15,
+  ice: 25,
+};
+
 function recomputeLoadTotals(items: LoadState['items']) {
   const totals = {
     totalWeight: 0,
@@ -108,7 +124,7 @@ function recomputeLoadTotals(items: LoadState['items']) {
     if (item.type === 'catch') totals.totalCatchWeight += item.totalWeight;
     if (item.type === 'crew') totals.totalCrewWeight += item.totalWeight;
     if (item.type === 'fuel') totals.totalFuelWeight += item.totalWeight;
-    if (item.type === 'gear') totals.totalGearWeight += item.totalWeight;
+    if (item.type === 'gear' || item.type === 'custom') totals.totalGearWeight += item.totalWeight;
     if (item.type === 'ice') totals.totalIceWeight += item.totalWeight;
   }
   return totals;
@@ -153,6 +169,12 @@ export function Check({
   const [hasUsualLoad, setHasUsualLoad] = useState<boolean>(() => readSavedUsualLoad() !== null);
   const [usualFeedback, setUsualFeedback] = useState(false);
   const [shareFeedback, setShareFeedback] = useState(false);
+  const [unitWeights, setUnitWeights] = useState<Record<UnitAdjustableType, number>>(() => ({
+    crew: load.items.find((i) => i.type === 'crew')?.weightPerUnit ?? DEFAULT_UNIT_WEIGHTS.crew,
+    catch: load.items.find((i) => i.type === 'catch')?.weightPerUnit ?? DEFAULT_UNIT_WEIGHTS.catch,
+    ice: load.items.find((i) => i.type === 'ice')?.weightPerUnit ?? DEFAULT_UNIT_WEIGHTS.ice,
+  }));
+  const verdictCardRef = useRef<HTMLDivElement | null>(null);
 
   const lang = (currentLanguage || 'en') as LangCode;
   const fseOptions = load.freeSurfaceOptions ?? { looseCatchOnDeck: false, bilgeWaterDepthCm: 0 };
@@ -187,22 +209,80 @@ export function Check({
     prevVerdictRef.current = physics.verdict;
   }, [physics.verdict]);
 
+  // Hide mobile sticky verdict pill when the full verdict card is already on screen
+  const [verdictInView, setVerdictInView] = useState(false);
+  useEffect(() => {
+    const el = verdictCardRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setVerdictInView(entry.isIntersecting),
+      { threshold: 0.2 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const getItemCount = (typeId: 'crew' | 'catch' | 'ice' | 'fuel' | 'gear'): number =>
     load.items.find((i) => i.type === typeId)?.count || 0;
 
   const getDefaultWeight = (typeId: 'crew' | 'catch' | 'ice' | 'fuel' | 'gear'): number => {
     switch (typeId) {
       case 'crew':
-        return 70;
+        return unitWeights.crew;
       case 'catch':
-        return 15;
+        return unitWeights.catch;
       case 'ice':
-        return 25;
+        return unitWeights.ice;
       case 'fuel':
         return 8.5;
       case 'gear':
         return 20;
     }
+  };
+
+  const getCustomWeight = (): number =>
+    load.items.find((i) => i.type === 'custom')?.totalWeight ?? 0;
+
+  const setUnitWeight = (typeId: UnitAdjustableType, nextUnitKg: number) => {
+    const safeKg = Math.max(1, Math.min(250, Math.round(nextUnitKg)));
+    setUnitWeights((prev) => ({ ...prev, [typeId]: safeKg }));
+    const existingIdx = load.items.findIndex((i) => i.type === typeId);
+    if (existingIdx === -1) return;
+    const items = load.items.map((item, idx) =>
+      idx === existingIdx
+        ? {
+            ...item,
+            weightPerUnit: safeKg,
+            totalWeight: item.count * safeKg,
+          }
+        : { ...item, position: { ...item.position } }
+    );
+    onLoadChange({ ...load, items, ...recomputeLoadTotals(items) });
+  };
+
+  const setCustomWeight = (nextTotalKg: number) => {
+    const safeKg = Math.max(0, Math.min(2000, Math.round(nextTotalKg)));
+    const items = load.items.map((item) => ({ ...item, position: { ...item.position } }));
+    const existing = items.find((i) => i.type === 'custom');
+    if (existing) {
+      existing.count = safeKg > 0 ? 1 : 0;
+      existing.weightPerUnit = safeKg;
+      existing.totalWeight = safeKg;
+      if (safeKg > 0) {
+        existing.position.y = ZONE_MAP[deckZone];
+      }
+    } else if (safeKg > 0) {
+      items.push({
+        id: `custom_${Date.now()}`,
+        type: 'custom',
+        name: t('customGearWeight', currentLanguage),
+        count: 1,
+        weightPerUnit: safeKg,
+        totalWeight: safeKg,
+        position: { x: 0, y: ZONE_MAP[deckZone], z: 0 },
+      });
+    }
+    onLoadChange({ ...load, items, ...recomputeLoadTotals(items) });
   };
 
   const getLabel = (typeId: 'crew' | 'catch' | 'ice' | 'fuel' | 'gear'): string => {
@@ -229,6 +309,9 @@ export function Check({
 
     if (existing) {
       existing.count = Math.max(0, existing.count + delta);
+      if (typeId === 'crew' || typeId === 'catch' || typeId === 'ice') {
+        existing.weightPerUnit = unitWeights[typeId];
+      }
       existing.totalWeight = existing.count * existing.weightPerUnit;
       if (delta > 0) {
         existing.position.y = ZONE_MAP[deckZone];
@@ -296,6 +379,11 @@ export function Check({
     triggerHaptic('TAP');
     const savedLoad = readSavedUsualLoad();
     if (!savedLoad) return;
+    setUnitWeights({
+      crew: savedLoad.items.find((i) => i.type === 'crew')?.weightPerUnit ?? DEFAULT_UNIT_WEIGHTS.crew,
+      catch: savedLoad.items.find((i) => i.type === 'catch')?.weightPerUnit ?? DEFAULT_UNIT_WEIGHTS.catch,
+      ice: savedLoad.items.find((i) => i.type === 'ice')?.weightPerUnit ?? DEFAULT_UNIT_WEIGHTS.ice,
+    });
     onLoadChange({
       ...savedLoad,
       items: savedLoad.items.map((item) => ({ ...item, position: { ...item.position } })),
@@ -349,7 +437,7 @@ export function Check({
       ? t('beCarefulTitle', currentLanguage)
       : t('dangerDoNotSailTitle', currentLanguage);
 
-  const verdictHeading = `${verdictSymbol} ${verdictPlainLabel}`;
+  const verdictHeading = verdictPlainLabel;
 
   const handleHearResult = () => {
     triggerHaptic(
@@ -418,7 +506,7 @@ export function Check({
       id: 'crew' as const,
       label: t('peopleOnBoat', currentLanguage),
       displayValue: String(getItemCount('crew')),
-      subText: `${getItemCount('crew')} ${t('countPeople', currentLanguage)}`,
+      subText: `${getItemCount('crew')} ${t('countPeople', currentLanguage)} · ${getItemCount('crew') * unitWeights.crew} ${t('unitKg', currentLanguage)}`,
       icon: Users,
       onMinus: () => updateCount('crew', -1),
       onPlus: () => updateCount('crew', 1),
@@ -429,7 +517,7 @@ export function Check({
       id: 'catch' as const,
       label: t('fishCratesBuckets', currentLanguage),
       displayValue: String(getItemCount('catch')),
-      subText: `${getItemCount('catch')} ${t('countCrates', currentLanguage)}`,
+      subText: `${getItemCount('catch')} ${t('countCrates', currentLanguage)} · ${getItemCount('catch') * unitWeights.catch} ${t('unitKg', currentLanguage)}`,
       icon: Fish,
       onMinus: () => updateCount('catch', -1),
       onPlus: () => updateCount('catch', 1),
@@ -440,7 +528,7 @@ export function Check({
       id: 'ice' as const,
       label: t('iceWaterBoxes', currentLanguage),
       displayValue: String(getItemCount('ice')),
-      subText: `${getItemCount('ice')} ${t('countBoxes', currentLanguage)}`,
+      subText: `${getItemCount('ice')} ${t('countBoxes', currentLanguage)} · ${getItemCount('ice') * unitWeights.ice} ${t('unitKg', currentLanguage)}`,
       icon: Snowflake,
       onMinus: () => updateCount('ice', -1),
       onPlus: () => updateCount('ice', 1),
@@ -460,14 +548,27 @@ export function Check({
     },
   ];
 
+  const customWeightKg = getCustomWeight();
+
   const zoneButtons: Array<{ id: 'PORT' | 'CENTER' | 'STBD'; label: string }> = [
     { id: 'PORT', label: t('leftSide', currentLanguage) },
     { id: 'CENTER', label: t('middleBest', currentLanguage) },
     { id: 'STBD', label: t('rightSide', currentLanguage) },
   ];
 
+  const scrollToVerdict = () => {
+    verdictCardRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+
+  const stickyPillClasses =
+    physics.verdict === 'safe'
+      ? 'bg-[#15803D] text-white border-[#14532D]'
+      : physics.verdict === 'caution'
+      ? 'bg-[#B45309] text-white border-[#92400E]'
+      : 'bg-[#B91C1C] text-white border-[#7F1D1D]';
+
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="max-w-6xl mx-auto space-y-5">
       {/* Compact Boat Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
@@ -509,262 +610,304 @@ export function Check({
         </div>
       </div>
 
-      {/* Step 2: Load Your Boat (ONLY 4 Big Visual +/- Cards + Side Strip + Usual Load) */}
-      <SurfaceCard padding="md" className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lg font-extrabold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
-            {t('addWeightOnBoat', currentLanguage)}
-          </h2>
-        </div>
-
-        {/* Simple 3-Button Visual Side Strip (Left / Middle / Right — no PORT/STBD jargon) */}
-        <div className="space-y-2">
-          <div className="text-xs font-bold uppercase tracking-wider text-[#334155] dark:text-[#CBD5E1]">
-            {t('wherePuttingLoad', currentLanguage)}
-          </div>
-          <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('wherePuttingLoad', currentLanguage)}>
-            {zoneButtons.map((zone) => {
-              const active = deckZone === zone.id;
-              return (
-                <button
-                  key={zone.id}
-                  type="button"
-                  onClick={() => {
-                    triggerHaptic('TAP');
-                    setDeckZone(zone.id);
-                  }}
-                  aria-pressed={active}
-                  className={cn(
-                    'min-h-[48px] px-2 py-2 rounded-xl border-2 text-xs sm:text-sm font-extrabold leading-tight cursor-pointer transition-colors',
-                    active
-                      ? zone.id === 'CENTER'
-                        ? 'bg-[#15803D] text-white border-[#14532D]'
-                        : 'bg-[#075985] text-white border-[#0C4A6E]'
-                      : 'bg-white/75 dark:bg-[#1B2F48]/80 text-[#0F172A] dark:text-[#F8FAFC] border-[#CBD5E1] dark:border-[#3B5575] hover:bg-[#E0F2FE]/70 dark:hover:bg-[#263B54]'
-                  )}
-                >
-                  {zone.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* 4 Big Visual +/- Cards (56px touch buttons) */}
-        <div className="space-y-3">
-          {primaryCards.map((row) => {
-            const Icon = row.icon;
-            const isWater = row.id === 'water';
-            return (
-              <div
-                key={row.id}
-                className="flex flex-col gap-3 p-3.5 rounded-2xl bg-white/65 dark:bg-white/5 border border-white/80 dark:border-white/15"
+      {/* Responsive Cockpit Grid:
+          - Mobile (<1024px): single column (LiveBoatSensor -> Load Controls -> Verdict -> Calibrate -> Engineer)
+          - Desktop (>=1024px): 2-column cockpit (Left 7: Load Controls + Engineer | Right sticky 5: LiveBoatSensor + Verdict + Calibrate) */}
+      <div className="flex flex-col gap-5 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
+        {/* LEFT COLUMN (Desktop) */}
+        <div className="contents lg:block lg:col-span-7 lg:space-y-5">
+          {/* Load Your Boat Card */}
+          <SurfaceCard padding="md" className="order-2 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg font-extrabold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
+                {t('addWeightOnBoat', currentLanguage)}
+              </h2>
+              <span
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E0F2FE] dark:bg-[#0C4A6E] border border-[#0369A1]/40 text-xs sm:text-sm font-extrabold text-[#0C4A6E] dark:text-[#E0F2FE] tabular-nums"
+                data-testid="total-weight-badge"
               >
+                {t('totalEstimatedWeight', currentLanguage)}: {Math.round(load.totalWeight)} {t('unitKg', currentLanguage)}
+              </span>
+            </div>
+
+            {/* Simple 3-Button Visual Side Strip (Left / Middle / Right) */}
+            <div className="space-y-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-[#334155] dark:text-[#CBD5E1]">
+                {t('wherePuttingLoad', currentLanguage)}
+              </div>
+              <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('wherePuttingLoad', currentLanguage)}>
+                {zoneButtons.map((zone) => {
+                  const active = deckZone === zone.id;
+                  return (
+                    <button
+                      key={zone.id}
+                      type="button"
+                      onClick={() => {
+                        triggerHaptic('TAP');
+                        setDeckZone(zone.id);
+                      }}
+                      aria-pressed={active}
+                      className={cn(
+                        'min-h-[48px] px-2 py-2 rounded-xl border-2 text-xs sm:text-sm font-extrabold leading-tight cursor-pointer transition-colors',
+                        active
+                          ? zone.id === 'CENTER'
+                            ? 'bg-[#15803D] text-white border-[#14532D]'
+                            : 'bg-[#075985] text-white border-[#0C4A6E]'
+                          : 'bg-white/75 dark:bg-[#1B2F48]/80 text-[#0F172A] dark:text-[#F8FAFC] border-[#CBD5E1] dark:border-[#3B5575] hover:bg-[#E0F2FE]/70 dark:hover:bg-[#263B54]'
+                      )}
+                    >
+                      {zone.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 4 Big Visual +/- Cards (56px touch buttons) + Compact Unit-Weight Selectors */}
+            <div className="space-y-3">
+              {primaryCards.map((row) => {
+                const Icon = row.icon;
+                const isWater = row.id === 'water';
+                const adjustableType = !isWater ? (row.id as UnitAdjustableType) : null;
+                return (
+                  <div
+                    key={row.id}
+                    className="flex flex-col gap-2.5 p-3.5 rounded-2xl bg-white/65 dark:bg-white/5 border border-white/80 dark:border-white/15"
+                  >
+                    <div className="flex flex-col min-[430px]:flex-row min-[430px]:items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-12 h-12 rounded-2xl bg-[#0369A1]/12 dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#7DD3FC] flex items-center justify-center shrink-0">
+                          <Icon className="w-6 h-6" aria-hidden="true" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="font-extrabold text-base text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
+                            {row.label}
+                          </div>
+                          {row.subText && (
+                            <div className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] mt-0.5 tabular-nums">
+                              {row.subText}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-end gap-2.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={row.onMinus}
+                          disabled={row.minusDisabled}
+                          aria-label={`Decrease ${row.label}`}
+                          className="apple-glass-btn min-h-[56px] min-w-[56px] rounded-2xl bg-[#FEE2E2]/95 dark:bg-[#3F1215]/95 border-2 border-[#B91C1C]/70 dark:border-[#EF4444]/80 text-[#7F1D1D] dark:text-[#FECACA] flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          <Minus className="w-6 h-6" aria-hidden="true" />
+                        </button>
+
+                        <span
+                          className={cn(
+                            'text-center font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums',
+                            isWater ? 'min-w-[68px] text-sm sm:text-base' : 'w-10 text-xl font-mono'
+                          )}
+                        >
+                          {row.displayValue}
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={row.onPlus}
+                          disabled={row.plusDisabled}
+                          aria-label={`Increase ${row.label}`}
+                          className="apple-glass-btn min-h-[56px] min-w-[56px] rounded-2xl bg-[#15803D] border-2 border-[#14532D] text-white flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          <Plus className="w-6 h-6" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Compact tappable unit weight presets + editable kg input */}
+                    {adjustableType && (
+                      <div className="flex flex-wrap items-center gap-1 pt-2 border-t border-slate-900/5 dark:border-white/10">
+                        <span className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] mr-0.5">
+                          {t('weightPerItem', currentLanguage)}:
+                        </span>
+                        {UNIT_WEIGHT_PRESETS[adjustableType].map((presetKg) => {
+                          const active = unitWeights[adjustableType] === presetKg;
+                          return (
+                            <button
+                              key={presetKg}
+                              type="button"
+                              onClick={() => {
+                                triggerHaptic('TAP');
+                                setUnitWeight(adjustableType, presetKg);
+                              }}
+                              aria-pressed={active}
+                              className={cn(
+                                'min-h-[32px] px-2 rounded-lg border text-[11px] sm:text-xs font-bold tabular-nums cursor-pointer transition-colors whitespace-nowrap',
+                                active
+                                  ? 'bg-[#075985] text-white border-[#0C4A6E]'
+                                  : 'bg-white/80 dark:bg-[#1B2F48]/75 text-[#334155] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#3B5575] hover:bg-[#E0F2FE]'
+                              )}
+                            >
+                              {presetKg} {t('unitKg', currentLanguage)}
+                            </button>
+                          );
+                        })}
+                        <label className="inline-flex items-center gap-1 ml-auto text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1]">
+                          <input
+                            type="number"
+                            min={1}
+                            max={250}
+                            step={1}
+                            value={unitWeights[adjustableType]}
+                            onChange={(e) => {
+                              const parsed = Number(e.target.value);
+                              if (Number.isFinite(parsed) && parsed > 0) {
+                                setUnitWeight(adjustableType, parsed);
+                              }
+                            }}
+                            aria-label={`${row.label} ${t('weightPerItem', currentLanguage)}`}
+                            className="w-12 sm:w-14 min-h-[32px] px-1 rounded-lg border border-[#CBD5E1] dark:border-[#3B5575] bg-white dark:bg-[#0F1C2E] text-[#0F172A] dark:text-[#F8FAFC] text-xs font-mono font-bold text-center tabular-nums"
+                          />
+                          <span>{t('unitKg', currentLanguage)}</span>
+                        </label>
+                      </div>
+                    )}
+
+                    {/* Quick visual level pills for Water in Boat Bottom (Dry / Little / Medium / High) */}
+                    {isWater && (
+                      <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t('waterInBoatBottom', currentLanguage)}>
+                        {WATER_LEVELS.map((level, idx) => {
+                          const active = waterLevelIdx === idx;
+                          return (
+                            <button
+                              key={level.labelKey}
+                              type="button"
+                              onClick={() => setWaterLevelByIndex(idx)}
+                              aria-pressed={active}
+                              className={cn(
+                                'min-h-[44px] px-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors',
+                                active
+                                  ? idx === 0
+                                    ? 'bg-[#15803D] text-white border-[#14532D]'
+                                    : idx <= 2
+                                    ? 'bg-[#B45309] text-white border-[#92400E]'
+                                    : 'bg-[#B91C1C] text-white border-[#7F1D1D]'
+                                  : 'bg-white/70 dark:bg-[#1B2F48]/70 text-[#334155] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#3B5575]'
+                              )}
+                            >
+                              {t(level.labelKey, currentLanguage)}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {/* Custom Gear / Weight Row (±10 kg or direct kg input) */}
+              <div className="flex flex-col gap-2.5 p-3.5 rounded-2xl bg-[#F0F9FF]/80 dark:bg-[#0F243A]/70 border border-dashed border-[#0369A1]/45 dark:border-[#38BDF8]/40">
                 <div className="flex flex-col min-[430px]:flex-row min-[430px]:items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-[#0369A1]/12 dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#7DD3FC] flex items-center justify-center shrink-0">
-                      <Icon className="w-6 h-6" aria-hidden="true" />
+                    <div className="w-12 h-12 rounded-2xl bg-[#0369A1]/15 dark:bg-[#38BDF8]/20 text-[#0369A1] dark:text-[#7DD3FC] flex items-center justify-center shrink-0">
+                      <PackagePlus className="w-6 h-6" aria-hidden="true" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="font-extrabold text-base text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
-                        {row.label}
+                        {t('customGearWeight', currentLanguage)}
                       </div>
-                      {row.subText && (
-                        <div className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] mt-0.5">
-                          {row.subText}
-                        </div>
-                      )}
+                      <div className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] mt-0.5">
+                        {t('customGearHint', currentLanguage)}
+                      </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2.5 shrink-0">
+                  <div className="flex items-center justify-end gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={row.onMinus}
-                      disabled={row.minusDisabled}
-                      aria-label={`Decrease ${row.label}`}
-                      className="apple-glass-btn min-h-[56px] min-w-[56px] rounded-2xl bg-[#FEE2E2]/95 dark:bg-[#3F1215]/95 border-2 border-[#B91C1C]/70 dark:border-[#EF4444]/80 text-[#7F1D1D] dark:text-[#FECACA] flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                      onClick={() => {
+                        triggerHaptic('TAP');
+                        setCustomWeight(customWeightKg - 10);
+                      }}
+                      disabled={customWeightKg <= 0}
+                      aria-label={`Decrease ${t('customGearWeight', currentLanguage)}`}
+                      className="apple-glass-btn min-h-[48px] px-3 rounded-xl bg-[#FEE2E2]/95 dark:bg-[#3F1215]/95 border-2 border-[#B91C1C]/70 dark:border-[#EF4444]/80 text-[#7F1D1D] dark:text-[#FECACA] font-extrabold text-sm cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                     >
-                      <Minus className="w-6 h-6" aria-hidden="true" />
+                      −10
                     </button>
 
-                    <span
-                      className={cn(
-                        'text-center font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums',
-                        isWater ? 'min-w-[68px] text-sm sm:text-base' : 'w-10 text-xl font-mono'
-                      )}
-                    >
-                      {row.displayValue}
-                    </span>
+                    <label className="inline-flex items-center gap-1">
+                      <input
+                        type="number"
+                        min={0}
+                        max={2000}
+                        step={5}
+                        value={customWeightKg}
+                        onChange={(e) => {
+                          const parsed = Number(e.target.value);
+                          if (Number.isFinite(parsed) && parsed >= 0) {
+                            setCustomWeight(parsed);
+                          }
+                        }}
+                        aria-label={t('customGearWeight', currentLanguage)}
+                        className="w-20 min-h-[48px] px-2 rounded-xl border-2 border-[#CBD5E1] dark:border-[#3B5575] bg-white dark:bg-[#0F1C2E] text-[#0F172A] dark:text-[#F8FAFC] text-base font-mono font-extrabold text-center tabular-nums"
+                      />
+                      <span className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1]">
+                        {t('unitKg', currentLanguage)}
+                      </span>
+                    </label>
 
                     <button
                       type="button"
-                      onClick={row.onPlus}
-                      disabled={row.plusDisabled}
-                      aria-label={`Increase ${row.label}`}
-                      className="apple-glass-btn min-h-[56px] min-w-[56px] rounded-2xl bg-[#15803D] border-2 border-[#14532D] text-white flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                      onClick={() => {
+                        triggerHaptic('TAP');
+                        setCustomWeight(customWeightKg + 10);
+                      }}
+                      aria-label={`Increase ${t('customGearWeight', currentLanguage)}`}
+                      className="apple-glass-btn min-h-[48px] px-3 rounded-xl bg-[#15803D] border-2 border-[#14532D] text-white font-extrabold text-sm cursor-pointer"
                     >
-                      <Plus className="w-6 h-6" aria-hidden="true" />
+                      +10
                     </button>
                   </div>
                 </div>
-
-                {/* Quick visual level pills for Water in Boat Bottom (Dry / Little / Medium / High) */}
-                {isWater && (
-                  <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t('waterInBoatBottom', currentLanguage)}>
-                    {WATER_LEVELS.map((level, idx) => {
-                      const active = waterLevelIdx === idx;
-                      return (
-                        <button
-                          key={level.labelKey}
-                          type="button"
-                          onClick={() => setWaterLevelByIndex(idx)}
-                          aria-pressed={active}
-                          className={cn(
-                            'min-h-[44px] px-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors',
-                            active
-                              ? idx === 0
-                                ? 'bg-[#15803D] text-white border-[#14532D]'
-                                : idx <= 2
-                                ? 'bg-[#B45309] text-white border-[#92400E]'
-                                : 'bg-[#B91C1C] text-white border-[#7F1D1D]'
-                              : 'bg-white/70 dark:bg-[#1B2F48]/70 text-[#334155] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#3B5575]'
-                          )}
-                        >
-                          {t(level.labelKey, currentLanguage)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
               </div>
-            );
-          })}
-        </div>
-
-        {/* Usual Load Persistence (Save My Normal Load / Load Saved) */}
-        <div className="grid grid-cols-2 gap-2.5 pt-1">
-          <ActionButton
-            variant="secondary"
-            size="sm"
-            onClick={handleSaveUsualLoad}
-            className="min-h-[48px] rounded-xl text-xs sm:text-sm"
-          >
-            {usualFeedback ? (
-              <CheckCircle2 className="w-4 h-4 text-[#15803D] dark:text-[#86EFAC] shrink-0" aria-hidden="true" />
-            ) : (
-              <Bookmark className="w-4 h-4 text-[#075985] dark:text-[#7DD3FC] shrink-0" aria-hidden="true" />
-            )}
-            <span>
-              {usualFeedback
-                ? t('normalLoadSaved', currentLanguage)
-                : t('saveNormalLoad', currentLanguage)}
-            </span>
-          </ActionButton>
-
-          <ActionButton
-            variant="secondary"
-            size="sm"
-            onClick={handleLoadUsual}
-            disabled={!hasUsualLoad}
-            className="min-h-[48px] rounded-xl text-xs sm:text-sm"
-          >
-            <RotateCcw className="w-4 h-4 text-[#075985] dark:text-[#7DD3FC] shrink-0" aria-hidden="true" />
-            <span>{t('loadSaved', currentLanguage)}</span>
-          </ActionButton>
-        </div>
-      </SurfaceCard>
-
-      {/* Optional Secondary Button: Check Rocking with Phone */}
-      {showCalibratePage && (
-        <ActionButton
-          variant="secondary"
-          size="md"
-          fullWidth
-          onClick={showCalibratePage}
-          className="rounded-2xl"
-        >
-          <Activity className="w-5 h-5 text-[#0369A1] dark:text-[#7DD3FC] shrink-0" aria-hidden="true" />
-          <span>{t('checkRockingWithPhone', currentLanguage)}</span>
-        </ActionButton>
-      )}
-
-      {/* Step 3: Giant High-Contrast Traffic-Light Verdict Card */}
-      <SurfaceCard
-        tone={verdictTone}
-        padding="lg"
-        className="space-y-4"
-        role="status"
-        aria-live={physics.verdict === 'danger' ? 'assertive' : 'polite'}
-        aria-atomic="true"
-      >
-        <div className="flex items-center gap-3.5 min-w-0">
-          <VerdictIcon verdict={physics.verdict} className="w-12 h-12 shrink-0" />
-          <div className="min-w-0">
-            <div className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
-              {verdictHeading}
             </div>
-          </div>
-        </div>
 
-        {/* At most 2 Plain-Language Action Tips */}
-        {plainTips.length > 0 && (
-          <ul className="space-y-2 m-0 p-3.5 rounded-2xl bg-white/65 dark:bg-black/25 list-none text-sm sm:text-base font-bold">
-            {plainTips.map((tip, i) => (
-              <li key={i} className="flex items-start gap-2.5">
-                <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 opacity-90" aria-hidden="true" />
-                <span>{tip}</span>
-              </li>
-            ))}
-          </ul>
-        )}
+            {/* Usual Load Persistence (Save My Normal Load / Load Saved) */}
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <ActionButton
+                variant="secondary"
+                size="sm"
+                onClick={handleSaveUsualLoad}
+                className="min-h-[48px] rounded-xl text-xs sm:text-sm"
+              >
+                {usualFeedback ? (
+                  <CheckCircle2 className="w-4 h-4 text-[#15803D] dark:text-[#86EFAC] shrink-0" aria-hidden="true" />
+                ) : (
+                  <Bookmark className="w-4 h-4 text-[#075985] dark:text-[#7DD3FC] shrink-0" aria-hidden="true" />
+                )}
+                <span>
+                  {usualFeedback
+                    ? t('normalLoadSaved', currentLanguage)
+                    : t('saveNormalLoad', currentLanguage)}
+                </span>
+              </ActionButton>
 
-        {/* Prominent Hear Result + Share Safety Check Buttons */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-          <ActionButton
-            variant={
-              physics.verdict === 'safe'
-                ? 'safe'
-                : physics.verdict === 'caution'
-                ? 'caution'
-                : 'danger'
-            }
-            size="lg"
-            fullWidth
-            onClick={handleHearResult}
-            className="min-h-[56px] rounded-2xl border-2 border-white/50"
-          >
-            <Volume2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-            <span>{t('hearResult', currentLanguage)}</span>
-          </ActionButton>
+              <ActionButton
+                variant="secondary"
+                size="sm"
+                onClick={handleLoadUsual}
+                disabled={!hasUsualLoad}
+                className="min-h-[48px] rounded-xl text-xs sm:text-sm"
+              >
+                <RotateCcw className="w-4 h-4 text-[#075985] dark:text-[#7DD3FC] shrink-0" aria-hidden="true" />
+                <span>{t('loadSaved', currentLanguage)}</span>
+              </ActionButton>
+            </div>
+          </SurfaceCard>
 
-          <ActionButton
-            variant="secondary"
-            size="lg"
-            fullWidth
-            onClick={() => void handleShareSafetyCheck()}
-            className="min-h-[56px] rounded-2xl bg-white/90 dark:bg-[#0F1C2E]/90 text-[#0F172A] dark:text-[#F8FAFC] border-2 border-white/60"
-          >
-            <Share2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-            <span>
-              {shareFeedback
-                ? t('shareCopied', currentLanguage)
-                : t('shareSafetyCheck', currentLanguage)}
-            </span>
-          </ActionButton>
-        </div>
-
-        {saved && (
-          <div className="text-xs font-semibold opacity-85 flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>{t('savedOffline', currentLanguage)}</span>
-          </div>
-        )}
-      </SurfaceCard>
-
-      {/* Technical Details Accordion — COMPLETELY HIDDEN when engineerMode is false */}
-      {engineerMode && (
-        <SurfaceCard padding="none" className="overflow-hidden" data-testid="engineer-tech-details">
+          {/* Technical Details Accordion — COMPLETELY HIDDEN when engineerMode is false */}
+          {engineerMode && (
+            <SurfaceCard padding="none" className="order-5 overflow-hidden" data-testid="engineer-tech-details">
           <button
             type="button"
             onClick={() => setTechOpen((o) => !o)}
@@ -977,6 +1120,130 @@ export function Check({
             </div>
           )}
         </SurfaceCard>
+      )}
+        </div>
+
+        {/* RIGHT STICKY COLUMN (Desktop): LiveBoatSensorVisual + Traffic-Light Verdict + Optional Rocking Check */}
+        <div className="contents lg:block lg:col-span-5 lg:self-start lg:sticky lg:top-[84px] lg:space-y-4">
+          <div className="order-1">
+            <LiveBoatSensorVisual
+              boat={boat}
+              load={load}
+              physics={physics}
+              currentLanguage={currentLanguage}
+            />
+          </div>
+
+          <div ref={verdictCardRef} className="order-3">
+            <SurfaceCard
+              tone={verdictTone}
+              padding="lg"
+              className="space-y-4"
+              role="status"
+              aria-live={physics.verdict === 'danger' ? 'assertive' : 'polite'}
+              aria-atomic="true"
+            >
+              <div className="flex items-center gap-3.5 min-w-0">
+                <VerdictIcon verdict={physics.verdict} className="w-12 h-12 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+                    {verdictHeading}
+                  </div>
+                </div>
+              </div>
+
+              {/* At most 2 Plain-Language Action Tips */}
+              {plainTips.length > 0 && (
+                <ul className="space-y-2 m-0 p-3.5 rounded-2xl bg-white/65 dark:bg-black/25 list-none text-sm sm:text-base font-bold">
+                  {plainTips.map((tip, i) => (
+                    <li key={i} className="flex items-start gap-2.5">
+                      <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 opacity-90" aria-hidden="true" />
+                      <span>{tip}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {/* Prominent Hear Result + Share Safety Check Buttons */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <ActionButton
+                  variant={
+                    physics.verdict === 'safe'
+                      ? 'safe'
+                      : physics.verdict === 'caution'
+                      ? 'caution'
+                      : 'danger'
+                  }
+                  size="lg"
+                  fullWidth
+                  onClick={handleHearResult}
+                  className="min-h-[56px] rounded-2xl border-2 border-white/50"
+                >
+                  <Volume2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  <span>{t('hearResult', currentLanguage)}</span>
+                </ActionButton>
+
+                <ActionButton
+                  variant="secondary"
+                  size="lg"
+                  fullWidth
+                  onClick={() => void handleShareSafetyCheck()}
+                  className="min-h-[56px] rounded-2xl bg-white/90 dark:bg-[#0F1C2E]/90 text-[#0F172A] dark:text-[#F8FAFC] border-2 border-white/60"
+                >
+                  <Share2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  <span>
+                    {shareFeedback
+                      ? t('shareCopied', currentLanguage)
+                      : t('shareSafetyCheck', currentLanguage)}
+                  </span>
+                </ActionButton>
+              </div>
+
+              {saved && (
+                <div className="text-xs font-semibold opacity-85 flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{t('savedOffline', currentLanguage)}</span>
+                </div>
+              )}
+            </SurfaceCard>
+          </div>
+
+          {showCalibratePage && (
+            <div className="order-4">
+              <ActionButton
+                variant="secondary"
+                size="md"
+                fullWidth
+                onClick={showCalibratePage}
+                className="rounded-2xl"
+              >
+                <Activity className="w-5 h-5 text-[#0369A1] dark:text-[#7DD3FC] shrink-0" aria-hidden="true" />
+                <span>{t('checkRockingWithPhone', currentLanguage)}</span>
+              </ActionButton>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Mobile Compact Sticky Bottom Verdict Pill (sits above bottom nav when full card is scrolled off screen) */}
+      {!verdictInView && (
+        <div className="lg:hidden fixed bottom-[76px] inset-x-3 z-20 flex justify-center pointer-events-none">
+          <button
+            type="button"
+            onClick={scrollToVerdict}
+            className={cn(
+              'pointer-events-auto shadow-lg rounded-full border-2 px-4 py-2 min-h-[44px] inline-flex items-center gap-2 text-xs font-extrabold cursor-pointer transition-transform active:scale-[0.97]',
+              stickyPillClasses
+            )}
+            data-testid="mobile-sticky-verdict-pill"
+          >
+            <span aria-hidden="true">{verdictSymbol}</span>
+            <span className="truncate max-w-[190px]">{verdictPlainLabel}</span>
+            <span className="px-2 py-0.5 rounded-full bg-white/20 text-[11px] font-mono tabular-nums">
+              {Math.round(load.totalWeight)} {t('unitKg', currentLanguage)}
+            </span>
+          </button>
+        </div>
       )}
 
       {/* Optional 3D Hull Inspection Modal */}

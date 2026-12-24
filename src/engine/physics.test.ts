@@ -37,6 +37,8 @@ import {
   evaluateFigure1Flowchart,
 } from './mgn526';
 import { calculateExtendedHydrostatics, generateHullSTL, generateLinesPlan } from './cadGeometry';
+import { generateActionAdvice } from './physics';
+import boatsData from '../data/boats.json';
 import type { BoatSpec, LoadItem, LoadState } from './types';
 
 // Test data: Common boat specs
@@ -820,5 +822,115 @@ describe('Complete MGN 526 (F) Engine & Naval CAD Prototyping', () => {
     expect(stl.startsWith('solid ')).toBe(true);
     expect(stl.includes('facet normal')).toBe(true);
     expect(stl.trim().endsWith(`endsolid ${testBoat.id}`)).toBe(true);
+  });
+});
+
+describe('Empty-Boat Safety & Realistic Stability Progression', () => {
+  const emptyLoad: LoadState = {
+    items: [],
+    totalWeight: 0,
+    totalCatchWeight: 0,
+    totalCrewWeight: 0,
+    totalFuelWeight: 0,
+    totalGearWeight: 0,
+    totalIceWeight: 0,
+    freeSurfaceOptions: { looseCatchOnDeck: false, bilgeWaterDepthCm: 0 },
+  };
+
+  it('returns SAFE for all 8 traditional boats at 0 kg load with dry bilge', () => {
+    const allBoats = boatsData.boats as unknown as BoatSpec[];
+    expect(allBoats).toHaveLength(8);
+    for (const boat of allBoats) {
+      const physics = calculatePhysics(boat, emptyLoad);
+      expect(physics.verdict, `${boat.id} should be safe when empty`).toBe('safe');
+      expect(physics.wolfson?.wolfsonZone, `${boat.id} should not be in red freeboard zone when empty`).not.toBe('red');
+      const advice = generateActionAdvice(emptyLoad, physics, 'en');
+      expect(advice.join(' ')).not.toContain('Too heavy');
+    }
+  });
+
+  it('progresses dugout_canoe realistically from safe -> caution -> danger', () => {
+    const dugout = (boatsData.boats as unknown as BoatSpec[]).find((b) => b.id === 'dugout_canoe')!;
+    const empty = calculatePhysics(dugout, emptyLoad);
+    expect(empty.verdict).toBe('safe');
+
+    const moderateLoad: LoadState = {
+      items: [
+        {
+          id: 'crew_1',
+          type: 'crew',
+          name: 'Crew',
+          count: 1,
+          weightPerUnit: 70,
+          totalWeight: 70,
+          position: { x: 0, y: 0, z: 0 },
+        },
+      ],
+      totalWeight: 70,
+      totalCatchWeight: 0,
+      totalCrewWeight: 70,
+      totalFuelWeight: 0,
+      totalGearWeight: 0,
+      totalIceWeight: 0,
+      freeSurfaceOptions: { looseCatchOnDeck: false, bilgeWaterDepthCm: 0 },
+    };
+    const moderate = calculatePhysics(dugout, moderateLoad);
+    expect(moderate.verdict).toBe('caution');
+
+    const floodedLoad: LoadState = {
+      ...moderateLoad,
+      freeSurfaceOptions: { looseCatchOnDeck: false, bilgeWaterDepthCm: 15 },
+    };
+    const flooded = calculatePhysics(dugout, floodedLoad);
+    expect(flooded.verdict).toBe('danger');
+  });
+
+  it('applies realistic vertical height offsets by category when z === 0', () => {
+    const makeItem = (type: LoadItem['type']): LoadItem[] => [
+      {
+        id: `${type}_1`,
+        type,
+        name: type,
+        count: 1,
+        weightPerUnit: 100,
+        totalWeight: 100,
+        position: { x: 0, y: 0, z: 0 },
+      },
+    ];
+    const kgEmpty = calculateKG([], 0.35, 2.0);
+    const kgCatch = calculateKG(makeItem('catch'), 0.35, 2.0);
+    const kgGear = calculateKG(makeItem('gear'), 0.35, 2.0);
+    const kgCrew = calculateKG(makeItem('crew'), 0.35, 2.0);
+
+    expect(kgCatch).toBeGreaterThan(kgEmpty);
+    expect(kgGear).toBeGreaterThan(kgCatch);
+    expect(kgCrew).toBeGreaterThan(kgGear);
+  });
+
+  it('triggers danger when static heel exceeds 15 degrees or freeboard enters red zone', () => {
+    const hodi = (boatsData.boats as unknown as BoatSpec[]).find((b) => b.id === 'hodi')!;
+    const heavySideLoad: LoadState = {
+      items: [
+        {
+          id: 'side_1',
+          type: 'gear',
+          name: 'Heavy gear',
+          count: 1,
+          weightPerUnit: 850,
+          totalWeight: 850,
+          position: { x: 0, y: 0.9, z: 0 },
+        },
+      ],
+      totalWeight: 850,
+      totalCatchWeight: 0,
+      totalCrewWeight: 0,
+      totalFuelWeight: 0,
+      totalGearWeight: 850,
+      totalIceWeight: 0,
+      freeSurfaceOptions: { looseCatchOnDeck: false, bilgeWaterDepthCm: 0 },
+    };
+    const result = calculatePhysics(hodi, heavySideLoad);
+    expect(Math.abs(result.staticHeelDeg ?? 0)).toBeGreaterThan(15);
+    expect(result.verdict).toBe('danger');
   });
 });

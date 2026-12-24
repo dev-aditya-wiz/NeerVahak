@@ -96,6 +96,7 @@ export interface PhysicsResult {
   // Roll period
   rollPeriod: number;              // seconds
   radiusOfGyration: number;        // meters
+  staticHeelDeg?: number;          // signed equilibrium heel angle (degrees, + starboard / - port)
   // Sensor fusion
   GM_measured?: number;
   sensorConfidence?: number;

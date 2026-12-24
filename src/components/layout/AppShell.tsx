@@ -370,7 +370,7 @@ export function AppShell({
       <div className="relative z-10 md:pl-20 lg:pl-56 flex flex-col min-h-screen">
         {/* Sticky Top Utility Bar (64px) */}
         <header className="no-print sticky top-0 z-20 h-16 apple-glass-nav border-b">
-          <div className="h-full max-w-5xl mx-auto px-3 sm:px-5 lg:px-8 flex items-center justify-between gap-2">
+          <div className="h-full max-w-6xl mx-auto px-3 sm:px-5 lg:px-8 flex items-center justify-between gap-2">
             {/* Left: Mobile Logo / Desktop Route Title */}
             <div className="flex items-center gap-2 min-w-0">
               <button
@@ -473,14 +473,14 @@ export function AppShell({
         </header>
 
         {/* Main Content Container */}
-        <main className="flex-1 w-full max-w-4xl mx-auto px-4 md:px-6 lg:px-8 py-5 sm:py-7 pb-28 md:pb-10 space-y-5">
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-5 sm:py-7 pb-36 md:pb-10 space-y-5">
           <InstallPWAPrompt currentLanguage={currentLanguage} />
           {children}
         </main>
 
         {/* Persistent Disclaimer + Compact Engineer / Judge Mode Toggle Pill */}
         <footer className="no-print border-t apple-glass-nav pb-20 md:pb-0">
-          <div className="max-w-5xl mx-auto px-4 md:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-sm text-[#334155] dark:text-[#CBD5E1]">
+          <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-sm text-[#334155] dark:text-[#CBD5E1]">
             <div className="flex items-start gap-2">
               <AlertCircle
                 className="w-4 h-4 text-[#B45309] dark:text-[#FCD34D] shrink-0 mt-0.5"

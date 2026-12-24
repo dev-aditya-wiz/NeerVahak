@@ -37,6 +37,8 @@ export {
 // from this barrel so initial page loads never eagerly pull Three.js into the main bundle.
 // Import them via React.lazy(() => import('../components/AnimatedBoat3D')) or './water'.
 export { BoatBalanceVisual } from './BoatBalanceVisual';
+export { LiveBoatSensorVisual } from './LiveBoatSensorVisual';
+export type { LiveBoatSensorVisualProps } from './LiveBoatSensorVisual';
 export { VesselDeckSection } from './VesselDeckSection';
 export { MotionWave } from './MotionWave';
 export { GlassCard } from './GlassCard';
