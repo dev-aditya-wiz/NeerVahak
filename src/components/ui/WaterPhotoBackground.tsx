@@ -1,7 +1,6 @@
 /**
- * WaterPhotoBackground - Uses the NeerVahak presentation's sunlit ocean water texture
- * (/ppt-background.png) with subtle tidal drift, gentle pointer parallax, and a soft
- * sunlight caustic sheen while preserving high contrast in both Daylight and Night modes.
+ * WaterPhotoBackground - Subtle outdoor-readable coastal backdrop
+ * (/ppt-background.webp) behind solid #F8FAFC / #0B1522 surfaces.
  */
 
 import { useEffect, useRef, type ReactNode } from 'react';
@@ -60,18 +59,18 @@ export function WaterPhotoBackground(): ReactNode {
         }}
       >
         <img
-          src="/ppt-background.png"
+          src="/ppt-background.webp"
           alt=""
           decoding="async"
-          className="h-full w-full object-cover object-center neervahak-water-drift opacity-80 dark:opacity-22 dark:brightness-[0.45] dark:contrast-125 dark:saturate-150 transition-opacity duration-500"
+          className="h-full w-full object-cover object-center neervahak-water-drift opacity-25 dark:opacity-18 dark:brightness-[0.45] dark:contrast-125 dark:saturate-150 transition-opacity duration-500"
         />
       </div>
 
       {/* Subtle Moving Sunlight Caustic Sheen */}
-      <div className="absolute inset-0 neervahak-caustic-sheen opacity-45 dark:opacity-20" />
+      <div className="absolute inset-0 neervahak-caustic-sheen opacity-20 dark:opacity-15" />
 
-      {/* Theme-Aware Readability Scrim (keeps Daylight crisp and Night deep navy) */}
-      <div className="absolute inset-0 bg-gradient-to-b from-[#F8FAFC]/55 via-[#F0F9FF]/30 to-[#E0F2FE]/50 dark:from-[#0B1522]/85 dark:via-[#0B1522]/75 dark:to-[#08121E]/90" />
+      {/* Solid-feel Outdoor Readability Scrim (#F8FAFC light / #0B1522 dark) */}
+      <div className="absolute inset-0 bg-gradient-to-b from-[#F8FAFC]/92 via-[#F8FAFC]/88 to-[#F1F5F9]/92 dark:from-[#0B1522]/94 dark:via-[#0B1522]/90 dark:to-[#08121E]/95" />
     </div>
   );
 }

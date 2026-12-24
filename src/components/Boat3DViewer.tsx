@@ -1,6 +1,6 @@
 /**
  * NeerVahak - Upgraded 3D Waterline & Buoyancy Viewer
- * - Studio mode: Uses the cleaned /boats/3d/<id>.png?v=3 render inside a live
+ * - Studio mode: Uses the cleaned /boats/3d/<id>.webp?v=5 render inside a live
  *   physics stage with continuous heel tilt, draft/freeboard waterline movement,
  *   soft grounded keel contact shadow + ripple rings, and clean K/B/G/M markers.
  * - CAD (Three.js) mode: 100% authentic procedural Indian fishing craft hulls
@@ -19,7 +19,7 @@ import { resolveDeckType } from '../engine/stability';
 import { t } from '../i18n/translations';
 import { ErrorBoundary } from './ErrorBoundary';
 
-export const BOAT_3D_ASSET_VERSION = '4';
+export const BOAT_3D_ASSET_VERSION = '5';
 
 const KNOWN_3D_IDS = new Set([
   'kattumaram',
@@ -35,9 +35,9 @@ const KNOWN_3D_IDS = new Set([
 export function getBoat3DImageUrl(boat?: BoatSpec | null): string {
   const id = boat?.id;
   if (id && KNOWN_3D_IDS.has(id)) {
-    return `/boats/3d/${id}.png?v=${BOAT_3D_ASSET_VERSION}`;
+    return `/boats/3d/${id}.webp?v=${BOAT_3D_ASSET_VERSION}`;
   }
-  return `/boats/3d/hodi.png?v=${BOAT_3D_ASSET_VERSION}`;
+  return `/boats/3d/hodi.webp?v=${BOAT_3D_ASSET_VERSION}`;
 }
 
 export function getLocalizedBoatName(boat: BoatSpec, lang = 'en'): string {
@@ -1184,14 +1184,14 @@ export const Boat3DViewer = ({
           <button
             type="button"
             onClick={() => setShowLegend(!showLegend)}
-            className="bg-slate-950/80 backdrop-blur-md border border-sky-400/35 rounded-full px-3 py-1 text-[11px] font-bold text-white hover:bg-slate-900 transition-colors cursor-pointer"
+            className="min-h-[44px] bg-slate-950/90 border border-sky-400/50 rounded-full px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-900 transition-colors cursor-pointer"
           >
             {showLegend ? t('hideKBGM', currentLanguage) : t('showKBGM', currentLanguage)}
           </button>
           <button
             type="button"
             onClick={() => setViewMode((m) => (m === 'studio' ? 'cad' : 'studio'))}
-            className="bg-slate-950/80 backdrop-blur-md border border-sky-400/35 rounded-full px-3 py-1 text-[11px] font-bold text-sky-200 hover:bg-slate-900 transition-colors cursor-pointer"
+            className="min-h-[44px] bg-slate-950/90 border border-sky-400/50 rounded-full px-3.5 py-2 text-xs font-bold text-sky-200 hover:bg-slate-900 transition-colors cursor-pointer"
           >
             {viewMode === 'studio' ? t('cadHull3D', currentLanguage) : t('studioView3D', currentLanguage)}
           </button>
@@ -1237,6 +1237,7 @@ export const Boat3DViewer = ({
                 : 'text-red-400'
             }`}
           >
+            {physics.verdict === 'safe' ? '✓ ' : physics.verdict === 'caution' ? '⚠ ' : '✕ '}
             {physics.verdict.toUpperCase()} (GM {physics.GM.toFixed(2)}m)
           </p>
         </div>

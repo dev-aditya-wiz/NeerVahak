@@ -4,6 +4,7 @@
  */
 
 import type { BoatSpec, LoadState, PhysicsResult } from './types';
+import { t } from '../i18n/translations';
 
 const G = 9.81;
 const SEAWATER_DENSITY = 1.025; // tonnes/m³
@@ -568,13 +569,19 @@ export function getSafetyVerdict(
  */
 export function generateActionAdvice(
   load: LoadState,
-  physics: PhysicsResult
+  physics: PhysicsResult,
+  lang: string = 'en'
 ): string[] {
   const advice: string[] = [];
+  const fseOptions = load.freeSurfaceOptions ?? { looseCatchOnDeck: false, bilgeWaterDepthCm: 0 };
+  const hasWaterInBottom = fseOptions.bilgeWaterDepthCm > 0 || fseOptions.looseCatchOnDeck;
 
   if (physics.verdict === 'safe') {
-    advice.push('Stable — Continue fishing');
-    return advice;
+    advice.push(t('tipSafeContinue', lang));
+    if (hasWaterInBottom) {
+      advice.push(t('tipRemoveWater', lang));
+    }
+    return advice.slice(0, 2);
   }
 
   let transverseMoment = 0;
@@ -585,41 +592,36 @@ export function generateActionAdvice(
     longitudinalMoment += item.totalWeight * item.position.x;
   }
 
+  if (physics.verdict === 'danger') {
+    advice.push(t('tipTooHeavy', lang));
+  }
+
+  if (hasWaterInBottom || (physics.freeSurface && physics.freeSurface.correctionM > 0.02)) {
+    advice.push(t('tipRemoveWater', lang));
+  }
+
   if (Math.abs(transverseMoment) > 50) {
-    if (transverseMoment > 0) {
-      advice.push(`Move ${Math.round(Math.abs(transverseMoment) / 15)} buckets/crates from STARBOARD to PORT`);
-    } else {
-      advice.push(`Move ${Math.round(Math.abs(transverseMoment) / 15)} buckets/crates from PORT to STARBOARD`);
+    advice.push(
+      transverseMoment > 0
+        ? t('tipMoveFromRightToMiddle', lang)
+        : t('tipMoveFromLeftToMiddle', lang)
+    );
+  }
+
+  if (physics.wolfson) {
+    if (physics.wolfson.wolfsonZone === 'red') {
+      advice.push(t('tipBoatLowInWater', lang));
+    } else if (physics.wolfson.wolfsonZone === 'amber') {
+      advice.push(t('tipAvoidRoughWaves', lang));
     }
   }
 
   if (Math.abs(longitudinalMoment) > 100) {
-    if (longitudinalMoment > 0) {
-      advice.push('Move weight FORWARD to correct aft trim');
-    } else {
-      advice.push('Move weight AFT to correct forward trim');
-    }
+    advice.push(t('tipMoveFrontBack', lang));
   }
 
-  if (physics.verdict === 'danger') {
-    advice.unshift('REDUCE TOTAL WEIGHT — Offload catch or return to shore');
-  }
-
-  // Add Wolfson-specific advice
-  if (physics.wolfson) {
-    if (physics.wolfson.wolfsonZone === 'red') {
-      advice.unshift('FREEBOARD BELOW MINIMUM — Return to harbor');
-    } else if (physics.wolfson.wolfsonZone === 'amber') {
-      advice.unshift('REDUCED FREEBOARD — Avoid rough seas');
-    }
-  }
-
-  // Add FSE-specific advice
-  if (physics.freeSurface && physics.freeSurface.correctionM > 0.02) {
-    advice.push(`Free-surface effect reducing GM by ${physics.freeSurface.correctionM.toFixed(2)}m`);
-  }
-
-  return advice.length > 0 ? advice : ['Adjust load distribution for better stability'];
+  const uniqueAdvice = Array.from(new Set(advice));
+  return uniqueAdvice.length > 0 ? uniqueAdvice.slice(0, 2) : [t('tipCheckBalance', lang)];
 }
 
 // ===========================================

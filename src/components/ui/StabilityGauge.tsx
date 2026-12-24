@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react';
 import { CheckCircle2, AlertTriangle, OctagonX } from 'lucide-react';
 import type { PhysicsResult } from '../../engine/types';
+import { t } from '../../i18n/translations';
 import { cn } from '../../utils/cn';
 
 type StabilityVerdict = PhysicsResult['verdict'];
@@ -19,8 +20,15 @@ export interface StabilityGaugeProps {
   safeThreshold?: number;
   verdict: StabilityVerdict;
   verdictLabel?: string;
+  currentLanguage?: string;
   compact?: boolean;
   className?: string;
+}
+
+export function getVerdictSymbol(verdict: StabilityVerdict): string {
+  if (verdict === 'safe') return '✓';
+  if (verdict === 'caution') return '⚠';
+  return '✕';
 }
 
 export function VerdictIcon({
@@ -43,6 +51,7 @@ export function StabilityGauge({
   safeThreshold = 0.45,
   verdict,
   verdictLabel,
+  currentLanguage = 'en',
   compact = false,
   className,
 }: StabilityGaugeProps): ReactNode {
@@ -55,6 +64,7 @@ export function StabilityGauge({
   const safePct = Math.max(0, 100 - safeStartPct);
   const markerPct = Math.max(1.5, Math.min(98.5, (clampedGm / scaleMax) * 100));
 
+  const symbol = getVerdictSymbol(verdict);
   const label =
     verdictLabel ||
     (verdict === 'safe' ? 'SAFE' : verdict === 'caution' ? 'CAUTION' : 'DANGER');
@@ -107,7 +117,7 @@ export function StabilityGauge({
           {rollPeriod !== undefined && (
             <div className="pl-4 border-l border-[#CBD5E1] dark:border-[#263B54]">
               <div className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#CBD5E1]">
-                Roll Period
+                {t('rollPeriodLabel', currentLanguage)}
               </div>
               <div
                 className={cn(
@@ -123,11 +133,12 @@ export function StabilityGauge({
 
         <span
           className={cn(
-            'inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border text-xs font-extrabold uppercase tracking-wide',
+            'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 text-xs font-extrabold uppercase tracking-wide',
             statusTone
           )}
         >
           <VerdictIcon verdict={verdict} className="w-4 h-4 shrink-0" />
+          <span aria-hidden="true">{symbol}</span>
           <span>{label}</span>
         </span>
       </div>
@@ -139,17 +150,17 @@ export function StabilityGauge({
             <div
               className="h-full bg-[#B91C1C]"
               style={{ width: `${dangerPct}%` }}
-              title={`Danger: ≤ ${cautionThreshold.toFixed(2)} m`}
+              title={`${t('danger', currentLanguage)}: ≤ ${cautionThreshold.toFixed(2)} m`}
             />
             <div
               className="h-full bg-[#D97706] border-x border-white/80 dark:border-[#0B1522]/80"
               style={{ width: `${cautionPct}%` }}
-              title={`Caution: ${cautionThreshold.toFixed(2)} – ${safeThreshold.toFixed(2)} m`}
+              title={`${t('caution', currentLanguage)}: ${cautionThreshold.toFixed(2)} – ${safeThreshold.toFixed(2)} m`}
             />
             <div
               className="h-full bg-[#15803D]"
               style={{ width: `${safePct}%` }}
-              title={`Safe: > ${safeThreshold.toFixed(2)} m`}
+              title={`${t('safe', currentLanguage)}: > ${safeThreshold.toFixed(2)} m`}
             />
           </div>
 
@@ -180,16 +191,16 @@ export function StabilityGauge({
           <span>{scaleMax.toFixed(2)} m</span>
         </div>
 
-        {/* Explicit legend labels */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px] font-semibold">
-          <span className="inline-flex items-center gap-1 text-[#7F1D1D] dark:text-[#FCA5A5]">
-            <OctagonX className="w-3.5 h-3.5" /> Danger (&le; {cautionThreshold.toFixed(2)}m)
+        {/* Explicit colorblind-safe legend labels */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs font-bold">
+          <span className="inline-flex items-center gap-1 text-[#7F1D1D] dark:text-[#FECACA]">
+            <OctagonX className="w-3.5 h-3.5" aria-hidden="true" /> ✕ {t('danger', currentLanguage)} (&le; {cautionThreshold.toFixed(2)}m)
           </span>
-          <span className="inline-flex items-center gap-1 text-[#78350F] dark:text-[#FCD34D]">
-            <AlertTriangle className="w-3.5 h-3.5" /> Caution
+          <span className="inline-flex items-center gap-1 text-[#78350F] dark:text-[#FDE68A]">
+            <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" /> ⚠ {t('caution', currentLanguage)}
           </span>
-          <span className="inline-flex items-center gap-1 text-[#14532D] dark:text-[#86EFAC]">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Safe (&gt; {safeThreshold.toFixed(2)}m)
+          <span className="inline-flex items-center gap-1 text-[#14532D] dark:text-[#BBF7D0]">
+            <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> ✓ {t('safe', currentLanguage)} (&gt; {safeThreshold.toFixed(2)}m)
           </span>
         </div>
       </div>

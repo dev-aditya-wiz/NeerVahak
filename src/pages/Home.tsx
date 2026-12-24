@@ -17,8 +17,13 @@ import {
   ArrowRight,
   HelpCircle,
 } from 'lucide-react';
-import { SurfaceCard, ActionButton } from '../components';
+import {
+  SurfaceCard,
+  ActionButton,
+  ResilientBoatImage,
+} from '../components';
 import { speakWithFallback, type LangCode } from '../utils/voice';
+import { triggerHaptic } from '../utils/accessibility';
 import { t } from '../i18n/translations';
 
 const _boats = boats as unknown as BoatSpec[];
@@ -70,11 +75,11 @@ export function Home({
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5 sm:space-y-6 pt-1 sm:pt-3">
+    <div className="max-w-2xl mx-auto space-y-5 sm:space-y-6 pt-1 sm:pt-2">
       {/* BLOCK 1: Your Boat */}
       <SurfaceCard padding="md" className="space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-extrabold uppercase tracking-wider text-[#0369A1] dark:text-[#7DD3FC]">
+          <span className="text-nv-label uppercase text-[#075985] dark:text-[#7DD3FC]">
             {t('yourBoat', currentLanguage)}
           </span>
           {onOpenGallery && (
@@ -84,37 +89,36 @@ export function Home({
               onClick={onOpenGallery}
               className="rounded-full px-4"
             >
-              <Ship className="w-4 h-4 text-[#0369A1] dark:text-[#7DD3FC]" />
+              <Ship className="w-4 h-4 text-[#075985] dark:text-[#7DD3FC]" aria-hidden="true" />
               <span>{t('changeBoat', currentLanguage)}</span>
             </ActionButton>
           )}
         </div>
 
-        <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-[#0B1522] border border-white/70 dark:border-white/15 shadow-md">
-          <img
-            src={activeBoat.image || '/boats/hodi.png?v=4'}
-            alt={boatDisplayName(activeBoat)}
-            className="w-full h-full object-cover"
-          />
-        </div>
+        <ResilientBoatImage
+          src={activeBoat.image || '/boats/hodi.webp?v=5'}
+          alt={boatDisplayName(activeBoat)}
+          currentLanguage={currentLanguage}
+          className="aspect-[16/10] w-full rounded-xl border border-[#CBD5E1] dark:border-[#263B54]"
+        />
 
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-[#F8FAFC] text-center m-0 tracking-tight">
+        <h1 className="text-nv-display text-[#0F172A] dark:text-[#F8FAFC] text-center m-0">
           {boatDisplayName(activeBoat)}
         </h1>
       </SurfaceCard>
 
-      {/* BLOCK 2: One Big Primary CTA + How to Use (Voice) */}
+      {/* BLOCK 2: ONE Giant Primary CTA + ONE Secondary Voice Button */}
       <SurfaceCard padding="md" className="space-y-3">
         <ActionButton
           variant="primary"
           size="lg"
           fullWidth
           onClick={() => (onStartCheck ? onStartCheck() : onSelectBoat(activeBoat))}
-          className="min-h-[60px] text-lg sm:text-xl rounded-2xl"
+          className="min-h-[60px] text-lg sm:text-xl rounded-xl"
         >
-          <CheckCircle2 className="w-6 h-6 shrink-0" />
+          <CheckCircle2 className="w-6 h-6 shrink-0" aria-hidden="true" />
           <span>{t('startSafetyCheck', currentLanguage)}</span>
-          <ArrowRight className="w-6 h-6 shrink-0" />
+          <ArrowRight className="w-6 h-6 shrink-0" aria-hidden="true" />
         </ActionButton>
 
         <ActionButton
@@ -122,22 +126,22 @@ export function Home({
           size="md"
           fullWidth
           onClick={handleHowToUse}
-          className="rounded-2xl"
+          className="min-h-[52px] rounded-xl"
         >
-          <HelpCircle className="w-5 h-5 text-[#0369A1] dark:text-[#7DD3FC] shrink-0" />
+          <HelpCircle className="w-5 h-5 text-[#075985] dark:text-[#7DD3FC] shrink-0" aria-hidden="true" />
           <span>{t('howToUseVoice', currentLanguage)}</span>
-          <Volume2 className="w-4 h-4 text-[#0369A1] dark:text-[#7DD3FC] shrink-0" />
+          <Volume2 className="w-4 h-4 text-[#075985] dark:text-[#7DD3FC] shrink-0" aria-hidden="true" />
         </ActionButton>
       </SurfaceCard>
 
-      {/* BLOCK 3: Simple Traffic Light Bar (Tap any color to hear meaning) */}
+      {/* BLOCK 3: Colorblind-Safe Traffic Light Bar (✓ / ⚠ / ✕ + icons + labels + haptics) */}
       <SurfaceCard padding="md" className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-extrabold uppercase tracking-wider text-[#334155] dark:text-[#CBD5E1] m-0">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-nv-label uppercase text-[#0F172A] dark:text-[#F8FAFC] m-0">
             {t('trafficTitle', currentLanguage)}
           </h2>
-          <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#0369A1] dark:text-[#7DD3FC]">
-            <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+          <span className="inline-flex items-center gap-1.5 text-sm font-bold text-[#075985] dark:text-[#7DD3FC]">
+            <Volume2 className="w-4 h-4" aria-hidden="true" />
             <span>{t('tapToHear', currentLanguage)}</span>
           </span>
         </div>
@@ -145,38 +149,50 @@ export function Home({
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <button
             type="button"
-            onClick={() => speakPhrase(t('trafficGreen', currentLanguage))}
-            className="apple-glass-btn min-h-[60px] w-full px-4 py-3 border-2 border-[#15803D] dark:border-[#22C55E] bg-[#DCFCE7]/95 dark:bg-[#0B331E]/95 text-[#14532D] dark:text-[#BBF7D0] flex items-center justify-between sm:justify-center sm:flex-col gap-2 cursor-pointer"
+            onClick={() => {
+              triggerHaptic('SUCCESS');
+              speakPhrase(t('trafficGreen', currentLanguage));
+            }}
+            className="apple-glass-btn min-h-[64px] w-full px-4 py-3 border-2 border-[#15803D] dark:border-[#22C55E] bg-[#DCFCE7] dark:bg-[#0B331E] text-[#14532D] dark:text-[#BBF7D0] flex items-center justify-between sm:justify-center sm:flex-col gap-2 cursor-pointer"
           >
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-6 h-6 shrink-0" aria-hidden="true" />
+              <span aria-hidden="true" className="text-lg font-extrabold">{t('symbolSafe', currentLanguage)}</span>
               <span className="text-base font-extrabold">{t('safe', currentLanguage)}</span>
             </div>
-            <Volume2 className="w-4 h-4 shrink-0 opacity-80" aria-hidden="true" />
+            <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           </button>
 
           <button
             type="button"
-            onClick={() => speakPhrase(t('trafficYellow', currentLanguage))}
-            className="apple-glass-btn min-h-[60px] w-full px-4 py-3 border-2 border-[#B45309] dark:border-[#F59E0B] bg-[#FEF3C7]/95 dark:bg-[#3A2308]/95 text-[#78350F] dark:text-[#FDE68A] flex items-center justify-between sm:justify-center sm:flex-col gap-2 cursor-pointer"
+            onClick={() => {
+              triggerHaptic('WARNING');
+              speakPhrase(t('trafficYellow', currentLanguage));
+            }}
+            className="apple-glass-btn min-h-[64px] w-full px-4 py-3 border-2 border-[#B45309] dark:border-[#F59E0B] bg-[#FEF3C7] dark:bg-[#3A2308] text-[#78350F] dark:text-[#FDE68A] flex items-center justify-between sm:justify-center sm:flex-col gap-2 cursor-pointer"
           >
             <div className="flex items-center gap-2">
               <AlertTriangle className="w-6 h-6 shrink-0" aria-hidden="true" />
+              <span aria-hidden="true" className="text-lg font-extrabold">{t('symbolCaution', currentLanguage)}</span>
               <span className="text-base font-extrabold">{t('caution', currentLanguage)}</span>
             </div>
-            <Volume2 className="w-4 h-4 shrink-0 opacity-80" aria-hidden="true" />
+            <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           </button>
 
           <button
             type="button"
-            onClick={() => speakPhrase(t('trafficRed', currentLanguage))}
-            className="apple-glass-btn min-h-[60px] w-full px-4 py-3 border-2 border-[#B91C1C] dark:border-[#EF4444] bg-[#FEE2E2]/95 dark:bg-[#3F1215]/95 text-[#7F1D1D] dark:text-[#FECACA] flex items-center justify-between sm:justify-center sm:flex-col gap-2 cursor-pointer"
+            onClick={() => {
+              triggerHaptic('DANGER');
+              speakPhrase(t('trafficRed', currentLanguage));
+            }}
+            className="apple-glass-btn min-h-[64px] w-full px-4 py-3 border-2 border-[#B91C1C] dark:border-[#EF4444] bg-[#FEE2E2] dark:bg-[#3F1215] text-[#7F1D1D] dark:text-[#FECACA] flex items-center justify-between sm:justify-center sm:flex-col gap-2 cursor-pointer"
           >
             <div className="flex items-center gap-2">
               <OctagonX className="w-6 h-6 shrink-0" aria-hidden="true" />
+              <span aria-hidden="true" className="text-lg font-extrabold">{t('symbolDanger', currentLanguage)}</span>
               <span className="text-base font-extrabold">{t('danger', currentLanguage)}</span>
             </div>
-            <Volume2 className="w-4 h-4 shrink-0 opacity-80" aria-hidden="true" />
+            <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
           </button>
         </div>
       </SurfaceCard>

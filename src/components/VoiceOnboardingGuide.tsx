@@ -66,6 +66,7 @@ export function VoiceOnboardingGuide({
   const [needsTapToHear, setNeedsTapToHear] = useState(false);
   const [dontShowAgain, setDontShowAgain] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [spokenLine, setSpokenLine] = useState('');
   const autoPlayedRef = useRef(false);
 
   const steps = [
@@ -110,6 +111,7 @@ export function VoiceOnboardingGuide({
       const text = `${index + 1}. ${t(titleKey, lang)}. ${t(descKey, lang)}`;
 
       setIsSpeaking(true);
+      setSpokenLine(text);
       if (fromUserTap) {
         setNeedsTapToHear(false);
         await speakWithFallback(text, lang);
@@ -249,7 +251,7 @@ export function VoiceOnboardingGuide({
       data-testid="voice-onboarding-guide"
     >
       <div
-        className="apple-glass-card w-full max-w-lg max-h-[94vh] overflow-y-auto bg-white/85 dark:bg-[#0F1E32]/88 p-4 sm:p-6 space-y-4"
+        className="apple-glass-card w-full max-w-lg max-h-[94vh] overflow-y-auto bg-[#FFFFFF] dark:bg-[#132236] p-4 sm:p-6 space-y-4 border-2 border-[#CBD5E1] dark:border-[#3B5575]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header: Title + Close (✕) */}
@@ -272,7 +274,7 @@ export function VoiceOnboardingGuide({
             type="button"
             onClick={handleCloseThisVisit}
             aria-label="Close guide"
-            className="apple-glass-pill min-h-[44px] min-w-[44px] bg-white/75 dark:bg-white/10 border border-white/85 dark:border-white/20 flex items-center justify-center text-[#0F172A] dark:text-[#F8FAFC] hover:bg-white dark:hover:bg-white/20 cursor-pointer shrink-0"
+            className="apple-glass-pill min-h-[44px] min-w-[44px] bg-[#F1F5F9] dark:bg-[#1B2F48] border-[1.5px] border-[#94A3B8] dark:border-[#3B5575] flex items-center justify-center text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#E2E8F0] dark:hover:bg-[#263B54] cursor-pointer shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -293,10 +295,10 @@ export function VoiceOnboardingGuide({
                 onClick={() => handleSelectLanguage(lang.code)}
                 aria-pressed={active}
                 className={cn(
-                  'apple-glass-pill min-h-[44px] px-3.5 py-2 text-sm font-bold border cursor-pointer',
+                  'apple-glass-pill min-h-[44px] px-4 py-2 text-sm font-bold border-[1.5px] cursor-pointer',
                   active
-                    ? 'bg-[#0369A1] text-white border-white/40 shadow-[0_4px_14px_rgba(3,105,161,0.3)]'
-                    : 'bg-white/65 dark:bg-white/10 text-[#0F172A] dark:text-[#F8FAFC] border-white/80 dark:border-white/20 hover:bg-white/90 dark:hover:bg-white/20'
+                    ? 'bg-[#075985] text-white border-[#0C4A6E]'
+                    : 'bg-[#F8FAFC] dark:bg-[#1B2F48] text-[#0F172A] dark:text-[#F8FAFC] border-[#94A3B8] dark:border-[#3B5575] hover:bg-[#E0F2FE] dark:hover:bg-[#263B54]'
                 )}
               >
                 {lang.nativeName}
@@ -305,8 +307,8 @@ export function VoiceOnboardingGuide({
           })}
         </div>
 
-        {/* Step Indicator Dots */}
-        <div className="flex items-center justify-center gap-2" aria-label="Guide progress">
+        {/* Step Indicator Dots (≥44px hit targets) */}
+        <div className="flex items-center justify-center gap-1" aria-label="Guide progress">
           {steps.map((s, idx) => (
             <button
               key={s.num}
@@ -317,32 +319,71 @@ export function VoiceOnboardingGuide({
               }}
               aria-label={`Step ${s.num}`}
               aria-current={idx === stepIndex ? 'step' : undefined}
-              className={cn(
-                'h-2.5 rounded-full transition-all duration-200 cursor-pointer',
-                idx === stepIndex
-                  ? 'w-8 bg-[#0369A1] dark:bg-[#38BDF8]'
-                  : 'w-2.5 bg-slate-400/50 dark:bg-white/25 hover:bg-slate-400'
-              )}
-            />
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full cursor-pointer"
+            >
+              <span
+                className={cn(
+                  'block h-3 rounded-full transition-all duration-200',
+                  idx === stepIndex
+                    ? 'w-8 bg-[#075985] dark:bg-[#38BDF8]'
+                    : 'w-3 bg-[#94A3B8] dark:bg-white/35'
+                )}
+              />
+            </button>
           ))}
         </div>
 
-        {/* Active Visual Step Card */}
-        <div className="rounded-3xl bg-white/65 dark:bg-white/5 border border-white/80 dark:border-white/15 p-5 sm:p-6 text-center space-y-4">
+        {/* Active Visual Step Card (with offline inline SVG walkthrough) */}
+        <div className="rounded-2xl bg-[#F8FAFC] dark:bg-[#0F1C2E] border-[1.5px] border-[#CBD5E1] dark:border-[#263B54] p-5 sm:p-6 text-center space-y-4">
           <div
             className={cn(
-              'mx-auto w-20 h-20 rounded-3xl border-2 flex items-center justify-center shadow-sm',
+              'mx-auto w-20 h-20 rounded-2xl border-2 flex items-center justify-center shadow-sm',
               activeStep.accentClass
             )}
           >
             <StepIcon className="w-10 h-10" aria-hidden="true" />
           </div>
 
+          {/* Step-specific inline SVG illustration (works 100% offline) */}
+          <div className="mx-auto max-w-[240px]" aria-hidden="true">
+            {stepIndex === 0 && (
+              <svg viewBox="0 0 220 72" className="w-full h-16">
+                <rect x="6" y="6" width="208" height="60" rx="12" fill="#E0F2FE" stroke="#075985" strokeWidth="2" />
+                <path d="M40 40 L178 36 L160 52 Q108 58 58 52 Z" fill="#075985" />
+                <path d="M170 36 L186 22 L178 38 Z" fill="#0C4A6E" />
+                <rect x="108" y="16" width="5" height="22" rx="2" fill="#0C4A6E" />
+                <path d="M113 18 L142 30 L113 32 Z" fill="#0284C7" />
+              </svg>
+            )}
+            {stepIndex === 1 && (
+              <svg viewBox="0 0 220 72" className="w-full h-16">
+                <rect x="6" y="6" width="208" height="60" rx="12" fill="#FEF3C7" stroke="#B45309" strokeWidth="2" />
+                <rect x="34" y="22" width="44" height="28" rx="6" fill="#B91C1C" />
+                <text x="56" y="42" textAnchor="middle" fill="#FFFFFF" fontSize="20" fontWeight="800">−</text>
+                <rect x="92" y="20" width="36" height="32" rx="6" fill="#FFFFFF" stroke="#0F172A" strokeWidth="2" />
+                <text x="110" y="42" textAnchor="middle" fill="#0F172A" fontSize="18" fontWeight="800">3</text>
+                <rect x="142" y="22" width="44" height="28" rx="6" fill="#15803D" />
+                <text x="164" y="42" textAnchor="middle" fill="#FFFFFF" fontSize="20" fontWeight="800">+</text>
+              </svg>
+            )}
+            {stepIndex === 2 && (
+              <svg viewBox="0 0 220 72" className="w-full h-16">
+                <rect x="6" y="6" width="208" height="60" rx="12" fill="#F1F5F9" stroke="#475569" strokeWidth="2" />
+                <circle cx="52" cy="36" r="18" fill="#15803D" />
+                <text x="52" y="43" textAnchor="middle" fill="#FFFFFF" fontSize="20" fontWeight="800">✓</text>
+                <circle cx="110" cy="36" r="18" fill="#B45309" />
+                <text x="110" y="43" textAnchor="middle" fill="#FFFFFF" fontSize="18" fontWeight="800">⚠</text>
+                <circle cx="168" cy="36" r="18" fill="#B91C1C" />
+                <text x="168" y="43" textAnchor="middle" fill="#FFFFFF" fontSize="20" fontWeight="800">✕</text>
+              </svg>
+            )}
+          </div>
+
           <div className="space-y-2">
-            <div className="text-xs font-extrabold uppercase tracking-wider text-[#0369A1] dark:text-[#7DD3FC]">
+            <div className="text-nv-label uppercase text-[#075985] dark:text-[#7DD3FC]">
               {activeStep.num} / 3
             </div>
-            <h3 className="text-xl sm:text-2xl font-extrabold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
+            <h3 className="text-nv-heading m-0 text-[#0F172A] dark:text-[#F8FAFC]">
               {activeStep.title}
             </h3>
             <p className="text-base sm:text-lg font-semibold m-0 text-[#334155] dark:text-[#E2E8F0] leading-snug">
@@ -350,20 +391,30 @@ export function VoiceOnboardingGuide({
             </p>
           </div>
 
-          {/* Traffic Light Visual Preview on Step 3 */}
+          {/* Traffic Light Visual Preview on Step 3 (with ✓ / ⚠ / ✕ symbols) */}
           {stepIndex === 2 && (
             <div className="grid grid-cols-3 gap-2 pt-1">
-              <div className="py-2 px-2 rounded-2xl bg-[#DCFCE7] dark:bg-[#0B331E] border border-[#15803D] text-[#14532D] dark:text-[#BBF7D0] text-xs font-extrabold">
-                {t('safe', currentLanguage)}
+              <div className="py-2.5 px-2 rounded-xl bg-[#DCFCE7] dark:bg-[#0B331E] border-2 border-[#15803D] text-[#14532D] dark:text-[#BBF7D0] text-xs font-extrabold">
+                ✓ {t('safe', currentLanguage)}
               </div>
-              <div className="py-2 px-2 rounded-2xl bg-[#FEF3C7] dark:bg-[#3A2308] border border-[#B45309] text-[#78350F] dark:text-[#FDE68A] text-xs font-extrabold">
-                {t('caution', currentLanguage)}
+              <div className="py-2.5 px-2 rounded-xl bg-[#FEF3C7] dark:bg-[#3A2308] border-2 border-[#B45309] text-[#78350F] dark:text-[#FDE68A] text-xs font-extrabold">
+                ⚠ {t('caution', currentLanguage)}
               </div>
-              <div className="py-2 px-2 rounded-2xl bg-[#FEE2E2] dark:bg-[#3F1215] border border-[#B91C1C] text-[#7F1D1D] dark:text-[#FECACA] text-xs font-extrabold">
-                {t('danger', currentLanguage)}
+              <div className="py-2.5 px-2 rounded-xl bg-[#FEE2E2] dark:bg-[#3F1215] border-2 border-[#B91C1C] text-[#7F1D1D] dark:text-[#FECACA] text-xs font-extrabold">
+                ✕ {t('danger', currentLanguage)}
               </div>
             </div>
           )}
+
+          {/* Live accessible voice transcript */}
+          <div
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+            className="sr-only"
+          >
+            {spokenLine}
+          </div>
 
           {/* Prominent Tap to Hear Steps button if autoplay blocked or ready to replay */}
           {(needsTapToHear || !isSpeaking) && !muted && (

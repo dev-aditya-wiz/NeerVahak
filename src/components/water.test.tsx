@@ -20,10 +20,10 @@ import {
   PageContent,
   FooterLayout,
   WaveAccent,
-  AnimatedBoat3D,
   BoatBalanceVisual,
   VesselDeckSection,
 } from './index';
+import { AnimatedBoat3D } from './AnimatedBoat3D';
 import { BOAT_GLB_FIGURES, resolveBoatModelUrl } from './BoatGLBModel';
 import { t } from '../i18n/translations';
 import { getPhrase, getVoicePackInfo, switchVoicePack, type LangCode } from '../utils/voice';
@@ -147,7 +147,7 @@ describe('Liquid Water UI Component Library', () => {
 
     expect(container.textContent).toContain('Happy & Steady!');
     for (const b of typedBoats) {
-      expect(b.image).toMatch(/^\/boats\/.+\.png$/);
+      expect(b.image).toMatch(/^\/boats\/.+\.(png|webp|avif)(\?v=\d+)?$/);
     }
   });
 

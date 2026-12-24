@@ -183,7 +183,7 @@ export function VesselDeckSection({
 
                   {/* Full-bleed 3D Boat Image */}
                   <img
-                    src={boat.image || '/boats/fishing-boat.png'}
+                    src={boat.image || '/boats/fishing-boat.webp'}
                     alt={localName}
                     className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
@@ -270,7 +270,7 @@ export function VesselDeckSection({
                 className="flex-1 min-w-0 flex items-center gap-2.5 px-2 py-1 rounded-full hover:bg-white/10 transition-colors text-left"
               >
                 <img
-                  src={activeBoat.image || '/boats/fishing-boat.png'}
+                  src={activeBoat.image || '/boats/fishing-boat.webp'}
                   alt={activeBoat.name}
                   className="w-9 h-9 rounded-full object-cover border border-white/30 shrink-0"
                 />
@@ -329,7 +329,7 @@ export function VesselDeckSection({
             >
               <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-slate-950 border border-white/15 mb-3">
                 <img
-                  src={boat.image || '/boats/fishing-boat.png'}
+                  src={boat.image || '/boats/fishing-boat.webp'}
                   alt={boat.nameLocal?.[currentLanguage] || boat.name}
                   loading="lazy"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"

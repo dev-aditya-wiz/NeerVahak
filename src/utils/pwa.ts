@@ -8,6 +8,7 @@ import { savePreferences, loadPreferences } from './storage';
 
 let deferredPrompt: any = null;
 let isInstalled = false;
+let swReady = false;
 
 /**
  * Register service worker for PWA
@@ -19,15 +20,28 @@ export async function registerServiceWorker(): Promise<void> {
       const registration = await navigator.serviceWorker.register(serviceWorkerUrl);
       console.log('Service Worker registered:', registration);
 
-      // Update ready to handle install prompts
-      navigator.serviceWorker.ready.then(registration => {
-        console.log('Service Worker ready:', registration);
+      navigator.serviceWorker.ready.then((readyReg) => {
+        swReady = true;
+        console.log('Service Worker ready:', readyReg);
         checkIfInstalled();
+        dispatchEvent(new CustomEvent('pwa-sw-ready'));
       });
     } catch (error) {
       console.error('Service Worker registration failed:', error);
     }
   }
+}
+
+export function isServiceWorkerReady(): boolean {
+  return swReady || (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && Boolean(navigator.serviceWorker.controller));
+}
+
+export function isIOSSafari(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  const isIOS = /iPad|iPhone|iPod/.test(ua);
+  const isSafari = /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua);
+  return isIOS && isSafari;
 }
 
 /**
@@ -173,27 +187,35 @@ export const usePWAState = () => {
   const [canInstallPrompt, setCanInstall] = React.useState(canInstall());
   const [isInstalledState, setIsInstalled] = React.useState(checkIfInstalled());
   const [isOnlineState, setIsOnline] = React.useState(isOnline());
+  const [isSwReady, setIsSwReady] = React.useState(isServiceWorkerReady());
 
   React.useEffect(() => {
-    // Initialize install state
     const handleInstallAvailable = () => setCanInstall(true);
     const handleInstalled = () => {
       setIsInstalled(true);
       setCanInstall(false);
     };
+    const handleSwReady = () => setIsSwReady(true);
 
     window.addEventListener('pwa-install-available', handleInstallAvailable);
     window.addEventListener('pwa-installed', handleInstalled);
+    window.addEventListener('pwa-sw-ready', handleSwReady);
 
-    // Network status
     const Unsubscribe = onNetworkChange(setIsOnline);
 
     return () => {
       Unsubscribe();
       window.removeEventListener('pwa-install-available', handleInstallAvailable);
       window.removeEventListener('pwa-installed', handleInstalled);
+      window.removeEventListener('pwa-sw-ready', handleSwReady);
     };
   }, []);
 
-  return { canInstall: canInstallPrompt, isInstalled: isInstalledState, isOnline: isOnlineState };
+  return {
+    canInstall: canInstallPrompt,
+    isInstalled: isInstalledState,
+    isOnline: isOnlineState,
+    isSwReady,
+    isIOSInstallable: isIOSSafari() && !isInstalledState,
+  };
 };

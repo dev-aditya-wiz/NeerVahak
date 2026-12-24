@@ -195,7 +195,7 @@ export function About({
           {_boats.map((boat) => (
             <SurfaceCard key={boat.id} padding="sm" className="flex items-center gap-3">
               <img
-                src={boat.image || '/boats/fishing-boat.png'}
+                src={boat.image || '/boats/fishing-boat.webp'}
                 alt={boat.name}
                 className="w-12 h-10 rounded-md object-cover border border-[#CBD5E1] dark:border-[#263B54] shrink-0"
               />

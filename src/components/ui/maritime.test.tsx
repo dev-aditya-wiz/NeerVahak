@@ -10,6 +10,7 @@ import { createRoot, type Root } from 'react-dom/client';
 
 import {
   AppShell,
+  ENGINEER_MODE_KEY,
   SurfaceCard,
   ActionButton,
   StabilityGauge,
@@ -17,7 +18,15 @@ import {
   VoiceOnboardingGuide,
   HIDE_VOICE_GUIDE_KEY,
   shouldAutoOpenVoiceGuide,
+  BoatLoadingSkeleton,
+  ResilientBoatImage,
+  VoiceActionBar,
 } from '../index';
+import { Check, USUAL_LOAD_KEY } from '../../pages/Check';
+import { calculatePhysics, generateActionAdvice } from '../../engine/physics';
+import { boats } from '../../data/boats.json';
+import type { BoatSpec, LoadState } from '../../engine/types';
+import { t } from '../../i18n/translations';
 
 describe('Maritime Safety Instrument UI Primitives', () => {
   let container: HTMLDivElement;
@@ -106,6 +115,59 @@ describe('Maritime Safety Instrument UI Primitives', () => {
     expect(meter?.textContent).toContain('0.52');
     expect(meter?.textContent).toContain('3.45 s');
     expect(meter?.textContent).toContain('SAFE');
+    expect(meter?.textContent).toContain('✓');
+    expect(meter?.textContent).toContain('⚠');
+    expect(meter?.textContent).toContain('✕');
+  });
+
+  it('BoatLoadingSkeleton renders localized loading vessel status and SVG silhouette', () => {
+    act(() => {
+      root.render(<BoatLoadingSkeleton currentLanguage="ta" />);
+    });
+    const status = container.querySelector('[role="status"]');
+    expect(status).not.toBeNull();
+    expect(status?.textContent).toContain('படகு ஏற்றப்படுகிறது…');
+    expect(status?.querySelector('svg')).not.toBeNull();
+  });
+
+  it('ResilientBoatImage displays retry fallback on image error and retries on click', () => {
+    act(() => {
+      root.render(
+        <ResilientBoatImage src="/boats/missing.webp" alt="Test Boat" currentLanguage="en" />
+      );
+    });
+    const img = container.querySelector('img') as HTMLImageElement;
+    expect(img).not.toBeNull();
+    act(() => {
+      img.dispatchEvent(new Event('error'));
+    });
+    expect(container.textContent).toContain("Couldn't load boat");
+    const retryBtn = container.querySelector('button') as HTMLButtonElement;
+    expect(retryBtn).not.toBeNull();
+    expect(retryBtn.className).toContain('min-h-[44px]');
+    act(() => {
+      retryBtn.click();
+    });
+    const retriedImg = container.querySelector('img') as HTMLImageElement;
+    expect(retriedImg?.getAttribute('src')).toContain('retry=1');
+  });
+
+  it('VoiceActionBar renders large mic button with aria-live feedback and fallback command', () => {
+    const onCommand = vi.fn();
+    act(() => {
+      root.render(
+        <VoiceActionBar currentLanguage="ta" onCommand={onCommand} fallbackText="Test guide" />
+      );
+    });
+    const micBtn = container.querySelector('button') as HTMLButtonElement;
+    expect(micBtn).not.toBeNull();
+    expect(micBtn.className).toContain('min-h-[60px]');
+    expect(micBtn.textContent).toContain('தட்டிப் பேசவும்');
+    expect(container.querySelector('[aria-live="polite"]')).not.toBeNull();
+    act(() => {
+      micBtn.click();
+    });
+    expect(onCommand).toHaveBeenCalledWith('speak_result');
   });
 
   it('AppShell toggles Daylight (default) and Night/Dawn mode and keeps disclaimer visible', () => {
@@ -126,10 +188,23 @@ describe('Maritime Safety Instrument UI Primitives', () => {
       );
     });
 
-    // Daylight is default
+    // Daylight is default, Fisherman Mode is default (simple notice, no More menu)
     expect(document.documentElement.classList.contains('dark')).toBe(false);
-    expect(container.textContent).toContain('Decision-Support Aid');
+    expect(container.textContent).toContain('Safety guide only');
     expect(container.textContent).toContain('Dashboard Content');
+
+    // Toggle Engineer / Judge Mode ON shows Decision-Support Aid disclaimer
+    const engineerToggle = container.querySelector(
+      '[data-testid="engineer-mode-toggle"]'
+    ) as HTMLButtonElement | null;
+    expect(engineerToggle).not.toBeNull();
+    expect(engineerToggle?.getAttribute('aria-pressed')).toBe('false');
+    act(() => {
+      engineerToggle?.click();
+    });
+    expect(engineerToggle?.getAttribute('aria-pressed')).toBe('true');
+    expect(localStorage.getItem(ENGINEER_MODE_KEY)).toBe('true');
+    expect(container.textContent).toContain('Decision-Support Aid');
 
     // Toggle to Night mode
     const themeBtn = container.querySelector(
@@ -154,7 +229,7 @@ describe('Maritime Safety Instrument UI Primitives', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 
-  it('AppShell opens More sheet on mobile and navigates to secondary routes', () => {
+  it('AppShell hides More in Fisherman Mode and opens More sheet when Engineer Mode is toggled ON', () => {
     const onNavigate = vi.fn();
     act(() => {
       root.render(
@@ -169,9 +244,24 @@ describe('Maritime Safety Instrument UI Primitives', () => {
       );
     });
 
-    const moreBtn = Array.from(container.querySelectorAll('nav[aria-label="Mobile Bottom Navigation"] button')).find(
-      (b) => b.textContent?.includes('More')
-    ) as HTMLButtonElement | undefined;
+    // Fisherman Mode (default): ONLY 3 nav items, no More button
+    const fishermanButtons = Array.from(
+      container.querySelectorAll('nav[aria-label="Mobile Bottom Navigation"] button')
+    ).map((b) => b.textContent?.trim());
+    expect(fishermanButtons).toEqual(['Home', 'Safety Check', 'Boats']);
+
+    // Enable Engineer / Judge Mode via footer toggle pill
+    const engineerToggle = container.querySelector(
+      '[data-testid="engineer-mode-toggle"]'
+    ) as HTMLButtonElement | null;
+    expect(engineerToggle).not.toBeNull();
+    act(() => {
+      engineerToggle?.click();
+    });
+
+    const moreBtn = Array.from(
+      container.querySelectorAll('nav[aria-label="Mobile Bottom Navigation"] button')
+    ).find((b) => b.textContent?.includes('More')) as HTMLButtonElement | undefined;
     expect(moreBtn).toBeDefined();
     act(() => {
       moreBtn?.click();
@@ -190,7 +280,7 @@ describe('Maritime Safety Instrument UI Primitives', () => {
     expect(onNavigate).toHaveBeenCalledWith('studio');
   });
 
-  it('AppShell mounts WaterPhotoBackground (/ppt-background.png) and Guide button', () => {
+  it('AppShell mounts WaterPhotoBackground (/ppt-background.webp) and Guide button', () => {
     const onOpenGuide = vi.fn();
     act(() => {
       root.render(
@@ -206,7 +296,7 @@ describe('Maritime Safety Instrument UI Primitives', () => {
       );
     });
 
-    const bgImg = container.querySelector('img[src="/ppt-background.png"]');
+    const bgImg = container.querySelector('img[src="/ppt-background.webp"]');
     expect(bgImg).not.toBeNull();
     expect(container.querySelector('.relative.z-10')?.textContent).toContain('Main Content');
 
@@ -220,11 +310,190 @@ describe('Maritime Safety Instrument UI Primitives', () => {
     });
     expect(onOpenGuide).toHaveBeenCalledTimes(1);
 
-    // Simplified mobile bottom nav: Home, Check, Boats, More (4 buttons total)
+    // Simplified mobile bottom nav in Fisherman Mode: Home, Safety Check, Boats (3 buttons total)
     const mobileButtons = Array.from(
       container.querySelectorAll('nav[aria-label="Mobile Bottom Navigation"] button')
     ).map((b) => b.textContent?.trim());
-    expect(mobileButtons).toEqual(['Home', 'Check', 'Boats', 'More']);
+    expect(mobileButtons).toEqual(['Home', 'Safety Check', 'Boats']);
+  });
+
+  it('Check hides technical jargon in Fisherman Mode, supports 56px +/- & usual load, and reveals accordion in Engineer Mode', () => {
+    const sampleBoat = (boats as unknown as BoatSpec[])[0];
+    const emptyLoad: LoadState = {
+      items: [],
+      totalWeight: 0,
+      totalCatchWeight: 0,
+      totalCrewWeight: 0,
+      totalFuelWeight: 0,
+      totalGearWeight: 0,
+      totalIceWeight: 0,
+      freeSurfaceOptions: { looseCatchOnDeck: false, bilgeWaterDepthCm: 0 },
+    };
+    const physics = calculatePhysics(sampleBoat, emptyLoad);
+    const onLoadChange = vi.fn();
+
+    act(() => {
+      root.render(
+        <Check
+          currentLanguage="en"
+          onBack={vi.fn()}
+          boat={sampleBoat}
+          load={emptyLoad}
+          physics={physics}
+          showCalibration={false}
+          calibrationComplete={false}
+          onCalibrationStart={vi.fn()}
+          onCalibrationStop={vi.fn()}
+          showDemoMode={vi.fn()}
+          onLoadChange={onLoadChange}
+          showCalibratePage={vi.fn()}
+          engineerMode={false}
+        />
+      );
+    });
+
+    const text = container.textContent ?? '';
+    expect(text).toContain('People on Boat');
+    expect(text).toContain('Fish Crates / Buckets');
+    expect(text).toContain('Ice / Water Boxes');
+    expect(text).toContain('Water in Boat Bottom');
+    expect(text).toContain('Dry');
+    expect(text).toContain('Little');
+    expect(text).toContain('Medium');
+    expect(text).toContain('High');
+    expect(text).toContain('Left Side');
+    expect(text).toContain('Middle (Best)');
+    expect(text).toContain('Right Side');
+    expect(text).toContain('Save My Normal Load');
+    expect(text).toContain('Load Saved');
+    expect(text).toContain('Check Rocking with Phone (Optional)');
+    expect(text).toContain('Hear Result');
+    expect(text).toContain('Share Safety Check');
+
+    // Zero naval jargon in Fisherman Mode
+    expect(text).not.toContain('Wolfson');
+    expect(text).not.toContain('HsAmber');
+    expect(text).not.toContain('PORT');
+    expect(text).not.toContain('STBD');
+    expect(text).not.toContain('Freeboard cm');
+    expect(container.querySelector('[data-testid="engineer-tech-details"]')).toBeNull();
+
+    // 56px touch buttons for primary +/- rows
+    const increasePeopleBtn = container.querySelector(
+      'button[aria-label="Increase People on Boat"]'
+    ) as HTMLButtonElement | null;
+    expect(increasePeopleBtn).not.toBeNull();
+    expect(increasePeopleBtn?.className).toContain('min-h-[56px]');
+    expect(increasePeopleBtn?.className).toContain('min-w-[56px]');
+
+    // Water level "Little" maps cleanly to 5 cm bilgeWaterDepthCm
+    const littleWaterBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Little'
+    ) as HTMLButtonElement | undefined;
+    expect(littleWaterBtn).toBeDefined();
+    act(() => {
+      littleWaterBtn?.click();
+    });
+    expect(onLoadChange).toHaveBeenCalledWith(
+      expect.objectContaining({
+        freeSurfaceOptions: expect.objectContaining({ bilgeWaterDepthCm: 5 }),
+      })
+    );
+
+    // Save My Normal Load writes neervahak_usual_load
+    const saveUsualBtn = Array.from(container.querySelectorAll('button')).find((b) =>
+      b.textContent?.includes('Save My Normal Load')
+    ) as HTMLButtonElement | undefined;
+    act(() => {
+      saveUsualBtn?.click();
+    });
+    expect(localStorage.getItem(USUAL_LOAD_KEY)).not.toBeNull();
+
+    // Engineer Mode reveals Technical Details accordion
+    act(() => {
+      root.render(
+        <Check
+          currentLanguage="en"
+          onBack={vi.fn()}
+          boat={sampleBoat}
+          load={emptyLoad}
+          physics={physics}
+          showCalibration={false}
+          calibrationComplete={false}
+          onCalibrationStart={vi.fn()}
+          onCalibrationStop={vi.fn()}
+          showDemoMode={vi.fn()}
+          onLoadChange={onLoadChange}
+          showCalibratePage={vi.fn()}
+          engineerMode
+        />
+      );
+    });
+    expect(container.querySelector('[data-testid="engineer-tech-details"]')).not.toBeNull();
+  });
+
+  it('localizes plain-language Fisherman Mode tips across all 7 languages with zero leftover English', () => {
+    const sampleBoat = (boats as unknown as BoatSpec[])[0];
+    const wetHeavyLoad: LoadState = {
+      items: [
+        {
+          id: 'catch_test',
+          type: 'catch',
+          name: 'Fish',
+          count: 40,
+          weightPerUnit: 15,
+          totalWeight: 600,
+          position: { x: 0, y: 0.7, z: 0.6 },
+        },
+      ],
+      totalWeight: 600,
+      totalCatchWeight: 600,
+      totalCrewWeight: 0,
+      totalFuelWeight: 0,
+      totalGearWeight: 0,
+      totalIceWeight: 0,
+      freeSurfaceOptions: { looseCatchOnDeck: false, bilgeWaterDepthCm: 15 },
+    };
+    const physics = calculatePhysics(sampleBoat, wetHeavyLoad);
+    const langs = ['en', 'hi', 'ta', 'ml', 'gu', 'bn', 'or'] as const;
+    const enTips = generateActionAdvice(wetHeavyLoad, physics, 'en');
+    expect(enTips.length).toBeGreaterThan(0);
+    expect(enTips.length).toBeLessThanOrEqual(2);
+
+    for (const lang of langs) {
+      const tips = generateActionAdvice(wetHeavyLoad, physics, lang);
+      expect(tips.length).toBeGreaterThan(0);
+      expect(tips.length).toBeLessThanOrEqual(2);
+      if (lang !== 'en') {
+        expect(tips[0]).not.toBe(enTips[0]);
+      }
+      // Every new Fisherman Mode key must be translated (no English fallback for non-en)
+      for (const key of [
+        'navSafetyCheck',
+        'peopleOnBoat',
+        'fishCratesBuckets',
+        'iceWaterBoxes',
+        'waterInBoatBottom',
+        'waterLevelDry',
+        'waterLevelLittle',
+        'waterLevelMedium',
+        'waterLevelHigh',
+        'leftSide',
+        'middleBest',
+        'rightSide',
+        'saveNormalLoad',
+        'loadSaved',
+        'hearResult',
+        'shareSafetyCheck',
+        'engineerMode',
+      ]) {
+        const val = t(key, lang);
+        expect(val).toBeTruthy();
+        if (lang !== 'en') {
+          expect(val).not.toBe(t(key, 'en'));
+        }
+      }
+    }
   });
 
   it('VoiceOnboardingGuide shows all 7 languages, steps, mute, skip, and persists hide key', () => {

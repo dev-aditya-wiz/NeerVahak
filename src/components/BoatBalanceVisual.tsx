@@ -8,7 +8,7 @@ import { useMemo, type ReactNode } from 'react';
 import type { BoatSpec, LoadState, PhysicsResult } from '../engine/types';
 import { t } from '../i18n/translations';
 import { cn } from '../utils/cn';
-import { VerdictIcon } from './ui/StabilityGauge';
+import { VerdictIcon, getVerdictSymbol } from './ui/StabilityGauge';
 
 export interface BoatBalanceVisualProps {
   boat: BoatSpec;
@@ -96,6 +96,7 @@ export function BoatBalanceVisual({
           )}
         >
           <VerdictIcon verdict={verdict} className="w-4 h-4 shrink-0" />
+          <span aria-hidden="true">{getVerdictSymbol(verdict)}</span>
           <span>{moodLabel}</span>
         </span>
         <span className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">

@@ -11,35 +11,32 @@ export default {
       fontFamily: {
         sans: [
           '"Plus Jakarta Sans"',
-          '"Noto Sans"',
-          '"Noto Sans Devanagari"',
           '"Noto Sans Tamil"',
-          '"Noto Sans Malayalam"',
-          '"Noto Sans Gujarati"',
-          '"Noto Sans Bengali"',
-          '"Noto Sans Oriya"',
           'system-ui',
           '-apple-system',
           'sans-serif',
         ],
         display: [
           '"Plus Jakarta Sans"',
-          '"Noto Sans"',
+          '"Noto Sans Tamil"',
           'system-ui',
           'sans-serif',
         ],
-        editorial: [
-          '"Fraunces"',
-          '"Noto Sans"',
-          'Georgia',
-          'serif',
-        ],
         mono: [
-          '"JetBrains Mono"',
           'ui-monospace',
           'SFMono-Regular',
+          'Menlo',
+          'Monaco',
+          'Consolas',
           'monospace',
         ],
+      },
+      fontSize: {
+        'nv-display': ['var(--text-display)', { lineHeight: '1.2', letterSpacing: '-0.02em', fontWeight: '800' }],
+        'nv-heading': ['var(--text-heading)', { lineHeight: '1.25', letterSpacing: '-0.015em', fontWeight: '700' }],
+        'nv-subheading': ['var(--text-subheading)', { lineHeight: '1.35', fontWeight: '700' }],
+        'nv-body': ['var(--text-body)', { lineHeight: '1.55', fontWeight: '500' }],
+        'nv-label': ['var(--text-label)', { lineHeight: '1.3', letterSpacing: '0.06em', fontWeight: '700' }],
       },
       colors: {
         navy: {

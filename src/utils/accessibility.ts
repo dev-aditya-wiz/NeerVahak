@@ -14,8 +14,8 @@ export const sunlightColors = {
     dark: '#ffffff',
   },
   primary: {
-    light: '#0369a1',
-    dark: '#38bdf8',
+    light: '#075985',
+    dark: '#7dd3fc',
   },
   success: {
     light: '#059669',
@@ -167,24 +167,33 @@ function getAmbientBrightness(): number {
 
 // Vibration patterns for haptic feedback
 export const VIBRATION_PATTERNS = {
-  SUCCESS: [50, 20, 50],
-  WARNING: [100, 50, 100],
-  DANGER: [200, 100, 200, 100, 200],
-  ERROR: [500],
+  TAP: [25],
+  SUCCESS: [40, 25, 40],
+  WARNING: [120, 60, 120],
+  DANGER: [300, 100, 300, 100, 300],
+  ERROR: [400],
   CALIBRATION: [100, 100, 100, 100, 100],
 };
 
-// Trigger haptic feedback
+// Trigger haptic feedback safely across browsers
 export function triggerHaptic(pattern: keyof typeof VIBRATION_PATTERNS): void {
-  if ('vibrate' in navigator) {
-    navigator.vibrate(VIBRATION_PATTERNS[pattern]);
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(VIBRATION_PATTERNS[pattern]);
+    }
+  } catch {
+    // Ignore devices or sandboxes that disallow vibration
   }
 }
 
 // Stop haptics
 export function stopHaptic(): void {
-  if ('vibrate' in navigator) {
-    navigator.vibrate(0);
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate(0);
+    }
+  } catch {
+    // Ignore errors
   }
 }
 

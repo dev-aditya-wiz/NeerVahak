@@ -218,7 +218,7 @@ export function RegionGuide({
                         className="min-h-[56px] w-full flex items-center gap-3 p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F1C2E] hover:bg-[#E0F2FE] dark:hover:bg-[#0C2D48] border border-[#CBD5E1] dark:border-[#263B54] hover:border-[#0369A1] text-left cursor-pointer transition-colors"
                       >
                         <img
-                          src={boat.image || '/boats/fishing-boat.png'}
+                          src={boat.image || '/boats/fishing-boat.webp'}
                           alt={localName}
                           className="w-14 h-10 rounded-md object-cover border border-[#CBD5E1] dark:border-[#263B54] shrink-0"
                         />

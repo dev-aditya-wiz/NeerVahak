@@ -6,11 +6,13 @@
 import { lazy, Suspense, useState, useEffect, useMemo } from 'react';
 import { Home } from './pages/Home';
 import { Check } from './pages/Check';
-import { AppShell, type AppRoute } from './components/layout/AppShell';
+import { AppShell, ENGINEER_MODE_KEY, type AppRoute } from './components/layout/AppShell';
 import {
   VoiceOnboardingGuide,
   shouldAutoOpenVoiceGuide,
 } from './components/VoiceOnboardingGuide';
+import { BoatLoadingSkeleton } from './components/ui/BoatLoadingSkeleton';
+import { t } from './i18n/translations';
 import { useRollPeriod } from './hooks/useRollPeriod';
 import { calculatePhysics, estimateGMFromRollPeriod, fuseGM } from './engine/physics';
 import type { BoatSpec, LoadState, PhysicsResult } from './engine/types';
@@ -108,10 +110,39 @@ export function App(): ReactNode {
   const [calibratedGM, setCalibratedGM] = useState<{ gm: number; confidence: number } | null>(null);
   const [customBoats, setCustomBoats] = useState<BoatSpec[]>([]);
 
-  // URL routing
+  // URL routing & Two-Mode toggle (Fisherman Mode default = false)
   const [currentPhase, setCurrentPhase] = useState<AppRoute>(getPhaseFromHash);
+  const [engineerMode, setEngineerMode] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(ENGINEER_MODE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [showCalibration, setShowCalibration] = useState(false);
   const [showVoiceGuide, setShowVoiceGuide] = useState<boolean>(() => shouldAutoOpenVoiceGuide());
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(ENGINEER_MODE_KEY, String(engineerMode));
+    } catch {
+      // Ignore storage failures
+    }
+  }, [engineerMode]);
+
+  const handleToggleEngineerMode = () => {
+    setEngineerMode((prev) => {
+      const next = !prev;
+      if (!next) {
+        if (currentPhase === 'details' || currentPhase === 'advanced' || currentPhase === 'calibrate') {
+          setCurrentPhase('check');
+        } else if (currentPhase !== 'home' && currentPhase !== 'check' && currentPhase !== 'gallery') {
+          setCurrentPhase('home');
+        }
+      }
+      return next;
+    });
+  };
 
   // Browser Back button handling
   useEffect(() => {
@@ -151,34 +182,53 @@ export function App(): ReactNode {
 
   const activeBoat = selectedBoat ?? _boats[0];
 
-  const currentPhysics = useMemo<PhysicsResult | null>(() => {
-    if (!activeBoat) return null;
+  const [physicsRetryNonce, setPhysicsRetryNonce] = useState(0);
 
-    const basePhysics = calculatePhysics(activeBoat, load);
+  const physicsResult = useMemo<{ physics: PhysicsResult | null; error: string | null }>(() => {
+    if (!activeBoat) return { physics: null, error: null };
+    try {
+      const basePhysics = calculatePhysics(activeBoat, load);
 
-    if (calibratedGM && calibratedGM.confidence > 0.3) {
-      const { fusedGM } = fuseGM(basePhysics.GM, calibratedGM.gm, calibratedGM.confidence);
+      if (calibratedGM && calibratedGM.confidence > 0.3) {
+        const { fusedGM } = fuseGM(basePhysics.GM, calibratedGM.gm, calibratedGM.confidence);
+        return {
+          physics: {
+            ...basePhysics,
+            GM: fusedGM,
+            confidence: calibratedGM.confidence,
+            GM_measured: calibratedGM.gm,
+          },
+          error: null,
+        };
+      }
+
+      if (rollPeriodResult.period && rollPeriodResult.confidence > 0.5) {
+        const measuredGM = estimateGMFromRollPeriod(rollPeriodResult.period, activeBoat.B);
+        const { fusedGM } = fuseGM(basePhysics.GM, measuredGM, rollPeriodResult.confidence);
+        return {
+          physics: {
+            ...basePhysics,
+            GM: fusedGM,
+            confidence: rollPeriodResult.confidence,
+            GM_measured: measuredGM,
+          },
+          error: null,
+        };
+      }
+
+      return { physics: basePhysics, error: null };
+    } catch (err) {
+      console.error('Stability calculation failed:', err);
       return {
-        ...basePhysics,
-        GM: fusedGM,
-        confidence: calibratedGM.confidence,
-        GM_measured: calibratedGM.gm,
+        physics: null,
+        error: err instanceof Error ? err.message : 'Calculation error',
       };
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeBoat, load, calibratedGM, rollPeriodResult.period, rollPeriodResult.confidence, physicsRetryNonce]);
 
-    if (rollPeriodResult.period && rollPeriodResult.confidence > 0.5) {
-      const measuredGM = estimateGMFromRollPeriod(rollPeriodResult.period, activeBoat.B);
-      const { fusedGM } = fuseGM(basePhysics.GM, measuredGM, rollPeriodResult.confidence);
-      return {
-        ...basePhysics,
-        GM: fusedGM,
-        confidence: rollPeriodResult.confidence,
-        GM_measured: measuredGM,
-      };
-    }
-
-    return basePhysics;
-  }, [activeBoat, load, calibratedGM, rollPeriodResult.period, rollPeriodResult.confidence]);
+  const currentPhysics = physicsResult.physics;
+  const physicsError = physicsResult.error;
 
   const calibrationComplete =
     calibratedGM !== null || (rollPeriodResult.confidence > 0.7 && rollPeriodResult.period !== null);
@@ -226,6 +276,8 @@ export function App(): ReactNode {
       onLanguageChange={handleLanguageChange}
       selectedBoatName={activeBoat?.nameLocal?.[currentLanguage] || activeBoat?.name}
       onOpenGuide={() => setShowVoiceGuide(true)}
+      engineerMode={engineerMode}
+      onToggleEngineerMode={handleToggleEngineerMode}
     >
       {currentPhase === 'home' && (
         <Home
@@ -249,6 +301,27 @@ export function App(): ReactNode {
         />
       )}
 
+      {currentPhase === 'check' && activeBoat && physicsError && (
+        <div
+          role="alert"
+          className="max-w-lg mx-auto rounded-2xl border-2 border-[#B91C1C] bg-[#FEE2E2] dark:bg-[#3F1215] text-[#7F1D1D] dark:text-[#FECACA] p-6 text-center space-y-3"
+        >
+          <h2 className="text-lg font-extrabold m-0">✕ {t('calcErrorTitle', currentLanguage)}</h2>
+          <p className="text-sm font-semibold m-0">{t('calcErrorDesc', currentLanguage)}</p>
+          <button
+            type="button"
+            onClick={() => {
+              setLoad(EMPTY_LOAD);
+              setCalibratedGM(null);
+              setPhysicsRetryNonce((n) => n + 1);
+            }}
+            className="min-h-[48px] px-5 py-2.5 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white font-bold text-sm cursor-pointer"
+          >
+            {t('tapToRetry', currentLanguage)}
+          </button>
+        </div>
+      )}
+
       {currentPhase === 'check' && activeBoat && currentPhysics && (
         <Check
           currentLanguage={currentLanguage}
@@ -266,14 +339,16 @@ export function App(): ReactNode {
           showAdvanced={() => setCurrentPhase('advanced')}
           showCalibratePage={() => setCurrentPhase('calibrate')}
           onChangeBoat={() => setCurrentPhase('gallery')}
+          engineerMode={engineerMode}
         />
       )}
 
       <Suspense
         fallback={
-          <div className="min-h-[40vh] flex items-center justify-center text-[#0369A1] dark:text-[#7DD3FC] text-sm font-semibold">
-            Loading…
-          </div>
+          <BoatLoadingSkeleton
+            currentLanguage={currentLanguage}
+            className="min-h-[38vh] max-w-md mx-auto my-6"
+          />
         }
       >
         {currentPhase === 'demo' && (
@@ -346,6 +421,8 @@ export function App(): ReactNode {
         {currentPhase === 'gallery' && (
           <BoatGallery
             currentLanguage={currentLanguage}
+            selectedBoatId={activeBoat?.id}
+            engineerMode={engineerMode}
             onBack={() => setCurrentPhase('home')}
             onSelectBoat={(boat) => {
               setSelectedBoat(boat);

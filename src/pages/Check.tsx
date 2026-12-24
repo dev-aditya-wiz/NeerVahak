@@ -1,16 +1,20 @@
 /**
- * NeerVahak - Ultra-Simple Check Page
- * Main screen focuses ONLY on:
- *  (a) Crew / Fish / Ice / Bilge Water +/- tap controls
- *  (b) Optional Roll Check button
- *  (c) Big SAFE / CAUTION / DANGER result card with 1-2 plain tips & Speak Result button
+ * NeerVahak - Ultra-Simple 3-Step Safety Check Page
+ * Fisherman Mode (default):
+ *  - 4 big visual +/- cards (56px touch targets): People, Fish Crates, Ice Boxes, Water in Boat Bottom (Dry/Little/Medium/High)
+ *  - Simple 3-button side strip: Left Side | Middle (Best) | Right Side
+ *  - Usual Load persistence ("Save My Normal Load" / "Load Saved")
+ *  - Optional "Check Rocking with Phone" secondary button
+ *  - Giant high-contrast GREEN / YELLOW / RED verdict card with <=2 localized plain tips,
+ *    "Hear Result" (speaks verdict + top tip), and "Share Safety Check"
+ *  - ZERO naval jargon (no GM, KB, BM, KG, FSE, FFT, Wolfson, HsAmber, Freeboard cm, PORT/STBD)
  *
- * All technical naval metrics (GM, Wolfson Freeboard, HsAmber, FSE, CSV export,
- * 3D Hull view, StabilityGauge, Balance Diagram) live inside one collapsed
- * "Technical Details (For Engineers)" accordion.
+ * Engineer / Judge Mode:
+ *  - Reveals the full "Technical Details (For Engineers)" accordion with all naval metrics,
+ *    3D Hull Inspection, CSV export, StabilityGauge, Balance Diagram, and Fuel/Gear/Loose Catch controls.
  */
 
-import { lazy, Suspense, useState, useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useState, useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Volume2,
@@ -29,24 +33,40 @@ import {
   Droplets,
   CheckCircle2,
   Waves,
+  Bookmark,
+  RotateCcw,
+  Share2,
 } from 'lucide-react';
 import type { BoatSpec, LoadState, PhysicsResult } from '../engine/types';
 import { generateActionAdvice } from '../engine/physics';
 import { saveSession } from '../utils/storage';
 import { speakWithFallback, type LangCode } from '../utils/voice';
+import { triggerHaptic } from '../utils/accessibility';
 import { t } from '../i18n/translations';
 import {
   SurfaceCard,
   ActionButton,
   StabilityGauge,
   VerdictIcon,
+  getVerdictSymbol,
   BoatBalanceVisual,
+  ResilientBoatImage,
+  BoatLoadingSkeleton,
 } from '../components';
 import { cn } from '../utils/cn';
 
 const LazyBoat3DViewer = lazy(() =>
   import('../components/Boat3DViewer').then((m) => ({ default: m.Boat3DViewer }))
 );
+
+export const USUAL_LOAD_KEY = 'neervahak_usual_load';
+
+const WATER_LEVELS = [
+  { cm: 0, labelKey: 'waterLevelDry' },
+  { cm: 5, labelKey: 'waterLevelLittle' },
+  { cm: 15, labelKey: 'waterLevelMedium' },
+  { cm: 25, labelKey: 'waterLevelHigh' },
+] as const;
 
 interface CheckProps {
   currentLanguage: string;
@@ -65,6 +85,7 @@ interface CheckProps {
   showAdvanced?: () => void;
   showCalibratePage?: () => void;
   onChangeBoat?: () => void;
+  engineerMode?: boolean;
 }
 
 const ZONE_MAP: Record<'PORT' | 'CENTER' | 'STBD', number> = {
@@ -93,6 +114,25 @@ function recomputeLoadTotals(items: LoadState['items']) {
   return totals;
 }
 
+function getWaterLevelIndex(cm: number): number {
+  if (cm <= 0) return 0;
+  if (cm <= 8) return 1;
+  if (cm <= 20) return 2;
+  return 3;
+}
+
+function readSavedUsualLoad(): LoadState | null {
+  try {
+    const raw = localStorage.getItem(USUAL_LOAD_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as LoadState;
+    if (!parsed || !Array.isArray(parsed.items)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export function Check({
   currentLanguage,
   onBack,
@@ -104,14 +144,20 @@ export function Check({
   showAdvanced,
   showCalibratePage,
   onChangeBoat,
+  engineerMode = false,
 }: CheckProps): ReactNode {
   const [saved, setSaved] = useState(false);
   const [deckZone, setDeckZone] = useState<'PORT' | 'CENTER' | 'STBD'>('CENTER');
   const [show3DModal, setShow3DModal] = useState(false);
   const [techOpen, setTechOpen] = useState(false);
+  const [hasUsualLoad, setHasUsualLoad] = useState<boolean>(() => readSavedUsualLoad() !== null);
+  const [usualFeedback, setUsualFeedback] = useState(false);
+  const [shareFeedback, setShareFeedback] = useState(false);
 
   const lang = (currentLanguage || 'en') as LangCode;
   const fseOptions = load.freeSurfaceOptions ?? { looseCatchOnDeck: false, bilgeWaterDepthCm: 0 };
+  const waterLevelIdx = getWaterLevelIndex(fseOptions.bilgeWaterDepthCm);
+  const currentWaterLevel = WATER_LEVELS[waterLevelIdx];
 
   // Quietly auto-save check offline
   useEffect(() => {
@@ -125,6 +171,21 @@ export function Check({
     };
     if (physics) void saveRecord();
   }, [physics, boat.id, load]);
+
+  // Haptic feedback when stability verdict transitions (strong pulse on danger)
+  const prevVerdictRef = useRef<PhysicsResult['verdict'] | null>(null);
+  useEffect(() => {
+    if (prevVerdictRef.current !== null && prevVerdictRef.current !== physics.verdict) {
+      triggerHaptic(
+        physics.verdict === 'safe'
+          ? 'SUCCESS'
+          : physics.verdict === 'caution'
+          ? 'WARNING'
+          : 'DANGER'
+      );
+    }
+    prevVerdictRef.current = physics.verdict;
+  }, [physics.verdict]);
 
   const getItemCount = (typeId: 'crew' | 'catch' | 'ice' | 'fuel' | 'gear'): number =>
     load.items.find((i) => i.type === typeId)?.count || 0;
@@ -147,11 +208,11 @@ export function Check({
   const getLabel = (typeId: 'crew' | 'catch' | 'ice' | 'fuel' | 'gear'): string => {
     switch (typeId) {
       case 'crew':
-        return t('crew', currentLanguage);
+        return t('peopleOnBoat', currentLanguage);
       case 'catch':
-        return t('catchBuckets', currentLanguage);
+        return t('fishCratesBuckets', currentLanguage);
       case 'ice':
-        return t('iceWater', currentLanguage);
+        return t('iceWaterBoxes', currentLanguage);
       case 'fuel':
         return t('fuel', currentLanguage);
       case 'gear':
@@ -160,6 +221,7 @@ export function Check({
   };
 
   const updateCount = (typeId: 'crew' | 'catch' | 'ice' | 'fuel' | 'gear', delta: number) => {
+    triggerHaptic('TAP');
     const items = load.items.map((item) => ({ ...item, position: { ...item.position } }));
     const existing = items.find((i) => i.type === typeId);
 
@@ -187,18 +249,20 @@ export function Check({
     onLoadChange({ ...load, items, ...recomputeLoadTotals(items) });
   };
 
-  const updateBilgeCm = (delta: number) => {
-    const next = Math.max(0, Math.min(30, fseOptions.bilgeWaterDepthCm + delta));
+  const setWaterLevelByIndex = (nextIdx: number) => {
+    triggerHaptic('TAP');
+    const clampedIdx = Math.max(0, Math.min(WATER_LEVELS.length - 1, nextIdx));
+    const nextCm = WATER_LEVELS[clampedIdx].cm;
     const wasDry = fseOptions.bilgeWaterDepthCm === 0;
     onLoadChange({
       ...load,
       freeSurfaceOptions: {
         ...fseOptions,
-        bilgeWaterDepthCm: next,
+        bilgeWaterDepthCm: nextCm,
       },
     });
-    if (wasDry && next > 0) {
-      void speakWithFallback('free_surface_warning', lang);
+    if (wasDry && nextCm > 0) {
+      void speakWithFallback(t('tipRemoveWater', currentLanguage), lang);
     }
   };
 
@@ -214,6 +278,32 @@ export function Check({
     if (nextLoose) {
       void speakWithFallback('free_surface_warning', lang);
     }
+  };
+
+  const handleSaveUsualLoad = () => {
+    triggerHaptic('SUCCESS');
+    try {
+      localStorage.setItem(USUAL_LOAD_KEY, JSON.stringify(load));
+      setHasUsualLoad(true);
+      setUsualFeedback(true);
+      window.setTimeout(() => setUsualFeedback(false), 2000);
+    } catch {
+      // Ignore storage failures
+    }
+  };
+
+  const handleLoadUsual = () => {
+    triggerHaptic('TAP');
+    const savedLoad = readSavedUsualLoad();
+    if (!savedLoad) return;
+    onLoadChange({
+      ...savedLoad,
+      items: savedLoad.items.map((item) => ({ ...item, position: { ...item.position } })),
+      freeSurfaceOptions: {
+        looseCatchOnDeck: savedLoad.freeSurfaceOptions?.looseCatchOnDeck ?? false,
+        bilgeWaterDepthCm: savedLoad.freeSurfaceOptions?.bilgeWaterDepthCm ?? 0,
+      },
+    });
   };
 
   const handleExportSessionCSV = () => {
@@ -245,70 +335,135 @@ export function Check({
     URL.revokeObjectURL(url);
   };
 
-  const plainTips = generateActionAdvice(load, physics).slice(0, 2);
+  // Plain-language tips localized into the active language (max 2 tips)
+  const plainTips = generateActionAdvice(load, physics, currentLanguage).slice(0, 2);
   const boatDisplayName = boat.nameLocal?.[currentLanguage] || boat.name;
   const gmMaxScale = Math.max(0.6, boat.GM_safe * 1.4);
 
   const verdictTone = physics.verdict;
-  const verdictHeading =
+  const verdictSymbol = getVerdictSymbol(physics.verdict);
+  const verdictPlainLabel =
     physics.verdict === 'safe'
-      ? t('safe', currentLanguage).toUpperCase()
+      ? t('safeToGoTitle', currentLanguage)
       : physics.verdict === 'caution'
-      ? t('caution', currentLanguage).toUpperCase()
-      : t('danger', currentLanguage).toUpperCase();
+      ? t('beCarefulTitle', currentLanguage)
+      : t('dangerDoNotSailTitle', currentLanguage);
 
-  const verdictSubtitle =
-    physics.verdict === 'safe'
-      ? t('safeToGo', currentLanguage)
-      : physics.verdict === 'caution'
-      ? t('cautionBanner', currentLanguage)
-      : t('dangerBanner', currentLanguage);
+  const verdictHeading = `${verdictSymbol} ${verdictPlainLabel}`;
 
-  const handleSpeakResult = () => {
-    void speakWithFallback(physics.verdict, lang);
+  const handleHearResult = () => {
+    triggerHaptic(
+      physics.verdict === 'safe'
+        ? 'SUCCESS'
+        : physics.verdict === 'caution'
+        ? 'WARNING'
+        : 'DANGER'
+    );
+    const topTip = plainTips[0] ?? '';
+    const spokenText = topTip ? `${verdictPlainLabel}. ${topTip}` : verdictPlainLabel;
+    void speakWithFallback(spokenText, lang);
   };
 
-  const primaryRows = [
+  const handleShareSafetyCheck = async () => {
+    triggerHaptic('TAP');
+    const nowText = new Date().toLocaleString(currentLanguage === 'en' ? 'en-IN' : currentLanguage, {
+      hour: '2-digit',
+      minute: '2-digit',
+      day: '2-digit',
+      month: 'short',
+    });
+    const statusText = `${verdictSymbol} ${verdictPlainLabel}`;
+    const topTip = plainTips[0] ?? '';
+    const shareText = [
+      t('shareMessageHeader', currentLanguage),
+      `${t('shareBoatLabel', currentLanguage)}: ${boatDisplayName}`,
+      `${t('shareTimeLabel', currentLanguage)}: ${nowText}`,
+      `${t('shareStatusLabel', currentLanguage)}: ${statusText}`,
+      topTip,
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: t('shareMessageHeader', currentLanguage),
+          text: shareText,
+        });
+        return;
+      } catch {
+        // User cancelled or share failed — fall through silently if AbortError
+      }
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(shareText);
+        setShareFeedback(true);
+        window.setTimeout(() => setShareFeedback(false), 2500);
+        return;
+      } catch {
+        // Fall through to WhatsApp link
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
+    }
+  };
+
+  const primaryCards = [
     {
       id: 'crew' as const,
-      label: t('crew', currentLanguage),
-      count: getItemCount('crew'),
-      unitText: `${getItemCount('crew') * getDefaultWeight('crew')} kg`,
+      label: t('peopleOnBoat', currentLanguage),
+      displayValue: String(getItemCount('crew')),
+      subText: `${getItemCount('crew')} ${t('countPeople', currentLanguage)}`,
       icon: Users,
       onMinus: () => updateCount('crew', -1),
       onPlus: () => updateCount('crew', 1),
       minusDisabled: getItemCount('crew') <= 0,
+      plusDisabled: false,
     },
     {
       id: 'catch' as const,
-      label: t('catchBuckets', currentLanguage),
-      count: getItemCount('catch'),
-      unitText: `${getItemCount('catch') * getDefaultWeight('catch')} kg`,
+      label: t('fishCratesBuckets', currentLanguage),
+      displayValue: String(getItemCount('catch')),
+      subText: `${getItemCount('catch')} ${t('countCrates', currentLanguage)}`,
       icon: Fish,
       onMinus: () => updateCount('catch', -1),
       onPlus: () => updateCount('catch', 1),
       minusDisabled: getItemCount('catch') <= 0,
+      plusDisabled: false,
     },
     {
       id: 'ice' as const,
-      label: t('iceWater', currentLanguage),
-      count: getItemCount('ice'),
-      unitText: `${getItemCount('ice') * getDefaultWeight('ice')} kg`,
+      label: t('iceWaterBoxes', currentLanguage),
+      displayValue: String(getItemCount('ice')),
+      subText: `${getItemCount('ice')} ${t('countBoxes', currentLanguage)}`,
       icon: Snowflake,
       onMinus: () => updateCount('ice', -1),
       onPlus: () => updateCount('ice', 1),
       minusDisabled: getItemCount('ice') <= 0,
+      plusDisabled: false,
     },
     {
-      id: 'bilge' as const,
-      label: t('bilgeDepth', currentLanguage),
-      count: fseOptions.bilgeWaterDepthCm,
-      unitText: fseOptions.bilgeWaterDepthCm === 0 ? t('dry', currentLanguage) : `${fseOptions.bilgeWaterDepthCm} cm`,
+      id: 'water' as const,
+      label: t('waterInBoatBottom', currentLanguage),
+      displayValue: t(currentWaterLevel.labelKey, currentLanguage),
+      subText: null,
       icon: Droplets,
-      onMinus: () => updateBilgeCm(-5),
-      onPlus: () => updateBilgeCm(5),
-      minusDisabled: fseOptions.bilgeWaterDepthCm <= 0,
+      onMinus: () => setWaterLevelByIndex(waterLevelIdx - 1),
+      onPlus: () => setWaterLevelByIndex(waterLevelIdx + 1),
+      minusDisabled: waterLevelIdx <= 0,
+      plusDisabled: waterLevelIdx >= WATER_LEVELS.length - 1,
     },
+  ];
+
+  const zoneButtons: Array<{ id: 'PORT' | 'CENTER' | 'STBD'; label: string }> = [
+    { id: 'PORT', label: t('leftSide', currentLanguage) },
+    { id: 'CENTER', label: t('middleBest', currentLanguage) },
+    { id: 'STBD', label: t('rightSide', currentLanguage) },
   ];
 
   return (
@@ -316,12 +471,14 @@ export function Check({
       {/* Compact Boat Header */}
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <img
-            src={boat.image || '/boats/hodi.png?v=4'}
+          <ResilientBoatImage
+            src={boat.image || '/boats/hodi.webp?v=5'}
             alt={boatDisplayName}
-            className="w-16 h-11 rounded-xl object-cover border border-white/75 dark:border-white/20 shrink-0 shadow-sm"
+            currentLanguage={currentLanguage}
+            compact
+            className="w-16 h-12 rounded-xl border border-[#CBD5E1] dark:border-[#263B54] shrink-0"
           />
-          <h1 className="text-lg sm:text-xl font-extrabold m-0 text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
+          <h1 className="text-nv-heading m-0 text-[#0F172A] dark:text-[#F8FAFC] leading-tight truncate">
             {boatDisplayName}
           </h1>
         </div>
@@ -332,10 +489,10 @@ export function Check({
               variant="secondary"
               size="sm"
               onClick={onChangeBoat}
-              aria-label="Change Boat"
+              aria-label={t('changeBoat', currentLanguage)}
               className="rounded-full"
             >
-              <Ship className="w-4 h-4 text-[#0369A1] dark:text-[#7DD3FC]" />
+              <Ship className="w-4 h-4 text-[#075985] dark:text-[#7DD3FC]" aria-hidden="true" />
               <span className="hidden sm:inline">{t('changeBoat', currentLanguage)}</span>
             </ActionButton>
           )}
@@ -346,76 +503,179 @@ export function Check({
             aria-label={t('home', currentLanguage)}
             className="rounded-full"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             <span className="hidden sm:inline">{t('home', currentLanguage)}</span>
           </ActionButton>
         </div>
       </div>
 
-      {/* (a) Simple +/- Tap Controls: Crew, Fish, Ice, Bilge Water */}
-      <SurfaceCard padding="md" className="space-y-3">
-        <div className="flex items-center justify-between gap-2 pb-1">
-          <h2 className="text-base sm:text-lg font-extrabold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
+      {/* Step 2: Load Your Boat (ONLY 4 Big Visual +/- Cards + Side Strip + Usual Load) */}
+      <SurfaceCard padding="md" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-extrabold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
             {t('addWeightOnBoat', currentLanguage)}
           </h2>
-          <span className="px-3 py-1 rounded-full bg-[#0369A1]/12 dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#7DD3FC] text-xs font-extrabold tabular-nums">
-            {load.totalWeight} kg
-          </span>
         </div>
 
-        <div className="space-y-2.5">
-          {primaryRows.map((row) => {
+        {/* Simple 3-Button Visual Side Strip (Left / Middle / Right — no PORT/STBD jargon) */}
+        <div className="space-y-2">
+          <div className="text-xs font-bold uppercase tracking-wider text-[#334155] dark:text-[#CBD5E1]">
+            {t('wherePuttingLoad', currentLanguage)}
+          </div>
+          <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('wherePuttingLoad', currentLanguage)}>
+            {zoneButtons.map((zone) => {
+              const active = deckZone === zone.id;
+              return (
+                <button
+                  key={zone.id}
+                  type="button"
+                  onClick={() => {
+                    triggerHaptic('TAP');
+                    setDeckZone(zone.id);
+                  }}
+                  aria-pressed={active}
+                  className={cn(
+                    'min-h-[48px] px-2 py-2 rounded-xl border-2 text-xs sm:text-sm font-extrabold leading-tight cursor-pointer transition-colors',
+                    active
+                      ? zone.id === 'CENTER'
+                        ? 'bg-[#15803D] text-white border-[#14532D]'
+                        : 'bg-[#075985] text-white border-[#0C4A6E]'
+                      : 'bg-white/75 dark:bg-[#1B2F48]/80 text-[#0F172A] dark:text-[#F8FAFC] border-[#CBD5E1] dark:border-[#3B5575] hover:bg-[#E0F2FE]/70 dark:hover:bg-[#263B54]'
+                  )}
+                >
+                  {zone.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 4 Big Visual +/- Cards (56px touch buttons) */}
+        <div className="space-y-3">
+          {primaryCards.map((row) => {
             const Icon = row.icon;
+            const isWater = row.id === 'water';
             return (
               <div
                 key={row.id}
-                className="flex flex-col min-[430px]:flex-row min-[430px]:items-center justify-between gap-2.5 p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/75 dark:border-white/15"
+                className="flex flex-col gap-3 p-3.5 rounded-2xl bg-white/65 dark:bg-white/5 border border-white/80 dark:border-white/15"
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-11 h-11 rounded-2xl bg-[#0369A1]/12 dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#7DD3FC] flex items-center justify-center shrink-0">
-                    <Icon className="w-5 h-5" aria-hidden="true" />
+                <div className="flex flex-col min-[430px]:flex-row min-[430px]:items-center justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-12 h-12 rounded-2xl bg-[#0369A1]/12 dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#7DD3FC] flex items-center justify-center shrink-0">
+                      <Icon className="w-6 h-6" aria-hidden="true" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-extrabold text-base text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
+                        {row.label}
+                      </div>
+                      {row.subText && (
+                        <div className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] mt-0.5">
+                          {row.subText}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="font-bold text-sm sm:text-base text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
-                      {row.label}
-                    </div>
-                    <div className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] tabular-nums mt-0.5">
-                      {row.unitText}
-                    </div>
+
+                  <div className="flex items-center justify-end gap-2.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={row.onMinus}
+                      disabled={row.minusDisabled}
+                      aria-label={`Decrease ${row.label}`}
+                      className="apple-glass-btn min-h-[56px] min-w-[56px] rounded-2xl bg-[#FEE2E2]/95 dark:bg-[#3F1215]/95 border-2 border-[#B91C1C]/70 dark:border-[#EF4444]/80 text-[#7F1D1D] dark:text-[#FECACA] flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                    >
+                      <Minus className="w-6 h-6" aria-hidden="true" />
+                    </button>
+
+                    <span
+                      className={cn(
+                        'text-center font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums',
+                        isWater ? 'min-w-[68px] text-sm sm:text-base' : 'w-10 text-xl font-mono'
+                      )}
+                    >
+                      {row.displayValue}
+                    </span>
+
+                    <button
+                      type="button"
+                      onClick={row.onPlus}
+                      disabled={row.plusDisabled}
+                      aria-label={`Increase ${row.label}`}
+                      className="apple-glass-btn min-h-[56px] min-w-[56px] rounded-2xl bg-[#15803D] border-2 border-[#14532D] text-white flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                    >
+                      <Plus className="w-6 h-6" aria-hidden="true" />
+                    </button>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-end gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={row.onMinus}
-                    disabled={row.minusDisabled}
-                    aria-label={`Decrease ${row.label}`}
-                    className="apple-glass-btn min-h-[52px] min-w-[52px] rounded-2xl bg-[#FEE2E2]/90 dark:bg-[#3F1215]/90 border border-[#B91C1C]/60 dark:border-[#EF4444]/70 text-[#7F1D1D] dark:text-[#FECACA] flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
-                  >
-                    <Minus className="w-5 h-5" />
-                  </button>
-
-                  <span className="w-10 text-center text-lg font-extrabold font-mono tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
-                    {row.id === 'bilge' ? `${row.count}` : row.count}
-                  </span>
-
-                  <button
-                    type="button"
-                    onClick={row.onPlus}
-                    aria-label={`Increase ${row.label}`}
-                    className="apple-glass-btn min-h-[52px] min-w-[52px] rounded-2xl bg-[#15803D]/95 border border-white/30 text-white flex items-center justify-center cursor-pointer"
-                  >
-                    <Plus className="w-5 h-5" />
-                  </button>
-                </div>
+                {/* Quick visual level pills for Water in Boat Bottom (Dry / Little / Medium / High) */}
+                {isWater && (
+                  <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t('waterInBoatBottom', currentLanguage)}>
+                    {WATER_LEVELS.map((level, idx) => {
+                      const active = waterLevelIdx === idx;
+                      return (
+                        <button
+                          key={level.labelKey}
+                          type="button"
+                          onClick={() => setWaterLevelByIndex(idx)}
+                          aria-pressed={active}
+                          className={cn(
+                            'min-h-[44px] px-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors',
+                            active
+                              ? idx === 0
+                                ? 'bg-[#15803D] text-white border-[#14532D]'
+                                : idx <= 2
+                                ? 'bg-[#B45309] text-white border-[#92400E]'
+                                : 'bg-[#B91C1C] text-white border-[#7F1D1D]'
+                              : 'bg-white/70 dark:bg-[#1B2F48]/70 text-[#334155] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#3B5575]'
+                          )}
+                        >
+                          {t(level.labelKey, currentLanguage)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
+
+        {/* Usual Load Persistence (Save My Normal Load / Load Saved) */}
+        <div className="grid grid-cols-2 gap-2.5 pt-1">
+          <ActionButton
+            variant="secondary"
+            size="sm"
+            onClick={handleSaveUsualLoad}
+            className="min-h-[48px] rounded-xl text-xs sm:text-sm"
+          >
+            {usualFeedback ? (
+              <CheckCircle2 className="w-4 h-4 text-[#15803D] dark:text-[#86EFAC] shrink-0" aria-hidden="true" />
+            ) : (
+              <Bookmark className="w-4 h-4 text-[#075985] dark:text-[#7DD3FC] shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {usualFeedback
+                ? t('normalLoadSaved', currentLanguage)
+                : t('saveNormalLoad', currentLanguage)}
+            </span>
+          </ActionButton>
+
+          <ActionButton
+            variant="secondary"
+            size="sm"
+            onClick={handleLoadUsual}
+            disabled={!hasUsualLoad}
+            className="min-h-[48px] rounded-xl text-xs sm:text-sm"
+          >
+            <RotateCcw className="w-4 h-4 text-[#075985] dark:text-[#7DD3FC] shrink-0" aria-hidden="true" />
+            <span>{t('loadSaved', currentLanguage)}</span>
+          </ActionButton>
+        </div>
       </SurfaceCard>
 
-      {/* (b) Optional Roll Check Button */}
+      {/* Optional Secondary Button: Check Rocking with Phone */}
       {showCalibratePage && (
         <ActionButton
           variant="secondary"
@@ -424,26 +684,43 @@ export function Check({
           onClick={showCalibratePage}
           className="rounded-2xl"
         >
-          <Activity className="w-5 h-5 text-[#0369A1] dark:text-[#7DD3FC]" />
-          <span>{t('optionalRollCheck', currentLanguage)}</span>
+          <Activity className="w-5 h-5 text-[#0369A1] dark:text-[#7DD3FC] shrink-0" aria-hidden="true" />
+          <span>{t('checkRockingWithPhone', currentLanguage)}</span>
         </ActionButton>
       )}
 
-      {/* (c) Big High-Contrast SAFE / CAUTION / DANGER Result Card */}
-      <SurfaceCard tone={verdictTone} padding="lg" className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <VerdictIcon verdict={physics.verdict} className="w-11 h-11 shrink-0" />
-            <div className="min-w-0">
-              <div className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-none">
-                {verdictHeading}
-              </div>
-              <div className="text-sm font-bold mt-1.5 opacity-95">
-                {verdictSubtitle}
-              </div>
+      {/* Step 3: Giant High-Contrast Traffic-Light Verdict Card */}
+      <SurfaceCard
+        tone={verdictTone}
+        padding="lg"
+        className="space-y-4"
+        role="status"
+        aria-live={physics.verdict === 'danger' ? 'assertive' : 'polite'}
+        aria-atomic="true"
+      >
+        <div className="flex items-center gap-3.5 min-w-0">
+          <VerdictIcon verdict={physics.verdict} className="w-12 h-12 shrink-0" />
+          <div className="min-w-0">
+            <div className="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">
+              {verdictHeading}
             </div>
           </div>
+        </div>
 
+        {/* At most 2 Plain-Language Action Tips */}
+        {plainTips.length > 0 && (
+          <ul className="space-y-2 m-0 p-3.5 rounded-2xl bg-white/65 dark:bg-black/25 list-none text-sm sm:text-base font-bold">
+            {plainTips.map((tip, i) => (
+              <li key={i} className="flex items-start gap-2.5">
+                <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 opacity-90" aria-hidden="true" />
+                <span>{tip}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {/* Prominent Hear Result + Share Safety Check Buttons */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <ActionButton
             variant={
               physics.verdict === 'safe'
@@ -453,226 +730,257 @@ export function Check({
                 : 'danger'
             }
             size="lg"
-            onClick={handleSpeakResult}
-            className="rounded-2xl shrink-0 border-2 border-white/50"
+            fullWidth
+            onClick={handleHearResult}
+            className="min-h-[56px] rounded-2xl border-2 border-white/50"
           >
-            <Volume2 className="w-5 h-5 shrink-0" />
-            <span>{t('speakResult', currentLanguage)}</span>
+            <Volume2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <span>{t('hearResult', currentLanguage)}</span>
+          </ActionButton>
+
+          <ActionButton
+            variant="secondary"
+            size="lg"
+            fullWidth
+            onClick={() => void handleShareSafetyCheck()}
+            className="min-h-[56px] rounded-2xl bg-white/90 dark:bg-[#0F1C2E]/90 text-[#0F172A] dark:text-[#F8FAFC] border-2 border-white/60"
+          >
+            <Share2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <span>
+              {shareFeedback
+                ? t('shareCopied', currentLanguage)
+                : t('shareSafetyCheck', currentLanguage)}
+            </span>
           </ActionButton>
         </div>
 
-        {/* 1-2 Plain-Language Tips */}
-        {plainTips.length > 0 && (
-          <ul className="space-y-2 m-0 p-3.5 rounded-2xl bg-white/60 dark:bg-black/25 list-none text-sm font-bold">
-            {plainTips.map((tip, i) => (
-              <li key={i} className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 opacity-90" aria-hidden="true" />
-                <span>{tip}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-
         {saved && (
-          <div className="text-xs font-semibold opacity-80 flex items-center gap-1.5">
-            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+          <div className="text-xs font-semibold opacity-85 flex items-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>{t('savedOffline', currentLanguage)}</span>
           </div>
         )}
       </SurfaceCard>
 
-      {/* Collapsed "Technical Details (For Engineers)" Accordion */}
-      <SurfaceCard padding="none" className="overflow-hidden">
-        <button
-          type="button"
-          onClick={() => setTechOpen((o) => !o)}
-          aria-expanded={techOpen}
-          className="w-full min-h-[54px] px-5 py-3.5 flex items-center justify-between gap-2 text-left text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] hover:bg-white/35 dark:hover:bg-white/5 transition-colors cursor-pointer"
-        >
-          <span>{t('techDetailsAccordion', currentLanguage)}</span>
-          <ChevronDown
-            className={cn(
-              'w-5 h-5 text-[#475569] dark:text-[#CBD5E1] transition-transform duration-200 shrink-0',
-              techOpen && 'rotate-180'
-            )}
-          />
-        </button>
+      {/* Technical Details Accordion — COMPLETELY HIDDEN when engineerMode is false */}
+      {engineerMode && (
+        <SurfaceCard padding="none" className="overflow-hidden" data-testid="engineer-tech-details">
+          <button
+            type="button"
+            onClick={() => setTechOpen((o) => !o)}
+            aria-expanded={techOpen}
+            className="w-full min-h-[54px] px-5 py-3.5 flex items-center justify-between gap-2 text-left text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] hover:bg-white/35 dark:hover:bg-white/5 transition-colors cursor-pointer"
+          >
+            <span>{t('techDetailsAccordion', currentLanguage)}</span>
+            <ChevronDown
+              className={cn(
+                'w-5 h-5 text-[#475569] dark:text-[#CBD5E1] transition-transform duration-200 shrink-0',
+                techOpen && 'rotate-180'
+              )}
+            />
+          </button>
 
-        {techOpen && (
-          <div className="px-5 pb-5 pt-3 border-t border-slate-900/10 dark:border-white/15 space-y-4">
-            {/* Naval Metrics Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 tabular-nums text-xs sm:text-sm">
-              <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
-                <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">GM</div>
-                <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                  {physics.GM.toFixed(3)} m
-                </div>
-              </div>
-              <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
-                <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
-                  Roll Period
-                </div>
-                <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                  {Number.isFinite(physics.rollPeriod) ? `${physics.rollPeriod.toFixed(2)} s` : '∞'}
-                </div>
-              </div>
-              <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
-                <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
-                  Wolfson Zone
-                </div>
-                <div className="font-bold uppercase text-[#0F172A] dark:text-[#F8FAFC]">
-                  {physics.wolfson?.wolfsonZone ?? '—'}
-                </div>
-              </div>
-              <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
-                <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
-                  Wolfson Freeboard
-                </div>
-                <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                  {physics.wolfson ? `${physics.wolfson.freeboardCm.toFixed(1)} cm` : '—'}
-                </div>
-              </div>
-              <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
-                <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
-                  HsAmber / HsRed
-                </div>
-                <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                  {physics.wolfson
-                    ? `${physics.wolfson.HsAmber.toFixed(2)} / ${physics.wolfson.HsRed.toFixed(2)} m`
-                    : '—'}
-                </div>
-              </div>
-              <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
-                <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
-                  FSE Correction
-                </div>
-                <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
-                  {(physics.freeSurface?.correctionM ?? 0).toFixed(3)} m
-                </div>
-              </div>
-            </div>
-
-            {/* Advanced Load Placement & Sloshing Controls */}
-            <div className="space-y-2.5 p-3.5 rounded-2xl bg-white/50 dark:bg-white/5 border border-white/70 dark:border-white/10">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#CBD5E1]">
-                {t('loadPlacement', currentLanguage)}
-              </div>
-              <div className="grid grid-cols-3 gap-2">
-                {(['PORT', 'CENTER', 'STBD'] as const).map((zone) => (
-                  <ActionButton
-                    key={zone}
-                    variant={deckZone === zone ? 'primary' : 'secondary'}
-                    size="sm"
-                    onClick={() => setDeckZone(zone)}
-                    aria-pressed={deckZone === zone}
-                  >
-                    {zone === 'PORT'
-                      ? t('port', currentLanguage)
-                      : zone === 'STBD'
-                      ? t('stbd', currentLanguage)
-                      : t('center', currentLanguage)}
-                  </ActionButton>
-                ))}
-              </div>
-
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                {(['fuel', 'gear'] as const).map((typeId) => (
-                  <div
-                    key={typeId}
-                    className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/60 dark:bg-white/5 border border-white/60 dark:border-white/10"
-                  >
-                    <span className="text-xs font-bold truncate">{getLabel(typeId)}</span>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => updateCount(typeId, -1)}
-                        disabled={getItemCount(typeId) <= 0}
-                        aria-label={`Decrease ${getLabel(typeId)}`}
-                        className="w-8 h-8 rounded-lg bg-[#FEE2E2] dark:bg-[#3F1215] text-[#7F1D1D] dark:text-[#FECACA] flex items-center justify-center font-bold cursor-pointer disabled:opacity-40"
-                      >
-                        -
-                      </button>
-                      <span className="w-5 text-center text-xs font-mono font-bold tabular-nums">
-                        {getItemCount(typeId)}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => updateCount(typeId, 1)}
-                        aria-label={`Increase ${getLabel(typeId)}`}
-                        className="w-8 h-8 rounded-lg bg-[#15803D] text-white flex items-center justify-center font-bold cursor-pointer"
-                      >
-                        +
-                      </button>
-                    </div>
+          {techOpen && (
+            <div className="px-5 pb-5 pt-3 border-t border-slate-900/10 dark:border-white/15 space-y-4">
+              {/* Naval Metrics Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 tabular-nums text-xs sm:text-sm">
+                <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
+                  <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">GM</div>
+                  <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {physics.GM.toFixed(3)} m
                   </div>
-                ))}
+                </div>
+                <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
+                  <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
+                    {t('rollPeriodLabel', currentLanguage)}
+                  </div>
+                  <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {Number.isFinite(physics.rollPeriod) ? `${physics.rollPeriod.toFixed(2)} s` : '∞'}
+                  </div>
+                </div>
+                <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
+                  <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
+                    {t('wolfsonZoneLabel', currentLanguage)}
+                  </div>
+                  <div className="font-bold uppercase text-[#0F172A] dark:text-[#F8FAFC]">
+                    {physics.wolfson?.wolfsonZone ?? '—'}
+                  </div>
+                </div>
+                <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
+                  <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
+                    {t('wolfsonFreeboardLabel', currentLanguage)}
+                  </div>
+                  <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {physics.wolfson ? `${physics.wolfson.freeboardCm.toFixed(1)} cm` : '—'}
+                  </div>
+                </div>
+                <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
+                  <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
+                    HsAmber / HsRed
+                  </div>
+                  <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {physics.wolfson
+                      ? `${physics.wolfson.HsAmber.toFixed(2)} / ${physics.wolfson.HsRed.toFixed(2)} m`
+                      : '—'}
+                  </div>
+                </div>
+                <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
+                  <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
+                    {t('fseCorrectionLabel', currentLanguage)}
+                  </div>
+                  <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {(physics.freeSurface?.correctionM ?? 0).toFixed(3)} m
+                  </div>
+                </div>
+                <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
+                  <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
+                    {t('totalLoad', currentLanguage)}
+                  </div>
+                  <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {load.totalWeight} kg
+                  </div>
+                </div>
+                <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
+                  <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
+                    KB / BM / KG
+                  </div>
+                  <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {physics.KB.toFixed(2)} / {physics.BM.toFixed(2)} / {physics.KG.toFixed(2)}
+                  </div>
+                </div>
+                <div className="p-3 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/70 dark:border-white/10">
+                  <div className="text-[11px] font-semibold text-[#475569] dark:text-[#CBD5E1]">
+                    {t('bilgeDepth', currentLanguage)}
+                  </div>
+                  <div className="font-mono font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+                    {fseOptions.bilgeWaterDepthCm} cm
+                  </div>
+                </div>
               </div>
 
-              <button
-                type="button"
-                onClick={toggleLooseCatch}
-                aria-pressed={fseOptions.looseCatchOnDeck}
-                className={cn(
-                  'w-full min-h-[44px] px-3.5 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors',
-                  fseOptions.looseCatchOnDeck
-                    ? 'bg-[#B45309] text-white border-[#92400E]'
-                    : 'bg-white/70 dark:bg-white/5 text-[#0F172A] dark:text-[#F8FAFC] border-white/70 dark:border-white/15'
+              {/* Advanced Load Placement & Sloshing Controls */}
+              <div className="space-y-2.5 p-3.5 rounded-2xl bg-white/50 dark:bg-white/5 border border-white/70 dark:border-white/10">
+                <div className="text-xs font-bold uppercase tracking-wider text-[#475569] dark:text-[#CBD5E1]">
+                  {t('loadPlacement', currentLanguage)}
+                </div>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['PORT', 'CENTER', 'STBD'] as const).map((zone) => (
+                    <ActionButton
+                      key={zone}
+                      variant={deckZone === zone ? 'primary' : 'secondary'}
+                      size="sm"
+                      onClick={() => setDeckZone(zone)}
+                      aria-pressed={deckZone === zone}
+                    >
+                      {zone === 'PORT'
+                        ? t('port', currentLanguage)
+                        : zone === 'STBD'
+                        ? t('stbd', currentLanguage)
+                        : t('center', currentLanguage)}
+                    </ActionButton>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  {(['fuel', 'gear'] as const).map((typeId) => (
+                    <div
+                      key={typeId}
+                      className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white/60 dark:bg-white/5 border border-white/60 dark:border-white/10"
+                    >
+                      <span className="text-xs font-bold truncate">{getLabel(typeId)}</span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => updateCount(typeId, -1)}
+                          disabled={getItemCount(typeId) <= 0}
+                          aria-label={`Decrease ${getLabel(typeId)}`}
+                          className="min-w-[44px] min-h-[44px] rounded-xl bg-[#FEE2E2] dark:bg-[#3F1215] border border-[#B91C1C] text-[#7F1D1D] dark:text-[#FECACA] flex items-center justify-center font-extrabold text-lg cursor-pointer disabled:opacity-40"
+                        >
+                          −
+                        </button>
+                        <span className="w-7 text-center text-sm font-mono font-bold tabular-nums">
+                          {getItemCount(typeId)}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateCount(typeId, 1)}
+                          aria-label={`Increase ${getLabel(typeId)}`}
+                          className="min-w-[44px] min-h-[44px] rounded-xl bg-[#15803D] border border-[#14532D] text-white flex items-center justify-center font-extrabold text-lg cursor-pointer"
+                        >
+                          +
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={toggleLooseCatch}
+                  aria-pressed={fseOptions.looseCatchOnDeck}
+                  className={cn(
+                    'w-full min-h-[44px] px-3.5 py-2 rounded-xl border flex items-center justify-between gap-2 text-xs font-bold cursor-pointer transition-colors',
+                    fseOptions.looseCatchOnDeck
+                      ? 'bg-[#B45309] text-white border-[#92400E]'
+                      : 'bg-white/70 dark:bg-white/5 text-[#0F172A] dark:text-[#F8FAFC] border-white/70 dark:border-white/15'
+                  )}
+                >
+                  <span className="inline-flex items-center gap-1.5">
+                    <Waves className="w-4 h-4 shrink-0" />
+                    <span>{t('looseCatchButton', currentLanguage)}</span>
+                  </span>
+                  <span className="uppercase">{fseOptions.looseCatchOnDeck ? t('onLabel', currentLanguage) : t('offLabel', currentLanguage)}</span>
+                </button>
+              </div>
+
+              {/* Calibrated Stability Gauge & 2D Balance Diagram */}
+              <StabilityGauge
+                gm={physics.GM}
+                rollPeriod={physics.rollPeriod}
+                max={gmMaxScale}
+                cautionThreshold={boat.GM_caution}
+                safeThreshold={boat.GM_safe}
+                verdict={physics.verdict}
+                verdictLabel={t(physics.verdict, currentLanguage).toUpperCase()}
+                currentLanguage={currentLanguage}
+                compact
+              />
+
+              <BoatBalanceVisual
+                boat={boat}
+                load={load}
+                physics={physics}
+                currentLanguage={currentLanguage}
+              />
+
+              {/* Engineer Actions: 3D Hull View, CSV Export, Math & Curves */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <ActionButton variant="secondary" size="sm" onClick={() => setShow3DModal(true)}>
+                  <Eye className="w-4 h-4 text-[#0369A1] dark:text-[#7DD3FC]" />
+                  <span>{t('hullInspection3D', currentLanguage)}</span>
+                </ActionButton>
+                <ActionButton variant="secondary" size="sm" onClick={handleExportSessionCSV}>
+                  <Download className="w-4 h-4" />
+                  <span>{t('exportCSVShort', currentLanguage)}</span>
+                </ActionButton>
+                {showDetails && (
+                  <ActionButton variant="secondary" size="sm" onClick={showDetails}>
+                    <span>{t('showMathMark', currentLanguage)}</span>
+                  </ActionButton>
                 )}
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Waves className="w-4 h-4 shrink-0" />
-                  <span>{t('looseCatchButton', currentLanguage)}</span>
-                </span>
-                <span className="uppercase">{fseOptions.looseCatchOnDeck ? t('onLabel', currentLanguage) : t('offLabel', currentLanguage)}</span>
-              </button>
+                {showAdvanced && (
+                  <ActionButton variant="secondary" size="sm" onClick={showAdvanced}>
+                    <span>{t('whatIfCurves', currentLanguage)}</span>
+                  </ActionButton>
+                )}
+              </div>
             </div>
-
-            {/* Calibrated Stability Gauge & 2D Balance Diagram */}
-            <StabilityGauge
-              gm={physics.GM}
-              rollPeriod={physics.rollPeriod}
-              max={gmMaxScale}
-              cautionThreshold={boat.GM_caution}
-              safeThreshold={boat.GM_safe}
-              verdict={physics.verdict}
-              verdictLabel={t(physics.verdict, currentLanguage).toUpperCase()}
-              compact
-            />
-
-            <BoatBalanceVisual
-              boat={boat}
-              load={load}
-              physics={physics}
-              currentLanguage={currentLanguage}
-            />
-
-            {/* Engineer Actions: 3D Hull View, CSV Export, Math & Curves */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <ActionButton variant="secondary" size="sm" onClick={() => setShow3DModal(true)}>
-                <Eye className="w-4 h-4 text-[#0369A1] dark:text-[#7DD3FC]" />
-                <span>{t('hullInspection3D', currentLanguage)}</span>
-              </ActionButton>
-              <ActionButton variant="secondary" size="sm" onClick={handleExportSessionCSV}>
-                <Download className="w-4 h-4" />
-                <span>{t('exportCSVShort', currentLanguage)}</span>
-              </ActionButton>
-              {showDetails && (
-                <ActionButton variant="secondary" size="sm" onClick={showDetails}>
-                  <span>{t('showMathMark', currentLanguage)}</span>
-                </ActionButton>
-              )}
-              {showAdvanced && (
-                <ActionButton variant="secondary" size="sm" onClick={showAdvanced}>
-                  <span>{t('whatIfCurves', currentLanguage)}</span>
-                </ActionButton>
-              )}
-            </div>
-          </div>
-        )}
-      </SurfaceCard>
+          )}
+        </SurfaceCard>
+      )}
 
       {/* Optional 3D Hull Inspection Modal */}
-      {show3DModal &&
+      {engineerMode && show3DModal &&
         createPortal(
           <div
             className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#0B1522]/70 backdrop-blur-sm"
@@ -700,9 +1008,11 @@ export function Check({
               </div>
               <Suspense
                 fallback={
-                  <div className="h-[360px] rounded-2xl bg-[#0B1522] flex items-center justify-center text-[#7DD3FC] text-sm font-semibold">
-                    {t('loading3D', currentLanguage)}
-                  </div>
+                  <BoatLoadingSkeleton
+                    dark
+                    currentLanguage={currentLanguage}
+                    className="h-[360px]"
+                  />
                 }
               >
                 <LazyBoat3DViewer

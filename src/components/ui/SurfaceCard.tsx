@@ -1,7 +1,7 @@
 /**
- * SurfaceCard - Apple Liquid Glass surface card over the ocean water background.
- * Uses frosted translucent glass for neutral surfaces while keeping Safe/Caution/Danger
- * semantic banners high-contrast and unmistakable in both Daylight and Night modes.
+ * SurfaceCard - Solid high-contrast outdoor-readable card surface.
+ * Uses solid #FFFFFF (daylight) / #132236 (night) with crisp borders and
+ * WCAG AAA Safe/Caution/Danger semantic banners.
  */
 
 import type { HTMLAttributes, ReactNode } from 'react';
@@ -28,9 +28,9 @@ const PADDING_MAP = {
 const TONE_MAP = {
   default: 'apple-glass-card',
   subtle: 'apple-glass-card-subtle',
-  safe: 'rounded-3xl border-2 bg-[#DCFCE7]/95 dark:bg-[#0B331E]/95 border-[#15803D] dark:border-[#22C55E] text-[#14532D] dark:text-[#BBF7D0] shadow-[0_10px_30px_rgba(21,128,61,0.18),inset_0_1px_0_rgba(255,255,255,0.6)]',
-  caution: 'rounded-3xl border-2 bg-[#FEF3C7]/95 dark:bg-[#3A2308]/95 border-[#B45309] dark:border-[#F59E0B] text-[#78350F] dark:text-[#FDE68A] shadow-[0_10px_30px_rgba(180,83,9,0.18),inset_0_1px_0_rgba(255,255,255,0.6)]',
-  danger: 'rounded-3xl border-2 bg-[#FEE2E2]/95 dark:bg-[#3F1215]/95 border-[#B91C1C] dark:border-[#EF4444] text-[#7F1D1D] dark:text-[#FECACA] shadow-[0_10px_30px_rgba(185,28,28,0.22),inset_0_1px_0_rgba(255,255,255,0.5)]',
+  safe: 'rounded-2xl border-2 bg-[#DCFCE7] dark:bg-[#0B331E] border-[#15803D] dark:border-[#22C55E] text-[#14532D] dark:text-[#BBF7D0] shadow-sm',
+  caution: 'rounded-2xl border-2 bg-[#FEF3C7] dark:bg-[#3A2308] border-[#B45309] dark:border-[#F59E0B] text-[#78350F] dark:text-[#FDE68A] shadow-sm',
+  danger: 'rounded-2xl border-2 bg-[#FEE2E2] dark:bg-[#3F1215] border-[#B91C1C] dark:border-[#EF4444] text-[#7F1D1D] dark:text-[#FECACA] shadow-sm',
   info: 'apple-glass-card-info',
 };
 
@@ -69,7 +69,7 @@ export function SurfaceCard({
         TONE_MAP[tone],
         PADDING_MAP[padding],
         (interactive || onClick) &&
-          'cursor-pointer hover:border-[#0369A1]/70 dark:hover:border-[#7DD3FC]/70 hover:shadow-[0_12px_36px_rgba(3,105,161,0.16),inset_0_1px_0_rgba(255,255,255,0.9)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0369A1] dark:focus-visible:ring-[#7DD3FC]',
+          'cursor-pointer hover:border-[#075985] dark:hover:border-[#7DD3FC] hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#075985] dark:focus-visible:ring-[#7DD3FC]',
         className
       )}
       {...clickableProps}

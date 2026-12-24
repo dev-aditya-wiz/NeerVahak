@@ -250,34 +250,34 @@ export function AnimatedBoat3D({
           <span>{t('dragToInspect3D', currentLanguage)}</span>
         </div>
 
-        {/* Top-Right Camera Controls (Zoom Out, Zoom In, Reset) */}
-        <div className="absolute top-3 right-3 z-20 flex items-center gap-1.5">
+        {/* Top-Right Camera Controls (≥44px touch targets) */}
+        <div className="absolute top-3 right-3 z-20 flex items-center gap-2">
           <button
             type="button"
             onClick={() => setZoomCommand((p) => ({ type: 'out', nonce: p.nonce + 1 }))}
             aria-label={t('zoomOut', currentLanguage)}
             title={t('zoomOut', currentLanguage)}
-            className="w-8 h-8 rounded-full bg-slate-950/70 hover:bg-slate-900/95 border border-sky-300/30 text-sky-100 flex items-center justify-center backdrop-blur-md cursor-pointer transition-colors"
+            className="min-w-[44px] min-h-[44px] rounded-full bg-slate-950/90 hover:bg-slate-900 border border-sky-300/50 text-sky-100 flex items-center justify-center cursor-pointer transition-colors"
           >
-            <ZoomOut className="w-4 h-4" />
+            <ZoomOut className="w-5 h-5" />
           </button>
           <button
             type="button"
             onClick={() => setZoomCommand((p) => ({ type: 'in', nonce: p.nonce + 1 }))}
             aria-label={t('zoomIn', currentLanguage)}
             title={t('zoomIn', currentLanguage)}
-            className="w-8 h-8 rounded-full bg-slate-950/70 hover:bg-slate-900/95 border border-sky-300/30 text-sky-100 flex items-center justify-center backdrop-blur-md cursor-pointer transition-colors"
+            className="min-w-[44px] min-h-[44px] rounded-full bg-slate-950/90 hover:bg-slate-900 border border-sky-300/50 text-sky-100 flex items-center justify-center cursor-pointer transition-colors"
           >
-            <ZoomIn className="w-4 h-4" />
+            <ZoomIn className="w-5 h-5" />
           </button>
           <button
             type="button"
             onClick={() => setZoomCommand((p) => ({ type: 'reset', nonce: p.nonce + 1 }))}
             aria-label={t('reset3DAngle', currentLanguage)}
             title={t('reset3DAngle', currentLanguage)}
-            className="w-8 h-8 rounded-full bg-slate-950/70 hover:bg-slate-900/95 border border-sky-300/30 text-sky-100 flex items-center justify-center backdrop-blur-md cursor-pointer transition-colors"
+            className="min-w-[44px] min-h-[44px] rounded-full bg-slate-950/90 hover:bg-slate-900 border border-sky-300/50 text-sky-100 flex items-center justify-center cursor-pointer transition-colors"
           >
-            <RotateCcw className="w-3.5 h-3.5" />
+            <RotateCcw className="w-4 h-4" />
           </button>
         </div>
 
@@ -313,10 +313,10 @@ export function AnimatedBoat3D({
                 aria-pressed={isActive}
                 onClick={() => handleSelectBoat(b)}
                 className={cn(
-                  'min-h-[38px] px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer',
+                  'min-h-[44px] px-3.5 py-2 rounded-full text-sm font-bold border-[1.5px] transition-colors cursor-pointer',
                   isActive
-                    ? 'bg-[#0369A1] text-white border-sky-300 shadow-lg shadow-sky-500/25'
-                    : 'bg-[#F1F5F9] dark:bg-slate-900/75 text-[#0F172A] dark:text-sky-100 border-[#CBD5E1] dark:border-sky-400/25 hover:bg-[#E0F2FE] dark:hover:bg-slate-800/90 hover:border-[#0369A1]/60 dark:hover:border-sky-400/55'
+                    ? 'bg-[#075985] text-white border-[#0C4A6E]'
+                    : 'bg-[#FFFFFF] dark:bg-[#1B2F48] text-[#0F172A] dark:text-[#F8FAFC] border-[#94A3B8] dark:border-[#3B5575] hover:bg-[#E0F2FE] dark:hover:bg-[#263B54]'
                 )}
               >
                 {pillName}

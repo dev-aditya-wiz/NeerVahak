@@ -3,7 +3,7 @@
  * Interactive What-If sliders, GZ curve, IMO criteria, and ShowMath accordions.
  */
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useMemo, useState, type ReactNode } from 'react';
 import { ArrowLeft, CheckCircle2, OctagonX } from 'lucide-react';
 import type { BoatSpec, PhysicsResult, LoadState } from '../engine/types';
 import {
@@ -18,8 +18,11 @@ import {
 } from '../engine/stability';
 import { ShowMathAccordion } from '../components/ShowMathAccordion';
 import { HullPaintMarkCard } from '../components/HullPaintMarkCard';
-import { Boat3DViewer } from '../components/Boat3DViewer';
-import { SurfaceCard, ActionButton, VerdictIcon } from '../components';
+import { SurfaceCard, ActionButton, VerdictIcon, BoatLoadingSkeleton } from '../components';
+
+const LazyBoat3DViewer = lazy(() =>
+  import('../components/Boat3DViewer').then((m) => ({ default: m.Boat3DViewer }))
+);
 
 interface AdvancedStabilityProps {
   physics: PhysicsResult;
@@ -140,14 +143,24 @@ export function AdvancedStability({
         subtitle="Adjust Heel Angle and Top-Load Shift (+KG%) to inspect GM and righting arm live"
         className="space-y-4"
       >
-        <Boat3DViewer
-          boat={boat}
-          physics={previewPhysics}
-          load={load}
-          previewHeelDeg={previewHeelDeg}
-          currentLanguage={_currentLanguage}
-          className="h-[340px] rounded-xl"
-        />
+        <Suspense
+          fallback={
+            <BoatLoadingSkeleton
+              dark
+              currentLanguage={_currentLanguage}
+              className="h-[340px]"
+            />
+          }
+        >
+          <LazyBoat3DViewer
+            boat={boat}
+            physics={previewPhysics}
+            load={load}
+            previewHeelDeg={previewHeelDeg}
+            currentLanguage={_currentLanguage}
+            className="h-[340px] rounded-xl"
+          />
+        </Suspense>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54]">

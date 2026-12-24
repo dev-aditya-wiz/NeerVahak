@@ -27,15 +27,6 @@
     rgba(59, 130, 246, 0.1) 50%,
     rgba(134, 65, 213, 0.1) 100%);
   background-size: 300% 300%;
-  animation: gradientX 20s ease infinite;
-}
-
-.animate-float {
-  animation: float 6s ease-in-out infinite;
-}
-
-.animate-pulse-slow {
-  animation: pulse 3s ease-in-out infinite;
 }
 
 .animate-shimmer {
@@ -44,7 +35,24 @@
     rgba(255, 255, 255, 0.2) 20%,
     rgba(255, 255, 255, 0) 100%);
   background-size: 200% 100%;
-  animation: shimmer 2s linear infinite;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .animate-gradient-x {
+    animation: gradientX 20s ease infinite;
+  }
+
+  .animate-float {
+    animation: float 6s ease-in-out infinite;
+  }
+
+  .animate-pulse-slow {
+    animation: pulse 3s ease-in-out infinite;
+  }
+
+  .animate-shimmer {
+    animation: shimmer 2s linear infinite;
+  }
 }
 
 /* Morphing button hover effect */

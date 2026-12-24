@@ -10,17 +10,38 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
-        globPatterns: ['**/*.{js,css,html,ico,png,svg,json,mp3,woff2,glb}'],
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        skipWaiting: true,
+        navigateFallback: '/index.html',
+        globPatterns: ['**/*.{js,css,html,ico,png,webp,avif,svg,json,mp3,woff2,glb}'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: 'CacheFirst',
             options: {
-              cacheName: 'google-fonts',
+              cacheName: 'google-fonts-css',
               expiration: {
                 maxEntries: 10,
                 maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts-webfonts',
+              expiration: {
+                maxEntries: 20,
+                maxAgeSeconds: 60 * 60 * 24 * 365,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
               },
             },
           },
@@ -33,7 +54,7 @@ export default defineConfig({
         start_url: '/',
         display: 'standalone',
         background_color: '#f8fafc',
-        theme_color: '#0369a1',
+        theme_color: '#075985',
         orientation: 'portrait-primary',
         categories: ['utilities', 'safety', 'navigation'],
         icons: [
@@ -87,13 +108,11 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('node_modules/three/build/three.core')) return 'three-core';
-          if (id.includes('node_modules/three/')) return 'three-math';
-          if (id.includes('node_modules/@react-three/')) return 'r3f-vendor';
-          if (id.includes('node_modules/recharts') || id.includes('node_modules/d3-')) return 'charts-vendor';
-          if (id.includes('node_modules/framer-motion')) return 'motion-vendor';
-          if (id.includes('node_modules/lucide-react')) return 'icons-vendor';
-          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) return 'react-vendor';
+          if (id.includes('node_modules/react/') || id.includes('node_modules/react-dom/') || id.includes('node_modules/scheduler/')) return 'react-vendor';
+          if (id.includes('node_modules/three/') || id.includes('node_modules/@react-three/') || id.includes('node_modules/three-stdlib/')) return 'three-vendor';
+          if (id.includes('node_modules/recharts/') || id.includes('node_modules/d3-')) return 'charts-vendor';
+          if (id.includes('node_modules/framer-motion/')) return 'motion-vendor';
+          if (id.includes('node_modules/lucide-react/')) return 'icons-vendor';
         },
       },
     },

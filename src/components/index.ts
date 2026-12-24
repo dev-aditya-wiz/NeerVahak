@@ -3,12 +3,20 @@
  * Centralized exports for all UI components
  */
 
-export { AppShell } from './layout/AppShell';
+export { AppShell, ENGINEER_MODE_KEY } from './layout/AppShell';
 export type { AppShellProps, AppRoute } from './layout/AppShell';
 export { SurfaceCard } from './ui/SurfaceCard';
 export { ActionButton } from './ui/ActionButton';
-export { StabilityGauge, VerdictIcon } from './ui/StabilityGauge';
+export { StabilityGauge, VerdictIcon, getVerdictSymbol } from './ui/StabilityGauge';
 export { DottedWaveBackground } from './ui/DottedWaveBackground';
+export { BoatLoadingSkeleton, BoatSilhouetteSVG } from './ui/BoatLoadingSkeleton';
+export { ResilientBoatImage } from './ui/ResilientBoatImage';
+export { InstallPWAPrompt } from './ui/InstallPWAPrompt';
+export { VoiceActionBar } from './ui/VoiceActionBar';
+export type { VoiceActionBarProps, VoiceCommand } from './ui/VoiceActionBar';
+export type { BoatLoadingSkeletonProps } from './ui/BoatLoadingSkeleton';
+export type { ResilientBoatImageProps } from './ui/ResilientBoatImage';
+export type { InstallPWAPromptProps } from './ui/InstallPWAPrompt';
 export type { SurfaceCardProps } from './ui/SurfaceCard';
 export type { ActionButtonProps } from './ui/ActionButton';
 export type { StabilityGaugeProps } from './ui/StabilityGauge';
@@ -25,15 +33,15 @@ export {
   FooterLayout,
   WaveAccent,
 } from './LiquidWaterLayout';
-export { AnimatedBoat3D } from './AnimatedBoat3D';
+// Note: Heavy Three.js viewers (AnimatedBoat3D, OceanView) are intentionally excluded
+// from this barrel so initial page loads never eagerly pull Three.js into the main bundle.
+// Import them via React.lazy(() => import('../components/AnimatedBoat3D')) or './water'.
 export { BoatBalanceVisual } from './BoatBalanceVisual';
 export { VesselDeckSection } from './VesselDeckSection';
 export { MotionWave } from './MotionWave';
 export { GlassCard } from './GlassCard';
 export { StabilityNoticeCard } from './StabilityNoticeCard';
 export { MorphButton } from './MorphButton';
-export { OceanView } from './OceanView';
-export { AnimatedBackground } from './AnimatedBackground';
 export { ShowMathAccordion } from './ShowMathAccordion';
 export { NeerVahakFlow } from './NeerVahakFlow';
 export { HullPaintMarkCard } from './HullPaintMarkCard';

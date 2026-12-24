@@ -9,7 +9,13 @@ import { ArrowLeft, Play } from 'lucide-react';
 import { boats } from '../data/boats.json';
 import { calculatePhysics } from '../engine/physics';
 import { t } from '../i18n/translations';
-import { SurfaceCard, ActionButton, VerdictIcon } from '../components';
+import {
+  SurfaceCard,
+  ActionButton,
+  VerdictIcon,
+  getVerdictSymbol,
+  ResilientBoatImage,
+} from '../components';
 
 type DemoScenario = {
   id: string;
@@ -129,10 +135,12 @@ export function DemoMode({
               onClick={() => onScenarioSelect(boat, scenario.load)}
               className="flex flex-col sm:flex-row sm:items-center gap-4"
             >
-              <img
-                src={boat.image || '/boats/kattumaram.png'}
+              <ResilientBoatImage
+                src={boat.image || '/boats/kattumaram.webp?v=5'}
                 alt={boat.name}
-                className="w-full sm:w-28 h-20 rounded-lg object-cover border border-[#CBD5E1] dark:border-[#263B54] shrink-0 bg-[#F1F5F9] dark:bg-[#0B1522]"
+                currentLanguage={currentLanguage}
+                compact
+                className="w-full sm:w-28 h-20 rounded-lg border border-[#CBD5E1] dark:border-[#263B54] shrink-0"
               />
               <div className="flex-1 min-w-0 space-y-1">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -140,9 +148,10 @@ export function DemoMode({
                     {scenario.name}
                   </div>
                   <span
-                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-[11px] font-bold uppercase ${badgeClass}`}
+                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md border text-xs font-extrabold uppercase ${badgeClass}`}
                   >
                     <VerdictIcon verdict={physics.verdict} className="w-3.5 h-3.5" />
+                    <span aria-hidden="true">{getVerdictSymbol(physics.verdict)}</span>
                     <span>{physics.verdict}</span>
                   </span>
                 </div>
