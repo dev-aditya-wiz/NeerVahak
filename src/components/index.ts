@@ -50,6 +50,12 @@ export { HullPaintMarkCard } from './HullPaintMarkCard';
 export { BoatSelector } from './BoatSelector';
 export { LoadInput } from './LoadInput';
 export { LanguageSelector } from './LanguageSelector';
+export { PermissionsSetupCard } from './PermissionsSetupCard';
+export type { PermissionsSetupCardProps } from './PermissionsSetupCard';
+export { WeatherWidget } from './WeatherWidget';
+export type { WeatherWidgetProps } from './WeatherWidget';
+export { NeerAssistant } from './NeerAssistant';
+export type { NeerAssistantProps } from './NeerAssistant';
 export {
   VoiceOnboardingGuide,
   HIDE_VOICE_GUIDE_KEY,

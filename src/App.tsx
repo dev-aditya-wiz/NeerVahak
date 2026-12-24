@@ -3,15 +3,25 @@
  * PWA-ready URL routing for all 14 pages wrapped in unified AppShell
  */
 
-import { lazy, Suspense, useState, useEffect, useMemo } from 'react';
+import { lazy, Suspense, useState, useEffect, useMemo, useCallback } from 'react';
 import { Home } from './pages/Home';
 import { Check } from './pages/Check';
 import { AppShell, ENGINEER_MODE_KEY, type AppRoute } from './components/layout/AppShell';
+import { NeerAssistant } from './components/NeerAssistant';
 import {
   VoiceOnboardingGuide,
   shouldAutoOpenVoiceGuide,
 } from './components/VoiceOnboardingGuide';
 import { BoatLoadingSkeleton } from './components/ui/BoatLoadingSkeleton';
+import {
+  getPermissionsSnapshot,
+  type GeoCoords,
+  type PermissionsSnapshot,
+} from './utils/permissions';
+import {
+  fetchOrLoadMarineWeather,
+  type WeatherDisplayData,
+} from './utils/weather';
 import { t } from './i18n/translations';
 import { useRollPeriod } from './hooks/useRollPeriod';
 import { calculatePhysics, estimateGMFromRollPeriod, fuseGM } from './engine/physics';
@@ -121,6 +131,13 @@ export function App(): ReactNode {
   });
   const [showCalibration, setShowCalibration] = useState(false);
   const [showVoiceGuide, setShowVoiceGuide] = useState<boolean>(() => shouldAutoOpenVoiceGuide());
+  const [permissions, setPermissions] = useState<PermissionsSnapshot>({
+    location: 'prompt',
+    camera: 'prompt',
+    notifications: 'prompt',
+  });
+  const [weather, setWeather] = useState<WeatherDisplayData | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
 
   useEffect(() => {
     try {
@@ -230,6 +247,54 @@ export function App(): ReactNode {
   const currentPhysics = physicsResult.physics;
   const physicsError = physicsResult.error;
 
+  const hsAmberThreshold = currentPhysics?.wolfson?.HsAmber;
+  const hsRedThreshold = currentPhysics?.wolfson?.HsRed;
+
+  // Passive permission read on mount (never triggers browser popups automatically)
+  useEffect(() => {
+    void getPermissionsSnapshot().then(setPermissions);
+  }, []);
+
+  const refreshWeather = useCallback(
+    async (opts?: { coords?: GeoCoords; forceRefresh?: boolean }) => {
+      setWeatherLoading(true);
+      try {
+        const next = await fetchOrLoadMarineWeather({
+          coords: opts?.coords,
+          thresholds: {
+            HsAmber: hsAmberThreshold,
+            HsRed: hsRedThreshold,
+          },
+          lang: currentLanguage,
+          forceRefresh: opts?.forceRefresh,
+        });
+        if (next) {
+          setWeather(next);
+        }
+      } finally {
+        setWeatherLoading(false);
+      }
+    },
+    [hsAmberThreshold, hsRedThreshold, currentLanguage]
+  );
+
+  // Sync weather on mount, boat threshold changes, and online/offline transitions
+  useEffect(() => {
+    void refreshWeather();
+    const handleOnline = () => void refreshWeather({ forceRefresh: true });
+    const handleOffline = () => void refreshWeather();
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [refreshWeather]);
+
+  const handleLocationGranted = (coords: GeoCoords) => {
+    void refreshWeather({ coords, forceRefresh: true });
+  };
+
   const calibrationComplete =
     calibratedGM !== null || (rollPeriodResult.confidence > 0.7 && rollPeriodResult.period !== null);
 
@@ -278,6 +343,22 @@ export function App(): ReactNode {
       onOpenGuide={() => setShowVoiceGuide(true)}
       engineerMode={engineerMode}
       onToggleEngineerMode={handleToggleEngineerMode}
+      neerSlot={
+        activeBoat ? (
+          <NeerAssistant
+            currentLanguage={currentLanguage}
+            boat={activeBoat}
+            load={load}
+            physics={currentPhysics}
+            weather={weather}
+            permissions={permissions}
+            onPermissionsChange={setPermissions}
+            onLocationGranted={handleLocationGranted}
+            onApplyLoad={handleLoadChange}
+            onNavigateToCheck={() => setCurrentPhase('check')}
+          />
+        ) : null
+      }
     >
       {currentPhase === 'home' && (
         <Home
@@ -298,6 +379,12 @@ export function App(): ReactNode {
           onOpenHistory={() => setCurrentPhase('history')}
           onOpenRegionGuide={() => setCurrentPhase('region')}
           customBoats={customBoats}
+          weather={weather}
+          weatherLoading={weatherLoading}
+          onRefreshWeather={() => void refreshWeather({ forceRefresh: true })}
+          permissions={permissions}
+          onPermissionsChange={setPermissions}
+          onLocationGranted={handleLocationGranted}
         />
       )}
 

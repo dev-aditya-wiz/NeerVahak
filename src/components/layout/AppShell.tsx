@@ -73,6 +73,7 @@ export interface AppShellProps {
   onOpenGuide?: () => void;
   engineerMode?: boolean;
   onToggleEngineerMode?: () => void;
+  neerSlot?: ReactNode;
   children: ReactNode;
 }
 
@@ -124,6 +125,7 @@ export function AppShell({
   onOpenGuide,
   engineerMode: engineerModeProp,
   onToggleEngineerMode,
+  neerSlot,
   children,
 }: AppShellProps): ReactNode {
   const { isNight, toggleTheme } = useTheme();
@@ -680,6 +682,8 @@ export function AppShell({
           </div>
         </div>
       )}
+
+      {neerSlot}
     </div>
   );
 }

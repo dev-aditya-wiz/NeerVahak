@@ -1225,21 +1225,21 @@ export function Check({
         </div>
       </div>
 
-      {/* Mobile Compact Sticky Bottom Verdict Pill (sits above bottom nav when full card is scrolled off screen) */}
+      {/* Mobile Compact Sticky Bottom Verdict Pill (sits left of Ask Neer FAB above bottom nav) */}
       {!verdictInView && (
-        <div className="lg:hidden fixed bottom-[76px] inset-x-3 z-20 flex justify-center pointer-events-none">
+        <div className="lg:hidden fixed bottom-[82px] left-3 right-[150px] z-20 flex justify-start pointer-events-none">
           <button
             type="button"
             onClick={scrollToVerdict}
             className={cn(
-              'pointer-events-auto shadow-lg rounded-full border-2 px-4 py-2 min-h-[44px] inline-flex items-center gap-2 text-xs font-extrabold cursor-pointer transition-transform active:scale-[0.97]',
+              'pointer-events-auto shadow-lg rounded-full border-2 px-3.5 py-2 min-h-[44px] inline-flex items-center gap-1.5 text-xs font-extrabold cursor-pointer transition-transform active:scale-[0.97] max-w-full',
               stickyPillClasses
             )}
             data-testid="mobile-sticky-verdict-pill"
           >
             <span aria-hidden="true">{verdictSymbol}</span>
-            <span className="truncate max-w-[190px]">{verdictPlainLabel}</span>
-            <span className="px-2 py-0.5 rounded-full bg-white/20 text-[11px] font-mono tabular-nums">
+            <span className="truncate">{verdictPlainLabel}</span>
+            <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-[11px] font-mono tabular-nums shrink-0">
               {Math.round(load.totalWeight)} {t('unitKg', currentLanguage)}
             </span>
           </button>

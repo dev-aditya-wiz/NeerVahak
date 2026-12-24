@@ -5,7 +5,7 @@
  * 3. Simple Traffic Light Bar (Green / Yellow / Red — tap any color to hear meaning)
  */
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { BoatSpec } from '../engine/types';
 import { boats } from '../data/boats.json';
 import {
@@ -16,15 +16,22 @@ import {
   OctagonX,
   ArrowRight,
   HelpCircle,
+  ShieldCheck,
+  ChevronDown,
 } from 'lucide-react';
 import {
   SurfaceCard,
   ActionButton,
   ResilientBoatImage,
+  WeatherWidget,
+  PermissionsSetupCard,
 } from '../components';
+import type { WeatherDisplayData } from '../utils/weather';
+import type { GeoCoords, PermissionsSnapshot } from '../utils/permissions';
 import { speakWithFallback, type LangCode } from '../utils/voice';
 import { triggerHaptic } from '../utils/accessibility';
 import { t } from '../i18n/translations';
+import { cn } from '../utils/cn';
 
 const _boats = boats as unknown as BoatSpec[];
 
@@ -42,6 +49,12 @@ interface HomeProps {
   onOpenHistory?: () => void;
   onOpenRegionGuide?: () => void;
   customBoats?: BoatSpec[];
+  weather?: WeatherDisplayData | null;
+  weatherLoading?: boolean;
+  onRefreshWeather?: () => void;
+  permissions?: PermissionsSnapshot;
+  onPermissionsChange?: (next: PermissionsSnapshot) => void;
+  onLocationGranted?: (coords: GeoCoords) => void;
 }
 
 export function Home({
@@ -52,7 +65,14 @@ export function Home({
   onOpenGuide,
   onOpenGallery,
   customBoats = [],
+  weather = null,
+  weatherLoading = false,
+  onRefreshWeather,
+  permissions,
+  onPermissionsChange,
+  onLocationGranted,
 }: HomeProps): ReactNode {
+  const [showPermissions, setShowPermissions] = useState(false);
   const allBoats = [..._boats, ...customBoats];
   const activeBoat = selectedBoat ?? allBoats[0] ?? _boats[0];
   const lang = currentLanguage as LangCode;
@@ -196,6 +216,62 @@ export function Home({
           </button>
         </div>
       </SurfaceCard>
+
+      {/* BLOCK 4: Genuine Satellite Marine Weather + 48h Offline Cache */}
+      <WeatherWidget
+        currentLanguage={currentLanguage}
+        weather={weather}
+        loading={weatherLoading}
+        onRefresh={onRefreshWeather}
+        onOpenPermissions={permissions && onPermissionsChange ? () => setShowPermissions(true) : undefined}
+      />
+
+      {/* BLOCK 5: Clean Collapsible Phone Permissions Setup Card (Never Auto-Prompts) */}
+      {permissions && onPermissionsChange && (
+        <div className="space-y-2.5">
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('TAP');
+              setShowPermissions((v) => !v);
+            }}
+            aria-expanded={showPermissions}
+            data-testid="home-permissions-toggle"
+            className="apple-glass-card w-full min-h-[50px] px-4 py-3 flex items-center justify-between gap-2 text-left text-sm font-extrabold text-[#0F172A] dark:text-[#F8FAFC] cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-2">
+              <ShieldCheck className="w-5 h-5 text-[#075985] dark:text-[#7DD3FC] shrink-0" aria-hidden="true" />
+              <span>{t('permTitle', currentLanguage)}</span>
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1]">
+                {[permissions.location, permissions.camera, permissions.notifications].filter(
+                  (s) => s === 'granted'
+                ).length}
+                /3 {t('permAllowed', currentLanguage)}
+              </span>
+              <ChevronDown
+                className={cn(
+                  'w-4 h-4 text-[#475569] dark:text-[#CBD5E1] transition-transform duration-200',
+                  showPermissions && 'rotate-180'
+                )}
+                aria-hidden="true"
+              />
+            </span>
+          </button>
+
+          {showPermissions && (
+            <PermissionsSetupCard
+              currentLanguage={currentLanguage}
+              permissions={permissions}
+              onPermissionsChange={onPermissionsChange}
+              onLocationGranted={(coords) => {
+                onLocationGranted?.(coords);
+              }}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }

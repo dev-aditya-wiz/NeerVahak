@@ -1,7 +1,9 @@
 /**
  * NeerVahak - Roll Period Sensor Hook
- * Uses DeviceOrientationEvent / Accelerometer API for 50 Hz roll & pitch capture
- * Implements stable band-pass filtering, peak detection, offline Radix-2 FFT,
+ * Uses DeviceOrientationEvent / DeviceMotionEvent / Accelerometer API for 50 Hz roll & pitch capture.
+ * Includes async error fallback, iOS permission handling, sensor-absence detection,
+ * realistic 50 Hz sea-roll simulation mode for desktop/demo testing,
+ * stable band-pass filtering, peak detection, offline Radix-2 FFT,
  * parametric roll risk detection, and CSV export.
  */
 
@@ -13,7 +15,16 @@ export interface RollSessionSample {
   rawRollDeg: number;
   filteredRollDeg: number;
   pitchDeg: number;
+  filteredPitchDeg?: number;
 }
+
+export type SensorStatus =
+  | 'idle'
+  | 'requesting'
+  | 'active'
+  | 'no-sensor'
+  | 'denied'
+  | 'simulated';
 
 export interface RollPeriodResult {
   period: number | null;             // seconds (dominant roll period T_roll)
@@ -27,6 +38,8 @@ export interface RollPeriodResult {
   parametricRollRisk: boolean;       // T_roll ≈ 2 * T_pitch or wave resonance
   parametricRollReason: string | null;
   sessionSamples: RollSessionSample[];
+  sensorStatus: SensorStatus;
+  errorMessage: string | null;
 }
 
 const SAMPLE_RATE = 50; // Hz
@@ -54,12 +67,10 @@ export class BandPassFilter {
   private lpY2 = 0;
 
   constructor(sampleRate: number = SAMPLE_RATE, lowFreq: number = BANDPASS_LOW, highFreq: number = BANDPASS_HIGH) {
-    // 1st-order high-pass RC filter
     const dt = 1 / sampleRate;
     const rc = 1 / (2 * Math.PI * Math.max(0.01, lowFreq));
     this.hpAlpha = rc / (rc + dt);
 
-    // 2nd-order Butterworth low-pass (bilinear transform)
     const k = Math.tan((Math.PI * Math.min(highFreq, sampleRate * 0.45)) / sampleRate);
     const norm = 1 / (1 + Math.SQRT2 * k + k * k);
     this.lpB0 = k * k * norm;
@@ -70,12 +81,10 @@ export class BandPassFilter {
   }
 
   process(input: number): number {
-    // High-pass stage
     const hpOut = this.hpAlpha * (this.hpPrevOutput + input - this.hpPrevInput);
     this.hpPrevInput = input;
     this.hpPrevOutput = hpOut;
 
-    // Low-pass stage
     const lpOut =
       this.lpB0 * hpOut +
       this.lpB1 * this.lpX1 +
@@ -106,7 +115,7 @@ export function detectPeaks(angles: number[], timestamps: number[], minDistanceM
   let lastPeakTime = -Infinity;
 
   for (let i = 1; i < angles.length - 1; i++) {
-    if (angles[i] > 0 && angles[i] > angles[i - 1] && angles[i] > angles[i + 1]) {
+    if (angles[i] > 0.35 && angles[i] > angles[i - 1] && angles[i] > angles[i + 1]) {
       const timeSinceLastPeak = timestamps[i] - lastPeakTime;
       if (timeSinceLastPeak >= minDistanceMs) {
         peaks.push(timestamps[i]);
@@ -120,8 +129,6 @@ export function detectPeaks(angles: number[], timestamps: number[], minDistanceM
 
 /**
  * Calculate roll period (seconds) from consecutive positive peaks.
- * Consecutive positive peaks already span ONE full roll cycle T (no * 2 multiplier).
- * Only set `halfCycles = true` if passing alternating peak-to-trough timestamps.
  */
 export function calculatePeriodFromPeaks(peaks: number[], halfCycles: boolean = false): number | null {
   if (peaks.length < 2) return null;
@@ -169,7 +176,8 @@ export function useRollPeriod(
   isCalibrating: boolean = false,
   calibrationDuration: number = CALIBRATION_DURATION
 ): RollPeriodResult & {
-  startCalibration: () => void;
+  startCalibration: () => Promise<void>;
+  startSimulatedCalibration: (targetRollPeriodSec?: number) => void;
   stopCalibration: () => void;
   exportCSV: () => string;
   calibrationProgress: number;
@@ -187,18 +195,24 @@ export function useRollPeriod(
     parametricRollRisk: false,
     parametricRollReason: null,
     sessionSamples: [],
+    sensorStatus: 'idle',
+    errorMessage: null,
   });
 
   const [calibrationProgress, setCalibrationProgress] = useState(0);
-  const [timeRemaining, setTimeRemaining] = useState(0);
+  const [timeRemaining, setTimeRemaining] = useState(Math.ceil(calibrationDuration / 1000));
+  const [sessionId, setSessionId] = useState(0);
 
   const readingsRef = useRef<RollSessionSample[]>([]);
   const rollFilterRef = useRef<BandPassFilter | null>(null);
   const pitchFilterRef = useRef<BandPassFilter | null>(null);
   const animationFrameRef = useRef<number | null>(null);
+  const simIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const noSensorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const calibrationStartRef = useRef<number>(0);
   const lastSampleTimeRef = useRef<number>(0);
   const isActiveRef = useRef(false);
+  const isSimulatedRef = useRef(false);
 
   useEffect(() => {
     rollFilterRef.current = new BandPassFilter(SAMPLE_RATE, BANDPASS_LOW, BANDPASS_HIGH);
@@ -213,19 +227,23 @@ export function useRollPeriod(
         isMeasuring: isMeasuringNow,
         currentAngle,
         sessionSamples: [...buffer],
+        errorMessage:
+          !isMeasuringNow && buffer.length < 10
+            ? prev.errorMessage ||
+              'Not enough motion data was recorded. Place a phone on the boat (or use Simulated Rocking on a laptop).'
+            : prev.errorMessage,
       }));
       return;
     }
 
     const filteredRoll = buffer.map((r) => r.filteredRollDeg);
-    const filteredPitch = buffer.map((r) => pitchFilterRef.current?.process(r.pitchDeg) ?? r.pitchDeg);
+    const filteredPitch = buffer.map((r) => r.filteredPitchDeg ?? r.pitchDeg);
     const timestamps = buffer.map((r) => r.timestamp);
 
     const peaks = detectPeaks(filteredRoll, timestamps);
     const peakPeriod = calculatePeriodFromPeaks(peaks);
     const peakConfidence = calculatePeakConfidence(peaks);
 
-    // Run lightweight offline FFT when at least ~1.5s of samples exist
     const fftResult =
       filteredRoll.length >= 64
         ? analyzeRollAndPitchSpectrum(filteredRoll, filteredPitch, SAMPLE_RATE)
@@ -249,7 +267,8 @@ export function useRollPeriod(
         ? Math.min(1, 0.65 * fftResult.confidence + 0.35 * peakConfidence)
         : Math.max(fftResult.confidence, peakConfidence);
 
-    setResult({
+    setResult((prev) => ({
+      ...prev,
       period: chosenPeriod,
       pitchPeriod: fftResult.pitchPeriod,
       confidence: combinedConfidence,
@@ -261,37 +280,51 @@ export function useRollPeriod(
       parametricRollRisk: fftResult.parametricRollRisk,
       parametricRollReason: fftResult.parametricRollReason,
       sessionSamples: [...buffer],
-    });
+      errorMessage:
+        !isMeasuringNow && !chosenPeriod
+          ? 'The device stayed too still to detect a rocking cycle. Gently rock the phone side-to-side or try Simulation Mode.'
+          : null,
+    }));
   }, []);
 
-  // Sensor reading handler
-  const handleOrientation = useCallback(
-    (event: DeviceOrientationEvent) => {
+  const pushSample = useCallback(
+    (rawRollDeg: number, pitchDeg: number, fromSimulation = false) => {
       if (!isActiveRef.current) return;
 
       const now = Date.now();
-      if (now - lastSampleTimeRef.current < SAMPLE_INTERVAL) return;
+      if (!fromSimulation && now - lastSampleTimeRef.current < SAMPLE_INTERVAL * 0.8) return;
       lastSampleTimeRef.current = now;
 
-      const rawRollDeg = event.gamma ?? 0;
-      const pitchDeg = event.beta ?? 0;
+      if (noSensorTimerRef.current) {
+        clearTimeout(noSensorTimerRef.current);
+        noSensorTimerRef.current = null;
+      }
+
       const filteredRollDeg = rollFilterRef.current?.process(rawRollDeg) ?? rawRollDeg;
+      const filteredPitchDeg = pitchFilterRef.current?.process(pitchDeg) ?? pitchDeg;
 
       readingsRef.current.push({
         timestamp: now,
         rawRollDeg,
         filteredRollDeg,
         pitchDeg,
+        filteredPitchDeg,
       });
 
-      // Keep up to 120 seconds (6,000 samples at 50 Hz)
       const cutoff = now - 120000;
       if (readingsRef.current.length > 6000) {
         readingsRef.current = readingsRef.current.filter((r) => r.timestamp > cutoff);
       }
 
-      // Throttle heavy FFT evaluation to ~4 Hz while streaming angle smoothly
-      if (readingsRef.current.length % 12 === 0 || readingsRef.current.length < 20) {
+      if (readingsRef.current.length === 1) {
+        setResult((prev) => ({
+          ...prev,
+          sensorStatus: fromSimulation ? 'simulated' : 'active',
+          errorMessage: null,
+        }));
+      }
+
+      if (readingsRef.current.length % 10 === 0 || readingsRef.current.length < 20) {
         evaluateBuffer(true, rawRollDeg);
       } else {
         setResult((prev) => ({ ...prev, currentAngle: rawRollDeg }));
@@ -300,59 +333,71 @@ export function useRollPeriod(
     [evaluateBuffer]
   );
 
-  // Accelerometer fallback
-  const handleAccelerometer = useCallback(
-    (event: any) => {
-      if (!isActiveRef.current) return;
-
-      const { x = 0, y = 0, z = 9.81 } = event.reading ?? event;
-      const rollAngle = Math.atan2(y, z) * (180 / Math.PI);
-      const pitchAngle = Math.atan2(x, Math.sqrt(y * y + z * z)) * (180 / Math.PI);
-
-      handleOrientation({ gamma: rollAngle, beta: pitchAngle, alpha: 0 } as DeviceOrientationEvent);
+  // Primary browser orientation handler
+  const handleOrientation = useCallback(
+    (event: DeviceOrientationEvent) => {
+      if (event.gamma === null && event.beta === null) return;
+      pushSample(event.gamma ?? 0, event.beta ?? 0, false);
     },
-    [handleOrientation]
+    [pushSample]
   );
 
-  const startCalibration = useCallback(() => {
-    if (isActiveRef.current) return;
+  // Secondary fallback via DeviceMotion (gravity vector)
+  const handleDeviceMotion = useCallback(
+    (event: DeviceMotionEvent) => {
+      const acc = event.accelerationIncludingGravity;
+      if (!acc || (acc.x === null && acc.y === null && acc.z === null)) return;
+      const x = acc.x ?? 0;
+      const y = acc.y ?? 0;
+      const z = acc.z ?? 9.81;
+      const rollAngle = Math.atan2(x, z) * (180 / Math.PI);
+      const pitchAngle = Math.atan2(y, Math.sqrt(x * x + z * z)) * (180 / Math.PI);
+      pushSample(rollAngle, pitchAngle, false);
+    },
+    [pushSample]
+  );
 
-    function fallbackToOrientation() {
-      if (
-        typeof DeviceOrientationEvent !== 'undefined' &&
-        typeof (DeviceOrientationEvent as any).requestPermission === 'function'
-      ) {
-        (DeviceOrientationEvent as any).requestPermission().then((permission: string) => {
-          if (permission === 'granted') {
-            window.addEventListener('deviceorientation', handleOrientation);
-            isActiveRef.current = true;
-          }
-        });
-      } else {
-        window.addEventListener('deviceorientation', handleOrientation);
-        isActiveRef.current = true;
-      }
+  const cleanupSensors = useCallback(() => {
+    if (noSensorTimerRef.current) {
+      clearTimeout(noSensorTimerRef.current);
+      noSensorTimerRef.current = null;
+    }
+    if (simIntervalRef.current) {
+      clearInterval(simIntervalRef.current);
+      simIntervalRef.current = null;
+    }
+    window.removeEventListener('deviceorientation', handleOrientation);
+    window.removeEventListener('devicemotion', handleDeviceMotion);
+  }, [handleOrientation, handleDeviceMotion]);
+
+  const stopCalibration = useCallback(() => {
+    const wasActive = isActiveRef.current;
+    isActiveRef.current = false;
+    isSimulatedRef.current = false;
+
+    cleanupSensors();
+
+    if (animationFrameRef.current) {
+      cancelAnimationFrame(animationFrameRef.current);
+      animationFrameRef.current = null;
     }
 
-    if ('Accelerometer' in window) {
-      try {
-        const accelerometer = new (window as any).Accelerometer({ frequency: SAMPLE_RATE });
-        accelerometer.addEventListener('reading', handleAccelerometer);
-        accelerometer.start();
-        isActiveRef.current = true;
-        (window as any).__neervahak_accelerometer = accelerometer;
-      } catch {
-        fallbackToOrientation();
-      }
-    } else {
-      fallbackToOrientation();
-    }
+    setCalibrationProgress(0);
+    setTimeRemaining(0);
 
+    if (wasActive) {
+      evaluateBuffer(false, 0);
+    }
+  }, [cleanupSensors, evaluateBuffer]);
+
+  const resetCaptureState = useCallback((status: SensorStatus) => {
     readingsRef.current = [];
     rollFilterRef.current?.reset();
     pitchFilterRef.current?.reset();
     calibrationStartRef.current = Date.now();
     lastSampleTimeRef.current = 0;
+    setCalibrationProgress(0);
+    setTimeRemaining(Math.ceil(calibrationDuration / 1000));
     setResult({
       period: null,
       pitchPeriod: null,
@@ -365,29 +410,100 @@ export function useRollPeriod(
       parametricRollRisk: false,
       parametricRollReason: null,
       sessionSamples: [],
+      sensorStatus: status,
+      errorMessage: null,
     });
-  }, [handleOrientation, handleAccelerometer]);
+  }, [calibrationDuration]);
 
-  const stopCalibration = useCallback(() => {
-    const wasActive = isActiveRef.current;
-    isActiveRef.current = false;
+  const startCalibration = useCallback(async () => {
+    cleanupSensors();
+    isSimulatedRef.current = false;
+    resetCaptureState('requesting');
 
-    const accelerometer = (window as any).__neervahak_accelerometer;
-    if (accelerometer) {
-      accelerometer.removeEventListener('reading', handleAccelerometer);
-      accelerometer.stop();
-      (window as any).__neervahak_accelerometer = null;
+    // Request iOS 13+ permission inside the user click gesture
+    if (
+      typeof DeviceOrientationEvent !== 'undefined' &&
+      typeof (DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> })
+        .requestPermission === 'function'
+    ) {
+      try {
+        const permission = await (
+          DeviceOrientationEvent as unknown as { requestPermission: () => Promise<string> }
+        ).requestPermission();
+        if (permission !== 'granted') {
+          isActiveRef.current = false;
+          setResult((prev) => ({
+            ...prev,
+            isMeasuring: false,
+            sensorStatus: 'denied',
+            errorMessage:
+              'Motion sensor permission was denied. Allow Motion & Orientation access in your phone browser settings, or try Simulation Mode.',
+          }));
+          return;
+        }
+      } catch {
+        isActiveRef.current = false;
+        setResult((prev) => ({
+          ...prev,
+          isMeasuring: false,
+          sensorStatus: 'denied',
+          errorMessage:
+            'Could not access motion sensors (HTTPS + mobile browser required). You can still test with Simulation Mode below.',
+        }));
+        return;
+      }
     }
 
-    window.removeEventListener('deviceorientation', handleOrientation);
+    isActiveRef.current = true;
+    window.addEventListener('deviceorientation', handleOrientation);
 
-    setCalibrationProgress(0);
-    setTimeRemaining(0);
+    // If deviceorientation doesn't fire within 800ms, also attach devicemotion;
+    // if neither fires within 2200ms, flag 'no-sensor' (typical on desktop/laptops)
+    noSensorTimerRef.current = setTimeout(() => {
+      if (!isActiveRef.current || readingsRef.current.length > 0) return;
+      window.addEventListener('devicemotion', handleDeviceMotion);
 
-    if (wasActive) {
-      evaluateBuffer(false, 0);
-    }
-  }, [handleOrientation, handleAccelerometer, evaluateBuffer]);
+      noSensorTimerRef.current = setTimeout(() => {
+        if (!isActiveRef.current || readingsRef.current.length > 0) return;
+        setResult((prev) => ({
+          ...prev,
+          sensorStatus: 'no-sensor',
+          errorMessage:
+            'No motion sensor detected on this device (laptops/desktops do not have a boat tilt sensor). Open on a smartphone or tap "Simulate Boat Rocking" below.',
+        }));
+      }, 1400);
+    }, 800);
+
+    setSessionId((n) => n + 1);
+  }, [cleanupSensors, resetCaptureState, handleOrientation, handleDeviceMotion]);
+
+  const startSimulatedCalibration = useCallback(
+    (targetRollPeriodSec = 2.6) => {
+      cleanupSensors();
+      isSimulatedRef.current = true;
+      isActiveRef.current = true;
+      resetCaptureState('simulated');
+
+      const startMs = Date.now();
+      const rollFreq = 1 / Math.max(1.2, Math.min(8, targetRollPeriodSec));
+      const pitchFreq = rollFreq * 1.45; // non-resonant normal sea pitch
+
+      simIntervalRef.current = setInterval(() => {
+        if (!isActiveRef.current) return;
+        const t = (Date.now() - startMs) / 1000;
+        // Realistic boat roll wave + slight wave-group modulation + high-freq engine vibration (which FFT+bandpass rejects)
+        const envelope = 1 + 0.18 * Math.sin(2 * Math.PI * 0.08 * t);
+        const engineNoise = 0.65 * Math.sin(2 * Math.PI * 14 * t) + (Math.random() - 0.5) * 0.4;
+        const rawRollDeg = 8.5 * envelope * Math.sin(2 * Math.PI * rollFreq * t) + engineNoise;
+        const pitchDeg = 3.2 * Math.sin(2 * Math.PI * pitchFreq * t + 0.7) + (Math.random() - 0.5) * 0.3;
+
+        pushSample(rawRollDeg, pitchDeg, true);
+      }, SAMPLE_INTERVAL);
+
+      setSessionId((n) => n + 1);
+    },
+    [cleanupSensors, resetCaptureState, pushSample]
+  );
 
   const exportCSV = useCallback(() => {
     return formatRollSessionCSV(readingsRef.current);
@@ -397,6 +513,7 @@ export function useRollPeriod(
     if (!isCalibrating || !isActiveRef.current) return;
 
     const updateProgress = () => {
+      if (!isActiveRef.current) return;
       const elapsed = Date.now() - calibrationStartRef.current;
       const progress = Math.min(1, elapsed / calibrationDuration);
       const remaining = Math.max(0, (calibrationDuration - elapsed) / 1000);
@@ -418,20 +535,18 @@ export function useRollPeriod(
         cancelAnimationFrame(animationFrameRef.current);
       }
     };
-  }, [isCalibrating, calibrationDuration, stopCalibration]);
+  }, [isCalibrating, sessionId, calibrationDuration, stopCalibration]);
 
   useEffect(() => {
     return () => {
       stopCalibration();
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-      }
     };
   }, [stopCalibration]);
 
   return {
     ...result,
     startCalibration,
+    startSimulatedCalibration,
     stopCalibration,
     exportCSV,
     calibrationProgress,
