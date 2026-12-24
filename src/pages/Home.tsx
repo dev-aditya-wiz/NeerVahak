@@ -90,11 +90,11 @@ export function Home({
           )}
         </div>
 
-        <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden bg-gradient-to-b from-[#E0F2FE]/85 via-[#F8FAFC]/90 to-[#E0F2FE]/60 dark:from-[#0C2338] dark:to-[#0B1522] border border-white/70 dark:border-white/15 shadow-inner flex items-center justify-center p-3">
+        <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden bg-[#0B1522] border border-white/70 dark:border-white/15 shadow-md">
           <img
-            src={activeBoat.image || '/boats/hodi.png?v=2'}
+            src={activeBoat.image || '/boats/hodi.png?v=4'}
             alt={boatDisplayName(activeBoat)}
-            className="w-full h-full object-contain drop-shadow-[0_10px_18px_rgba(15,23,42,0.18)]"
+            className="w-full h-full object-cover"
           />
         </div>
 

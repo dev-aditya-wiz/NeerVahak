@@ -317,9 +317,9 @@ export function Check({
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <img
-            src={boat.image || '/boats/hodi.png?v=2'}
+            src={boat.image || '/boats/hodi.png?v=4'}
             alt={boatDisplayName}
-            className="w-14 h-10 rounded-xl object-contain p-1 bg-white/80 dark:bg-[#0C2338] border border-white/75 dark:border-white/20 shrink-0 shadow-sm"
+            className="w-16 h-11 rounded-xl object-cover border border-white/75 dark:border-white/20 shrink-0 shadow-sm"
           />
           <h1 className="text-lg sm:text-xl font-extrabold m-0 text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
             {boatDisplayName}

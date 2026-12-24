@@ -19,7 +19,7 @@ import { resolveDeckType } from '../engine/stability';
 import { t } from '../i18n/translations';
 import { ErrorBoundary } from './ErrorBoundary';
 
-export const BOAT_3D_ASSET_VERSION = '3';
+export const BOAT_3D_ASSET_VERSION = '4';
 
 const KNOWN_3D_IDS = new Set([
   'kattumaram',

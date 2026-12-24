@@ -146,14 +146,14 @@ export function BoatGallery({
             const label = boat.nameLocal?.[currentLanguage as keyof typeof boat.nameLocal] || boat.name;
             return (
               <SurfaceCard key={boat.id} padding="none" className="overflow-hidden flex flex-col">
-                <div className="relative aspect-[16/10] w-full bg-gradient-to-b from-[#E0F2FE]/80 via-[#F8FAFC]/90 to-[#E0F2FE]/55 dark:from-[#0C2338] dark:to-[#0B1522] border-b border-[#CBD5E1] dark:border-[#263B54] flex items-center justify-center p-3">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#0B1522] border-b border-[#CBD5E1] dark:border-[#263B54]">
                   <img
-                    src={boat.image || '/boats/hodi.png?v=2'}
+                    src={boat.image || '/boats/hodi.png?v=4'}
                     alt={label}
                     loading="lazy"
-                    className="w-full h-full object-contain drop-shadow-[0_8px_14px_rgba(15,23,42,0.16)]"
+                    className="w-full h-full object-cover transition-transform duration-300 hover:scale-[1.03]"
                   />
-                  <span className="absolute top-2 right-2 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#0F172A]/85 text-white">
+                  <span className="absolute top-2 right-2 text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-[#0F172A]/85 text-white backdrop-blur-sm">
                     {boat.deckType === 'open'
                       ? t('openCraft', currentLanguage)
                       : t('deckedCraft', currentLanguage)}
