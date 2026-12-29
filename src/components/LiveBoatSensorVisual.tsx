@@ -281,17 +281,17 @@ export function LiveBoatSensorVisual({
 
   const ringClass =
     physics.verdict === 'safe'
-      ? 'ring-2 ring-[#15803D]/70 dark:ring-[#22C55E]/75 border-[#15803D]/35 dark:border-[#22C55E]/45'
+      ? 'ring-2 ring-[#22C55E]/75 border-[#22C55E]/45'
       : physics.verdict === 'caution'
-      ? 'ring-2 ring-[#B45309]/80 dark:ring-[#F59E0B]/85 border-[#B45309]/40 dark:border-[#F59E0B]/50'
-      : 'ring-2 ring-[#B91C1C]/85 dark:ring-[#EF4444]/90 border-[#B91C1C]/45 dark:border-[#EF4444]/55';
+      ? 'ring-2 ring-[#F59E0B]/85 border-[#F59E0B]/50'
+      : 'ring-2 ring-[#EF4444]/90 border-[#EF4444]/55';
 
   const statusPillClass =
     physics.verdict === 'safe'
-      ? 'bg-[#DCFCE7]/95 dark:bg-[#0B331E]/95 text-[#14532D] dark:text-[#BBF7D0] border-[#15803D]/60'
+      ? 'bg-[#0B331E]/90 text-[#BBF7D0] border-[#22C55E]/65'
       : physics.verdict === 'caution'
-      ? 'bg-[#FEF3C7]/95 dark:bg-[#3A2308]/95 text-[#78350F] dark:text-[#FDE68A] border-[#B45309]/60'
-      : 'bg-[#FEE2E2]/95 dark:bg-[#3F1215]/95 text-[#7F1D1D] dark:text-[#FECACA] border-[#B91C1C]/60';
+      ? 'bg-[#3A2308]/90 text-[#FDE68A] border-[#F59E0B]/65'
+      : 'bg-[#3F1215]/90 text-[#FECACA] border-[#EF4444]/70';
 
   const triggerZoom = (type: 'in' | 'out' | 'reset') => {
     triggerHaptic('TAP');
@@ -301,27 +301,27 @@ export function LiveBoatSensorVisual({
   return (
     <div
       className={cn(
-        'apple-glass-card rounded-2xl overflow-hidden bg-white/85 dark:bg-[#0F1C2E]/90 transition-shadow duration-300',
+        'apple-glass-card rounded-2xl overflow-hidden transition-shadow duration-300',
         ringClass,
         className
       )}
       data-testid="live-boat-sensor-visual"
     >
       {/* 2-Tier Mobile Header: Row 1 Mode Badge + Tilt Readout | Row 2 Sensor Toggle */}
-      <div className="px-3 py-2 sm:px-3.5 sm:py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-900/10 dark:border-white/10">
+      <div className="px-3 py-2 sm:px-3.5 sm:py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-sky-200/18">
         <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0 w-full sm:w-auto">
           <span
             className={cn(
-              'min-w-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border',
+              'min-w-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border backdrop-blur-md',
               sensorActive
-                ? 'bg-[#0369A1] text-white border-[#0C4A6E]'
-                : 'bg-white/90 dark:bg-[#1B2F48] text-[#0F172A] dark:text-[#F8FAFC] border-[#CBD5E1] dark:border-[#3B5575]'
+                ? 'bg-gradient-to-b from-sky-400/80 to-sky-600/85 border-sky-200/60 text-white'
+                : 'bg-[#071B33]/55 border-sky-200/30 text-white'
             )}
           >
             {sensorActive ? (
               <Radio className="w-3.5 h-3.5 animate-pulse shrink-0" aria-hidden="true" />
             ) : (
-              <Compass className="w-3.5 h-3.5 text-[#0369A1] dark:text-[#7DD3FC] shrink-0" aria-hidden="true" />
+              <Compass className="w-3.5 h-3.5 text-sky-300 shrink-0" aria-hidden="true" />
             )}
             <span className="truncate">
               {sensorActive
@@ -332,7 +332,7 @@ export function LiveBoatSensorVisual({
 
           <span
             className={cn(
-              'shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold border tabular-nums',
+              'shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold border tabular-nums backdrop-blur-md',
               statusPillClass
             )}
           >
@@ -348,10 +348,10 @@ export function LiveBoatSensorVisual({
           onClick={() => void handleToggleSensor()}
           aria-pressed={sensorActive}
           className={cn(
-            'w-full sm:w-auto min-h-[38px] sm:min-h-[36px] px-3 py-1 rounded-full text-xs font-extrabold inline-flex items-center justify-center gap-1.5 border cursor-pointer transition-colors shrink-0',
+            'w-full sm:w-auto min-h-[38px] sm:min-h-[36px] px-3 py-1 rounded-full text-xs font-extrabold inline-flex items-center justify-center gap-1.5 border cursor-pointer transition-all shrink-0 backdrop-blur-md',
             sensorActive
-              ? 'bg-[#FEE2E2] dark:bg-[#3F1215] text-[#7F1D1D] dark:text-[#FECACA] border-[#B91C1C]/70'
-              : 'bg-[#E0F2FE] dark:bg-[#0C4A6E] text-[#0C4A6E] dark:text-[#E0F2FE] border-[#0369A1]/60 hover:bg-[#BAE6FD] dark:hover:bg-[#075985]'
+              ? 'bg-red-950/75 text-red-100 border-red-400/70 hover:bg-red-900/80'
+              : 'bg-[#071B33]/55 text-white border-sky-200/30 hover:bg-sky-400/20 hover:border-sky-300/60 hover:shadow-[0_0_20px_rgba(56,189,248,0.28)]'
           )}
         >
           {sensorActive ? (
@@ -446,7 +446,7 @@ export function LiveBoatSensorVisual({
               type="button"
               onClick={() => triggerZoom('in')}
               aria-label={t('zoomIn', currentLanguage)}
-              className="w-8 h-8 rounded-full bg-white/85 dark:bg-[#0F1C2E]/85 backdrop-blur-md border border-slate-900/15 dark:border-white/20 text-[#0F172A] dark:text-[#F8FAFC] flex items-center justify-center shadow-sm hover:bg-white dark:hover:bg-[#1B2F48] cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[#071B33]/65 backdrop-blur-md border border-sky-200/35 text-white flex items-center justify-center shadow-sm hover:bg-sky-400/25 hover:border-sky-300/65 cursor-pointer transition-all"
             >
               <ZoomIn className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -454,7 +454,7 @@ export function LiveBoatSensorVisual({
               type="button"
               onClick={() => triggerZoom('out')}
               aria-label={t('zoomOut', currentLanguage)}
-              className="w-8 h-8 rounded-full bg-white/85 dark:bg-[#0F1C2E]/85 backdrop-blur-md border border-slate-900/15 dark:border-white/20 text-[#0F172A] dark:text-[#F8FAFC] flex items-center justify-center shadow-sm hover:bg-white dark:hover:bg-[#1B2F48] cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[#071B33]/65 backdrop-blur-md border border-sky-200/35 text-white flex items-center justify-center shadow-sm hover:bg-sky-400/25 hover:border-sky-300/65 cursor-pointer transition-all"
             >
               <ZoomOut className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -462,7 +462,7 @@ export function LiveBoatSensorVisual({
               type="button"
               onClick={() => triggerZoom('reset')}
               aria-label={t('reset3DAngle', currentLanguage)}
-              className="w-8 h-8 rounded-full bg-white/85 dark:bg-[#0F1C2E]/85 backdrop-blur-md border border-slate-900/15 dark:border-white/20 text-[#0F172A] dark:text-[#F8FAFC] flex items-center justify-center shadow-sm hover:bg-white dark:hover:bg-[#1B2F48] cursor-pointer"
+              className="w-8 h-8 rounded-full bg-[#071B33]/65 backdrop-blur-md border border-sky-200/35 text-white flex items-center justify-center shadow-sm hover:bg-sky-400/25 hover:border-sky-300/65 cursor-pointer transition-all"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -472,7 +472,7 @@ export function LiveBoatSensorVisual({
 
       {/* Optional Sensor Notice */}
       {sensorNotice && (
-        <div className="px-3.5 py-2 text-xs font-semibold bg-[#FEF3C7] dark:bg-[#3A2308] text-[#78350F] dark:text-[#FDE68A] border-t border-[#B45309]/30">
+        <div className="px-3.5 py-2 text-xs font-semibold bg-amber-950/70 text-amber-100 border-t border-amber-400/35">
           {sensorNotice}
         </div>
       )}

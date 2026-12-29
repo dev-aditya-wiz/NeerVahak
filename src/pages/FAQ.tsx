@@ -170,7 +170,7 @@ export function FAQ({ currentLanguage, onBack }: FAQProps): ReactNode {
             <SurfaceCard key={category.id} padding="none" className="overflow-hidden">
               <button
                 type="button"
-                className="w-full min-h-[56px] px-5 py-3.5 flex justify-between items-center hover:bg-[#F8FAFC] dark:hover:bg-[#1B2F48] transition-colors text-left cursor-pointer"
+                className="w-full min-h-[56px] px-5 py-3.5 flex justify-between items-center hover:bg-sky-400/10 transition-colors text-left cursor-pointer"
                 onClick={() => setOpenCategory(isActive ? null : category.id)}
                 aria-expanded={isActive}
               >
@@ -230,19 +230,19 @@ export function FAQ({ currentLanguage, onBack }: FAQProps): ReactNode {
         icon={<HelpCircle className="w-5 h-5 text-[#B45309] dark:text-[#FCD34D]" />}
       >
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm tabular-nums">
-          <div className="bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54] rounded-lg p-3">
+          <div className="bg-[#041226]/65 border border-sky-200/22 rounded-lg p-3">
             <div className="font-semibold text-[#475569] dark:text-[#CBD5E1] text-xs">Coast Guard</div>
             <div className="text-[#0369A1] dark:text-[#7DD3FC] font-mono text-base font-bold mt-0.5">1554</div>
           </div>
-          <div className="bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54] rounded-lg p-3">
+          <div className="bg-[#041226]/65 border border-sky-200/22 rounded-lg p-3">
             <div className="font-semibold text-[#475569] dark:text-[#CBD5E1] text-xs">Marine Rescue</div>
             <div className="text-[#14532D] dark:text-[#86EFAC] font-mono text-base font-bold mt-0.5">108</div>
           </div>
-          <div className="bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54] rounded-lg p-3">
+          <div className="bg-[#041226]/65 border border-sky-200/22 rounded-lg p-3">
             <div className="font-semibold text-[#475569] dark:text-[#CBD5E1] text-xs">Ambulance</div>
             <div className="text-[#78350F] dark:text-[#FCD34D] font-mono text-base font-bold mt-0.5">102</div>
           </div>
-          <div className="bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54] rounded-lg p-3">
+          <div className="bg-[#041226]/65 border border-sky-200/22 rounded-lg p-3">
             <div className="font-semibold text-[#475569] dark:text-[#CBD5E1] text-xs">Police</div>
             <div className="text-[#0F172A] dark:text-[#F8FAFC] font-mono text-base font-bold mt-0.5">100</div>
           </div>

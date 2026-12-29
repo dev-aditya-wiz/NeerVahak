@@ -133,14 +133,14 @@ export function PermissionsSetupCard({
       data-testid="permissions-setup-card"
     >
       <div className="flex items-start gap-2.5">
-        <div className="w-9 h-9 rounded-xl bg-[#E0F2FE] dark:bg-[#0C4A6E] text-[#075985] dark:text-[#7DD3FC] flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-xl bg-sky-400/20 border border-sky-300/30 text-sky-300 flex items-center justify-center shrink-0">
           <ShieldCheck className="w-5 h-5" aria-hidden="true" />
         </div>
         <div className="min-w-0">
-          <h3 className="text-sm sm:text-base font-extrabold text-[#0F172A] dark:text-[#F8FAFC] m-0 leading-tight">
+          <h3 className="text-sm sm:text-base font-extrabold text-white m-0 leading-tight">
             {t('permTitle', currentLanguage)}
           </h3>
-          <p className="text-xs text-[#475569] dark:text-[#CBD5E1] m-0 mt-0.5 leading-snug">
+          <p className="text-xs text-sky-100/80 m-0 mt-0.5 leading-snug">
             {t('permSubtitle', currentLanguage)}
           </p>
         </div>
@@ -156,18 +156,18 @@ export function PermissionsSetupCard({
           return (
             <div
               key={kind}
-              className="flex flex-col min-[420px]:flex-row min-[420px]:items-center justify-between gap-2.5 p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54]"
+              className="flex flex-col min-[420px]:flex-row min-[420px]:items-center justify-between gap-2.5 p-3 rounded-xl bg-[#041226]/65 border border-sky-200/22"
               data-testid={`perm-row-${kind}`}
             >
               <div className="flex items-start gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-[#E0F2FE] dark:bg-[#1B2F48] text-[#075985] dark:text-[#7DD3FC] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-sky-400/18 border border-sky-300/25 text-sky-300 flex items-center justify-center shrink-0">
                   <Icon className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-extrabold text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
+                  <div className="text-sm font-extrabold text-white leading-tight">
                     {t(labelKey, currentLanguage)}
                   </div>
-                  <div className="text-xs text-[#475569] dark:text-[#CBD5E1] mt-0.5 leading-snug">
+                  <div className="text-xs text-sky-100/75 mt-0.5 leading-snug">
                     {t(descKey, currentLanguage)}
                   </div>
                 </div>
@@ -191,7 +191,7 @@ export function PermissionsSetupCard({
                     disabled={isBusy}
                     onClick={() => void handleRequest(kind)}
                     data-testid={`perm-allow-${kind}`}
-                    className="apple-glass-btn min-h-[44px] px-3.5 py-1.5 rounded-xl bg-[#075985] hover:bg-[#0C4A6E] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                    className="apple-glass-btn min-h-[44px] px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-sky-400/80 to-sky-600/85 border border-sky-200/60 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
                   >
                     {isBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
                     <span>{t('permAllow', currentLanguage)}</span>

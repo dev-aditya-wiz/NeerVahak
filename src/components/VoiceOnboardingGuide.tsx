@@ -250,7 +250,7 @@ export function VoiceOnboardingGuide({
       data-testid="voice-onboarding-guide"
     >
       <div
-        className="apple-glass-card w-full max-w-lg max-h-[94vh] overflow-y-auto bg-[#FFFFFF] dark:bg-[#132236] p-4 sm:p-6 space-y-4 border-2 border-[#CBD5E1] dark:border-[#3B5575]"
+        className="apple-glass-card w-full max-w-lg max-h-[94vh] overflow-y-auto bg-[#04152D]/92 backdrop-blur-xl p-4 sm:p-6 space-y-4 border border-white/30"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header: Title + Close (✕) */}
@@ -263,7 +263,7 @@ export function VoiceOnboardingGuide({
             />
             <h2
               id="voice-guide-title"
-              className="text-lg sm:text-xl font-extrabold m-0 text-[#0F172A] dark:text-[#F8FAFC] truncate"
+              className="text-lg sm:text-xl font-extrabold m-0 text-white truncate"
             >
               {t('guideHeading', currentLanguage)}
             </h2>
@@ -273,7 +273,7 @@ export function VoiceOnboardingGuide({
             type="button"
             onClick={handleCloseThisVisit}
             aria-label="Close guide"
-            className="apple-glass-pill min-h-[44px] min-w-[44px] bg-[#F1F5F9] dark:bg-[#1B2F48] border-[1.5px] border-[#94A3B8] dark:border-[#3B5575] flex items-center justify-center text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#E2E8F0] dark:hover:bg-[#263B54] cursor-pointer shrink-0"
+            className="apple-glass-pill min-h-[44px] min-w-[44px] bg-[#071B33]/55 backdrop-blur-md border border-sky-200/30 flex items-center justify-center text-white hover:bg-sky-400/20 hover:border-sky-300/60 cursor-pointer shrink-0 transition-all"
           >
             <X className="w-5 h-5" />
           </button>
@@ -294,10 +294,10 @@ export function VoiceOnboardingGuide({
                 onClick={() => handleSelectLanguage(lang.code)}
                 aria-pressed={active}
                 className={cn(
-                  'apple-glass-pill min-h-[44px] px-4 py-2 text-sm font-bold border-[1.5px] cursor-pointer',
+                  'apple-glass-pill min-h-[44px] px-4 py-2 text-sm font-bold border cursor-pointer transition-all',
                   active
-                    ? 'bg-[#075985] text-white border-[#0C4A6E]'
-                    : 'bg-[#F8FAFC] dark:bg-[#1B2F48] text-[#0F172A] dark:text-[#F8FAFC] border-[#94A3B8] dark:border-[#3B5575] hover:bg-[#E0F2FE] dark:hover:bg-[#263B54]'
+                    ? 'bg-gradient-to-b from-sky-400/80 to-sky-600/85 border-sky-200/60 text-white shadow-[0_0_20px_rgba(56,189,248,0.4)]'
+                    : 'bg-[#071B33]/55 backdrop-blur-md text-white border-sky-200/30 hover:bg-sky-400/20 hover:border-sky-300/60'
                 )}
               >
                 {lang.nativeName}
@@ -324,8 +324,8 @@ export function VoiceOnboardingGuide({
                 className={cn(
                   'block h-3 rounded-full transition-all duration-200',
                   idx === stepIndex
-                    ? 'w-8 bg-[#075985] dark:bg-[#38BDF8]'
-                    : 'w-3 bg-[#94A3B8] dark:bg-white/35'
+                    ? 'w-8 bg-[#38BDF8]'
+                    : 'w-3 bg-white/30'
                 )}
               />
             </button>
@@ -333,7 +333,7 @@ export function VoiceOnboardingGuide({
         </div>
 
         {/* Active Visual Step Card (with website logo on step 1 and offline SVGs for steps 2-3) */}
-        <div className="rounded-2xl bg-[#F8FAFC] dark:bg-[#0F1C2E] border-[1.5px] border-[#CBD5E1] dark:border-[#263B54] p-5 sm:p-6 text-center space-y-4">
+        <div className="rounded-2xl bg-[#071B33]/60 border border-sky-200/25 p-5 sm:p-6 text-center space-y-4">
           {stepIndex === 0 ? (
             <div className="mx-auto flex items-center justify-center py-2">
               <img

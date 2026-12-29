@@ -841,13 +841,13 @@ export function MarineCompass({
           (!liveRequested || sourceMode === 'demo') && 'cursor-grab active:cursor-grabbing',
           beamWarning
             ? 'shadow-[0_0_28px_-4px_rgba(245,158,11,0.58)]'
-            : 'shadow-[0_10px_28px_-10px_rgba(2,132,199,0.32)] dark:shadow-[0_0_26px_-6px_rgba(56,189,248,0.45)]'
+            : 'shadow-[0_0_26px_-6px_rgba(56,189,248,0.45)]'
         )}
       >
-        {/* Outer Bezel: Porcelain/Navy in Daylight Harbor, Brass/Midnight Sapphire in Abyssal Night */}
+        {/* Outer Bezel: Brass & Deep Abyssal Sapphire */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 rounded-full border-2 border-[#0284C7]/45 bg-[radial-gradient(circle_at_50%_38%,#FFFFFF_0%,#E0F2FE_85%)] dark:border-[#C8A464]/75 dark:bg-[radial-gradient(circle_at_50%_40%,rgba(12,42,74,0.92)_0%,rgba(3,12,28,0.98)_78%)]"
+          className="absolute inset-0 rounded-full border-2 border-[#C8A464]/75 bg-[radial-gradient(circle_at_50%_40%,rgba(12,42,74,0.92)_0%,rgba(3,12,28,0.98)_78%)]"
         />
 
         {/* Rotating 360° Compass Rose (15° ticks + N/NE/E/SE/S/SW/W/NW) */}
@@ -870,10 +870,10 @@ export function MarineCompass({
                   y2={isCardinal ? '14' : isInter ? '12' : '11'}
                   className={
                     isCardinal
-                      ? 'stroke-[#0284C7] dark:stroke-[#38BDF8]'
+                      ? 'stroke-[#38BDF8]'
                       : isInter
-                      ? 'stroke-slate-500 dark:stroke-[#C8A464]/90'
-                      : 'stroke-slate-400/70 dark:stroke-[#C8A464]/45'
+                      ? 'stroke-[#C8A464]/90'
+                      : 'stroke-[#C8A464]/45'
                   }
                   strokeWidth={isCardinal ? '2.2' : isInter ? '1.5' : '0.9'}
                   transform={`rotate(${deg} 60 60)`}
@@ -881,78 +881,29 @@ export function MarineCompass({
               );
             })}
             {/* Cardinal Labels */}
-            <text x="60" y="24" textAnchor="middle" fill="#DC2626" fontSize="9.5" fontWeight="800">
+            <text x="60" y="24" textAnchor="middle" fill="#F87171" fontSize="9.5" fontWeight="800">
               {copy.cardinals8[0]}
             </text>
-            <text
-              x="98"
-              y="63"
-              textAnchor="middle"
-              className="fill-[#0B1B2B] dark:fill-[#E0F2FE]"
-              fontSize="8.5"
-              fontWeight="800"
-            >
+            <text x="98" y="63" textAnchor="middle" className="fill-[#E0F2FE]" fontSize="8.5" fontWeight="800">
               {copy.cardinals8[2]}
             </text>
-            <text
-              x="60"
-              y="102"
-              textAnchor="middle"
-              className="fill-[#0B1B2B] dark:fill-[#E0F2FE]"
-              fontSize="8.5"
-              fontWeight="800"
-            >
+            <text x="60" y="102" textAnchor="middle" className="fill-[#E0F2FE]" fontSize="8.5" fontWeight="800">
               {copy.cardinals8[4]}
             </text>
-            <text
-              x="22"
-              y="63"
-              textAnchor="middle"
-              className="fill-[#0B1B2B] dark:fill-[#E0F2FE]"
-              fontSize="8.5"
-              fontWeight="800"
-            >
+            <text x="22" y="63" textAnchor="middle" className="fill-[#E0F2FE]" fontSize="8.5" fontWeight="800">
               {copy.cardinals8[6]}
             </text>
             {/* Intercardinal Labels */}
-            <text
-              x="85"
-              y="35"
-              textAnchor="middle"
-              className="fill-slate-600 dark:fill-sky-200/80"
-              fontSize="5.8"
-              fontWeight="700"
-            >
+            <text x="85" y="35" textAnchor="middle" className="fill-sky-200/80" fontSize="5.8" fontWeight="700">
               {copy.cardinals8[1]}
             </text>
-            <text
-              x="85"
-              y="88"
-              textAnchor="middle"
-              className="fill-slate-600 dark:fill-sky-200/80"
-              fontSize="5.8"
-              fontWeight="700"
-            >
+            <text x="85" y="88" textAnchor="middle" className="fill-sky-200/80" fontSize="5.8" fontWeight="700">
               {copy.cardinals8[3]}
             </text>
-            <text
-              x="35"
-              y="88"
-              textAnchor="middle"
-              className="fill-slate-600 dark:fill-sky-200/80"
-              fontSize="5.8"
-              fontWeight="700"
-            >
+            <text x="35" y="88" textAnchor="middle" className="fill-sky-200/80" fontSize="5.8" fontWeight="700">
               {copy.cardinals8[5]}
             </text>
-            <text
-              x="35"
-              y="35"
-              textAnchor="middle"
-              className="fill-slate-600 dark:fill-sky-200/80"
-              fontSize="5.8"
-              fontWeight="700"
-            >
+            <text x="35" y="35" textAnchor="middle" className="fill-sky-200/80" fontSize="5.8" fontWeight="700">
               {copy.cardinals8[7]}
             </text>
           </svg>
@@ -988,17 +939,17 @@ export function MarineCompass({
           )}
         </div>
 
-        {/* Fixed Top Lubber Line (High-Contrast Red/Cyan) */}
+        {/* Fixed Top Lubber Line (High-Contrast Cyan) */}
         <div
           aria-hidden="true"
-          className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[7px] border-r-[7px] border-t-[12px] border-l-transparent border-r-transparent border-t-[#DC2626] dark:border-t-[#38BDF8] drop-shadow"
+          className="absolute -top-1.5 left-1/2 -translate-x-1/2 w-0 h-0 border-l-[7px] border-r-[7px] border-t-[12px] border-l-transparent border-r-transparent border-t-[#38BDF8] drop-shadow"
         />
 
         {/* Center Heading Readout (3-digit tabular + cardinal/intercardinal) */}
         <div className="relative z-10 flex flex-col items-center justify-center text-center pointer-events-none">
           <span
             className={cn(
-              'font-mono font-extrabold tabular-nums text-[#0B1B2B] dark:text-[#F0F9FF] leading-none',
+              'font-mono font-extrabold tabular-nums text-white leading-none',
               large ? 'text-5xl' : 'text-2xl sm:text-3xl'
             )}
           >
@@ -1006,14 +957,14 @@ export function MarineCompass({
           </span>
           <span
             className={cn(
-              'font-extrabold tracking-wider text-[#0284C7] dark:text-[#38BDF8] mt-1',
+              'font-extrabold tracking-wider text-sky-300 mt-1',
               large ? 'text-base' : 'text-xs'
             )}
           >
             {cardinalLabel}
           </span>
           {activeHarborBearing !== null && (
-            <span className="text-[10px] font-bold text-[#15803D] dark:text-emerald-300 mt-0.5 inline-flex items-center gap-0.5 tabular-nums">
+            <span className="text-[10px] font-bold text-emerald-300 mt-0.5 inline-flex items-center gap-0.5 tabular-nums">
               <Anchor className="w-3 h-3" aria-hidden="true" />
               {formatHeading3(activeHarborBearing)}
             </span>
@@ -1033,10 +984,10 @@ export function MarineCompass({
           aria-pressed={liveRequested}
           data-testid={large ? 'helm-live-btn' : 'compass-live-btn'}
           className={cn(
-            'min-h-[36px] flex-1 px-2.5 rounded-full text-[11px] font-extrabold border inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap',
+            'min-h-[36px] flex-1 px-2.5 rounded-full text-[11px] font-extrabold border inline-flex items-center justify-center gap-1 cursor-pointer transition-all whitespace-nowrap backdrop-blur-md',
             liveRequested
-              ? 'bg-[#0284C7] text-white border-sky-300/70 shadow-[0_0_16px_-4px_rgba(56,189,248,0.55)]'
-              : 'bg-sky-50 hover:bg-sky-100 text-[#0C4A6E] border-[#0284C7]/35 dark:bg-[#082447]/80 dark:hover:bg-[#0C315E] dark:text-sky-100 dark:border-sky-300/35'
+              ? 'bg-gradient-to-b from-sky-400/80 to-sky-600/85 border-sky-200/60 text-white shadow-[0_0_20px_rgba(56,189,248,0.45)]'
+              : 'bg-[#071B33]/55 border-sky-200/30 text-white hover:bg-sky-400/20 hover:border-sky-300/60 hover:shadow-[0_0_20px_rgba(56,189,248,0.28)]'
           )}
         >
           <Radio className={cn('w-3.5 h-3.5 shrink-0', liveRequested && 'animate-pulse')} aria-hidden="true" />
@@ -1049,10 +1000,10 @@ export function MarineCompass({
           aria-pressed={!liveRequested}
           data-testid={large ? 'helm-demo-btn' : 'compass-demo-btn'}
           className={cn(
-            'min-h-[36px] px-2.5 rounded-full text-[11px] font-bold border inline-flex items-center justify-center gap-1 cursor-pointer transition-colors whitespace-nowrap',
+            'min-h-[36px] px-2.5 rounded-full text-[11px] font-bold border inline-flex items-center justify-center gap-1 cursor-pointer transition-all whitespace-nowrap backdrop-blur-md',
             !liveRequested
-              ? 'bg-slate-800 text-white border-slate-700 dark:bg-sky-300/20 dark:text-sky-100 dark:border-sky-300/50'
-              : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50 dark:bg-[#041226]/75 dark:text-slate-200 dark:border-sky-200/25'
+              ? 'bg-sky-400/25 text-white border-sky-300/60 shadow-[0_0_16px_rgba(56,189,248,0.25)]'
+              : 'bg-[#071B33]/55 text-sky-100/85 border-sky-200/30 hover:bg-sky-400/20 hover:border-sky-300/60'
           )}
         >
           <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -1064,12 +1015,12 @@ export function MarineCompass({
       <div
         data-testid={large ? 'helm-status-pill' : 'compass-status-pill'}
         className={cn(
-          'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border',
+          'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border backdrop-blur-md',
           sourceMode === 'magnetometer'
-            ? 'bg-sky-100 text-[#0C4A6E] border-[#0284C7]/40 dark:bg-sky-500/20 dark:text-sky-200 dark:border-sky-300/45'
+            ? 'bg-sky-500/20 text-sky-100 border-sky-300/45'
             : sourceMode === 'gps'
-            ? 'bg-emerald-100 text-[#14532D] border-emerald-600/40 dark:bg-emerald-500/20 dark:text-emerald-200 dark:border-emerald-400/45'
-            : 'bg-slate-100 text-slate-700 border-slate-300 dark:bg-slate-800/70 dark:text-slate-200 dark:border-slate-600'
+            ? 'bg-emerald-500/20 text-emerald-100 border-emerald-400/45'
+            : 'bg-[#071B33]/65 text-sky-100/90 border-sky-200/28'
         )}
       >
         {sourceMode === 'gps' ? (
@@ -1077,7 +1028,7 @@ export function MarineCompass({
         ) : sourceMode === 'magnetometer' ? (
           <Radio className="w-3 h-3 animate-pulse shrink-0" aria-hidden="true" />
         ) : (
-          <Compass className="w-3 h-3 shrink-0" aria-hidden="true" />
+          <Compass className="w-3 h-3 shrink-0 text-sky-300" aria-hidden="true" />
         )}
         <span>{statusPillLabel}</span>
         {gpsFix && gpsFix.speedKts > 0.2 && (
@@ -1090,7 +1041,7 @@ export function MarineCompass({
       {/* Accessible Slider in Demo Drag Mode */}
       {(!liveRequested || sourceMode === 'demo') && (
         <label className="w-full max-w-[220px] flex flex-col items-center gap-0.5">
-          <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300">
+          <span className="text-[10px] font-semibold text-sky-100/80">
             {dragging ? `${heading3} ${cardinalLabel}` : copy.dragHint}
           </span>
           <input
@@ -1104,7 +1055,7 @@ export function MarineCompass({
               setHeadingDeg(v);
             }}
             aria-label={copy.dragHint}
-            className="w-full accent-[#0284C7] dark:accent-[#38BDF8] h-1.5 cursor-pointer"
+            className="w-full accent-[#38BDF8] h-1.5 cursor-pointer"
           />
         </label>
       )}
@@ -1114,7 +1065,7 @@ export function MarineCompass({
         <button
           type="button"
           onClick={handleSaveHarbor}
-          className="min-h-[36px] px-3 rounded-full bg-[#15803D] hover:bg-[#166534] border border-emerald-400/50 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          className="min-h-[36px] px-3 rounded-full bg-[#15803D]/90 hover:bg-[#166534] border border-emerald-300/55 text-white text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer transition-all shadow-[0_0_18px_-4px_rgba(34,197,94,0.45)]"
         >
           <Anchor className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{copy.saveHarbor}</span>
@@ -1123,9 +1074,9 @@ export function MarineCompass({
         <button
           type="button"
           onClick={handleSpeakDirection}
-          className="min-h-[36px] px-3 rounded-full bg-[#E0F2FE] hover:bg-[#BAE6FD] border border-[#0284C7]/40 text-[#0C4A6E] dark:bg-[#082B4A] dark:hover:bg-[#0D3A61] dark:border-sky-300/35 dark:text-sky-100 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+          className="min-h-[36px] px-3 rounded-full bg-[#071B33]/55 backdrop-blur-md border border-sky-200/30 text-white hover:bg-sky-400/20 hover:border-sky-300/60 hover:shadow-[0_0_20px_rgba(56,189,248,0.28)] text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition-all"
         >
-          <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+          <Volume2 className="w-3.5 h-3.5 text-sky-300 shrink-0" aria-hidden="true" />
           <span>{copy.speakDirection}</span>
         </button>
 
@@ -1133,7 +1084,7 @@ export function MarineCompass({
           <button
             type="button"
             onClick={handleClearHarbor}
-            className="min-h-[36px] px-2.5 rounded-full bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 dark:bg-[#041226]/75 dark:hover:bg-[#0B203B] dark:border-sky-200/25 dark:text-slate-200 text-xs font-bold cursor-pointer"
+            className="min-h-[36px] px-2.5 rounded-full bg-[#071B33]/55 backdrop-blur-md border border-sky-200/30 text-white hover:bg-sky-400/20 hover:border-sky-300/60 text-xs font-bold cursor-pointer transition-all"
           >
             {copy.clearHarbor}
           </button>
@@ -1142,7 +1093,7 @@ export function MarineCompass({
 
       {/* Saved Harbor Bearing + Live Distance (km / nm) */}
       {harborGuidance && (
-        <div className="w-full px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-600/35 text-[#14532D] dark:bg-emerald-950/65 dark:border-emerald-400/40 dark:text-emerald-200 text-[11px] font-bold flex flex-wrap items-center justify-between gap-1.5 tabular-nums">
+        <div className="w-full px-3 py-1.5 rounded-xl bg-emerald-950/65 border border-emerald-400/45 text-emerald-100 text-[11px] font-bold flex flex-wrap items-center justify-between gap-1.5 tabular-nums backdrop-blur-md">
           <span>{harborGuidance}</span>
           {harborDistanceKm !== null && harborDistanceNm !== null && (
             <span className="font-mono font-extrabold">
@@ -1161,16 +1112,16 @@ export function MarineCompass({
               triggerHaptic('WARNING');
               void speakWithFallback(copy.beamSpoken, lang);
             }}
-            className="w-full px-3 py-2 rounded-xl bg-amber-100 border border-[#B45309] text-[#78350F] dark:bg-amber-950/80 dark:border-amber-400/65 dark:text-amber-200 text-[11px] font-extrabold flex items-center justify-between gap-2 cursor-pointer"
+            className="w-full px-3 py-2 rounded-xl bg-amber-950/80 border border-amber-400/65 text-amber-100 text-[11px] font-extrabold flex items-center justify-between gap-2 cursor-pointer backdrop-blur-md"
           >
             <span className="inline-flex items-center gap-1.5 text-left">
-              <AlertTriangle className="w-4 h-4 text-[#B45309] dark:text-amber-400 shrink-0" aria-hidden="true" />
+              <AlertTriangle className="w-4 h-4 text-amber-300 shrink-0" aria-hidden="true" />
               <span>{seaStatusLabel}</span>
             </span>
             <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           </button>
         ) : (
-          <div className="w-full px-3 py-1.5 rounded-xl bg-sky-50 border border-[#0284C7]/25 text-[#0C4A6E] dark:bg-[#082447]/65 dark:border-sky-300/25 dark:text-sky-200 text-[11px] font-bold text-center">
+          <div className="w-full px-3 py-1.5 rounded-xl bg-[#071B33]/65 border border-sky-200/28 text-sky-100 text-[11px] font-bold text-center backdrop-blur-md">
             {seaStatusLabel}
           </div>
         )
@@ -1178,16 +1129,16 @@ export function MarineCompass({
 
       {/* Wave / Wind Legend */}
       {(waveDir !== null || windDir !== null) && (
-        <div className="flex flex-wrap items-center justify-center gap-3 text-[10px] font-bold text-slate-600 dark:text-slate-300 tabular-nums">
+        <div className="flex flex-wrap items-center justify-center gap-3 text-[10px] font-bold text-sky-100/80 tabular-nums">
           {waveDir !== null && (
             <span className="inline-flex items-center gap-1">
-              <Waves className="w-3 h-3 text-cyan-600 dark:text-cyan-300 shrink-0" aria-hidden="true" />
+              <Waves className="w-3 h-3 text-cyan-300 shrink-0" aria-hidden="true" />
               {copy.waves}: {Math.round(waveDir)}°
             </span>
           )}
           {windDir !== null && (
             <span className="inline-flex items-center gap-1">
-              <Wind className="w-3 h-3 text-amber-600 dark:text-amber-400 shrink-0" aria-hidden="true" />
+              <Wind className="w-3 h-3 text-amber-300 shrink-0" aria-hidden="true" />
               {copy.wind}: {Math.round(windDir)}°
             </span>
           )}
@@ -1196,13 +1147,13 @@ export function MarineCompass({
 
       {/* Figure-8 Calibration Hint or Sensor Notice */}
       {lowAccuracy && (
-        <div className="w-full px-2.5 py-1.5 rounded-xl bg-amber-50 border border-amber-500/40 text-[#78350F] dark:bg-amber-950/60 dark:border-amber-400/40 dark:text-amber-200 text-[11px] font-semibold text-center">
+        <div className="w-full px-2.5 py-1.5 rounded-xl bg-amber-950/65 border border-amber-400/45 text-amber-100 text-[11px] font-semibold text-center backdrop-blur-md">
           {copy.calibrationHint}
         </div>
       )}
 
       {sensorNotice && (
-        <div className="text-[11px] font-semibold text-[#78350F] dark:text-amber-200 text-center">
+        <div className="text-[11px] font-semibold text-amber-200 text-center">
           {sensorNotice}
         </div>
       )}
@@ -1214,15 +1165,15 @@ export function MarineCompass({
       <div
         data-testid="marine-compass"
         className={cn(
-          'flex flex-col items-center gap-2.5 text-[var(--fg)] select-none',
+          'flex flex-col items-center gap-2.5 text-white select-none',
           className
         )}
       >
         {/* Top Row: Title + Expand Helm Modal Button */}
         <div className="w-full flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 min-w-0">
-            <Compass className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
-            <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-slate-900 dark:text-sky-100 truncate">
+            <Compass className="w-4 h-4 text-sky-300 shrink-0" aria-hidden="true" />
+            <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-white truncate">
               {copy.title}
             </span>
           </div>
@@ -1235,9 +1186,9 @@ export function MarineCompass({
             }}
             data-testid="compass-expand-btn"
             aria-label={copy.expand}
-            className="min-h-[32px] px-2.5 rounded-full text-[11px] font-bold bg-slate-100 hover:bg-sky-50 border border-slate-300 text-slate-800 dark:bg-[#082447]/80 dark:hover:bg-[#0D325E] dark:border-sky-300/30 dark:text-sky-100 inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+            className="min-h-[32px] px-2.5 rounded-full text-[11px] font-bold bg-[#071B33]/55 backdrop-blur-md border border-sky-200/30 text-white hover:bg-sky-400/20 hover:border-sky-300/60 hover:shadow-[0_0_20px_rgba(56,189,248,0.28)] inline-flex items-center gap-1 cursor-pointer transition-all shrink-0"
           >
-            <Maximize2 className="w-3 h-3 shrink-0" aria-hidden="true" />
+            <Maximize2 className="w-3 h-3 text-sky-300 shrink-0" aria-hidden="true" />
             <span>{copy.expand}</span>
           </button>
         </div>
@@ -1258,17 +1209,17 @@ export function MarineCompass({
             aria-modal="true"
             aria-label={copy.helmTitle}
             data-testid="helm-compass-modal"
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/65 dark:bg-[#01050D]/85 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#01050D]/80 backdrop-blur-md"
             onClick={() => setExpanded(false)}
           >
             <div
-              className="w-full max-w-md max-h-[94vh] overflow-y-auto rounded-3xl border border-slate-300 bg-white/95 dark:border-sky-300/35 dark:bg-[linear-gradient(155deg,rgba(8,28,56,0.96)_0%,rgba(2,10,24,0.98)_100%)] p-5 sm:p-6 shadow-2xl flex flex-col items-center gap-4 text-[var(--fg)]"
+              className="w-full max-w-md max-h-[94vh] overflow-y-auto rounded-3xl border border-white/30 bg-[linear-gradient(155deg,rgba(7,27,51,0.92)_0%,rgba(2,10,24,0.96)_100%)] p-5 sm:p-6 shadow-2xl flex flex-col items-center gap-4 text-white"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="w-full flex items-center justify-between gap-2 pb-2 border-b border-slate-200 dark:border-sky-200/15">
+              <div className="w-full flex items-center justify-between gap-2 pb-2 border-b border-sky-200/20">
                 <div className="flex items-center gap-2">
-                  <Compass className="w-5 h-5 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
-                  <h2 className="text-lg font-extrabold m-0 text-slate-900 dark:text-sky-100">
+                  <Compass className="w-5 h-5 text-sky-300" aria-hidden="true" />
+                  <h2 className="text-lg font-extrabold m-0 text-white">
                     {copy.helmTitle}
                   </h2>
                 </div>
@@ -1276,7 +1227,7 @@ export function MarineCompass({
                   type="button"
                   onClick={() => setExpanded(false)}
                   aria-label={copy.closeModal}
-                  className="min-h-[42px] min-w-[42px] rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900 dark:bg-[#0B203B] dark:hover:bg-[#132E52] dark:border-sky-300/30 dark:text-sky-100 flex items-center justify-center cursor-pointer"
+                  className="min-h-[42px] min-w-[42px] rounded-full bg-[#071B33]/55 backdrop-blur-md border border-sky-200/30 text-white hover:bg-sky-400/20 hover:border-sky-300/60 flex items-center justify-center cursor-pointer transition-all"
                 >
                   <X className="w-5 h-5" />
                 </button>

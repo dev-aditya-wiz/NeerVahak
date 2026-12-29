@@ -1,7 +1,7 @@
 /**
- * ActionButton - High-contrast outdoor-readable maritime control button.
- * Solid surfaces, min 44px touch targets (56px lg), WCAG AAA primary/semantic
- * colors, crisp 3px focus rings, and optional haptic tap feedback.
+ * ActionButton - Unified Deep Abyssal Ocean Glassmorphism button.
+ * Glowing translucent cyan-sapphire primary buttons and frosted ocean-glass
+ * secondary pills with min 44px touch targets (56px lg) and crisp focus rings.
  */
 
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
@@ -17,19 +17,19 @@ export interface ActionButtonProps extends ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_MAP = {
   primary:
-    'bg-gradient-to-b from-[#0EA5E9] to-[#0284C7] text-white border border-sky-200/45 hover:from-[#38BDF8] hover:to-[#0284C7] shadow-[0_0_24px_-6px_rgba(56,189,248,0.5)]',
+    'bg-gradient-to-b from-sky-400/80 to-sky-600/85 border border-sky-200/60 text-white shadow-[0_0_28px_rgba(56,189,248,0.45)] backdrop-blur-md hover:from-sky-300/85 hover:to-sky-500/90 hover:shadow-[0_0_34px_rgba(56,189,248,0.62)]',
   secondary:
-    'apple-glass-btn-surface',
+    'bg-[#071B33]/55 backdrop-blur-md border border-sky-200/30 text-white hover:bg-sky-400/20 hover:border-sky-300/60 hover:shadow-[0_0_20px_rgba(56,189,248,0.28)]',
   outline:
-    'bg-white/95 text-[#0B1B2B] border border-slate-300 hover:bg-sky-50 hover:border-[#0284C7] dark:bg-[rgba(6,20,42,0.58)] dark:text-[#F0F9FF] dark:border-sky-200/35 dark:backdrop-blur-md dark:hover:border-sky-300/70 dark:hover:bg-[rgba(10,34,68,0.72)] shadow-sm',
+    'bg-[#071B33]/55 backdrop-blur-md border border-sky-200/30 text-white hover:bg-sky-400/20 hover:border-sky-300/60 hover:shadow-[0_0_20px_rgba(56,189,248,0.28)]',
   safe:
-    'bg-[#15803D] text-white border border-emerald-300/50 hover:bg-[#166534] active:bg-[#14532D] shadow-[0_0_20px_-6px_rgba(34,197,94,0.45)]',
+    'bg-[#15803D]/90 backdrop-blur-md text-white border border-emerald-300/55 hover:bg-[#166534] shadow-[0_0_22px_-4px_rgba(34,197,94,0.52)]',
   caution:
-    'bg-[#B45309] text-white border border-amber-300/50 hover:bg-[#92400E] active:bg-[#78350F] shadow-[0_0_20px_-6px_rgba(245,158,11,0.45)]',
+    'bg-[#B45309]/90 backdrop-blur-md text-white border border-amber-300/55 hover:bg-[#92400E] shadow-[0_0_22px_-4px_rgba(245,158,11,0.52)]',
   danger:
-    'bg-[#B91C1C] text-white border border-red-300/50 hover:bg-[#991B1B] active:bg-[#7F1D1D] shadow-[0_0_22px_-6px_rgba(239,68,68,0.5)]',
+    'bg-[#B91C1C]/90 backdrop-blur-md text-white border border-red-300/55 hover:bg-[#991B1B] shadow-[0_0_24px_-4px_rgba(239,68,68,0.56)]',
   ghost:
-    'bg-transparent text-[var(--fg)] border border-transparent hover:bg-sky-400/12 shadow-none',
+    'bg-transparent text-[#F0F9FF] border border-transparent hover:bg-sky-400/15 shadow-none',
 };
 
 const SIZE_MAP = {
@@ -56,8 +56,8 @@ export function ActionButton({
         onClick?.(e);
       }}
       className={cn(
-        'apple-glass-btn inline-flex items-center justify-center rounded-xl font-bold leading-snug transition-colors duration-150 active:scale-[0.98] cursor-pointer select-none',
-        'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#075985] focus-visible:ring-offset-2 dark:focus-visible:ring-[#7DD3FC] dark:focus-visible:ring-offset-[#0B1522]',
+        'apple-glass-btn inline-flex items-center justify-center rounded-xl font-bold leading-snug transition-all duration-150 active:scale-[0.98] cursor-pointer select-none',
+        'focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#38BDF8] focus-visible:ring-offset-2 focus-visible:ring-offset-[#020814]',
         'disabled:opacity-50 disabled:cursor-not-allowed disabled:active:scale-100',
         VARIANT_MAP[variant],
         SIZE_MAP[size],

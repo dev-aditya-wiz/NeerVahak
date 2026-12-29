@@ -1,9 +1,8 @@
 /**
  * WaterPhotoBackground - Deep Abyssal Ocean Atmospheric Backdrop
- * Layers /bg/ocean-hero-bg.webp (wooden fishing boat, brass compass, anchor,
- * coiled rope, glowing nets) as a fixed, gently drifting backdrop with a dark
- * radial center vignette, subtle GPU-composited caustic shimmer, and drifting
- * bioluminescent depth particles (prefers-reduced-motion safe).
+ * Showcases /bg/ocean-hero-bg.webp (volumetric cyan sunlight rays, wooden fishing
+ * boat hull silhouette, antique brass compass, anchor, coiled rope, glowing nets)
+ * clearly behind the hero with a gentle gradient fade into #020814 below.
  */
 
 import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
@@ -73,9 +72,9 @@ export function WaterPhotoBackground(): ReactNode {
   return (
     <div
       aria-hidden="true"
-      className="no-print pointer-events-none fixed inset-0 z-0 overflow-hidden select-none bg-[#EBF6FD] dark:bg-[#020814] transition-colors duration-300"
+      className="no-print pointer-events-none fixed inset-0 z-0 overflow-hidden select-none bg-[#020814]"
     >
-      {/* Parallax + Slow Tidal Drift Atmospheric Maritime Hero Backdrop */}
+      {/* Parallax + Slow Tidal Drift Atmospheric Maritime Hero Backdrop — Clearly Visible */}
       <div
         ref={layerRef}
         className="absolute -inset-6 will-change-transform"
@@ -87,17 +86,17 @@ export function WaterPhotoBackground(): ReactNode {
           src="/bg/ocean-hero-bg.webp"
           alt=""
           decoding="async"
-          className="h-full w-full object-cover object-center neervahak-water-drift opacity-20 brightness-125 saturate-75 dark:opacity-72 dark:brightness-100 dark:saturate-100 transition-opacity duration-500"
+          className="h-full w-full object-cover object-top neervahak-water-drift opacity-92 brightness-105 saturate-110"
         />
         {/* Hidden legacy asset reference retained for offline test compatibility */}
         <img src="/ppt-background.webp" alt="" className="hidden" />
       </div>
 
       {/* Subtle GPU-Composited Water-Caustic Shimmer */}
-      <div className="absolute inset-0 neervahak-caustic-sheen opacity-25 dark:opacity-65 mix-blend-multiply dark:mix-blend-screen transition-opacity duration-500" />
+      <div className="absolute inset-0 neervahak-caustic-sheen opacity-60 mix-blend-screen" />
 
-      {/* Drifting Bioluminescent Depth Particles (Abyssal Night only, prefers-reduced-motion safe) */}
-      <div className="hidden dark:block absolute inset-0 overflow-hidden">
+      {/* Drifting Bioluminescent Depth Particles (prefers-reduced-motion safe) */}
+      <div className="absolute inset-0 overflow-hidden">
         {DEPTH_PARTICLES.map((p, idx) => (
           <span
             key={idx}
@@ -117,8 +116,9 @@ export function WaterPhotoBackground(): ReactNode {
         ))}
       </div>
 
-      {/* Daylight Harbor Sunlit Coastal Wash vs Abyssal Night Radial Vignette */}
-      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(235,246,253,0.84)_0%,rgba(248,252,255,0.92)_100%)] dark:bg-[radial-gradient(ellipse_62%_56%_at_50%_38%,rgba(2,8,20,0.62)_0%,rgba(2,10,24,0.46)_55%,rgba(2,8,20,0.88)_100%)]" />
+      {/* Light Top-to-Bottom Abyssal Gradient Fade — Keeps sunlit rays, boat, compass, anchor & nets clearly visible */}
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(2,8,20,0.22)_0%,rgba(2,10,24,0.16)_34%,rgba(2,10,24,0.46)_68%,rgba(2,8,20,0.88)_100%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_52%_42%_at_50%_30%,rgba(2,8,20,0.22)_0%,transparent_75%)]" />
     </div>
   );
 }

@@ -170,7 +170,7 @@ export function Details({
         ].map((row) => (
           <div
             key={row.label}
-            className="p-3 rounded-lg border border-[#CBD5E1] dark:border-[#263B54] bg-[#F8FAFC] dark:bg-[#0F1C2E]"
+            className="p-3 rounded-lg border border-sky-200/22 bg-[#041226]/65"
           >
             <div className="flex flex-wrap justify-between items-baseline gap-2">
               <span className="font-bold text-sm">{row.label}</span>
@@ -187,7 +187,7 @@ export function Details({
         ))}
 
         {explanations.freeSurfaceCorrection && (
-          <div className="p-3 rounded-lg border border-[#CBD5E1] dark:border-[#263B54] bg-[#F8FAFC] dark:bg-[#0F1C2E]">
+          <div className="p-3 rounded-lg border border-sky-200/22 bg-[#041226]/65">
             <ShowMathAccordion
               label="Free-Surface Effect (FSE)"
               explanation={explanations.freeSurfaceCorrection}
@@ -196,7 +196,7 @@ export function Details({
         )}
 
         {physics.wolfson && (
-          <div className="p-3 rounded-lg border border-[#CBD5E1] dark:border-[#263B54] bg-[#F8FAFC] dark:bg-[#0F1C2E]">
+          <div className="p-3 rounded-lg border border-sky-200/22 bg-[#041226]/65">
             <div className="flex flex-wrap justify-between items-baseline gap-2">
               <span className="font-bold text-sm">Wolfson Freeboard (MGN 526)</span>
               <span className="text-base font-mono font-bold tabular-nums">

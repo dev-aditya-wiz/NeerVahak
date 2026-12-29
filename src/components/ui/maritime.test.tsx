@@ -170,7 +170,7 @@ describe('Maritime Safety Instrument UI Primitives', () => {
     expect(onCommand).toHaveBeenCalledWith('speak_result');
   });
 
-  it('AppShell toggles Abyssal Night (default) and Daylight Harbor mode and keeps disclaimer visible', () => {
+  it('AppShell locks permanently into Deep Abyssal Ocean theme with no switcher and keeps disclaimer visible', () => {
     const onNavigate = vi.fn();
     const onLanguageChange = vi.fn();
 
@@ -188,14 +188,15 @@ describe('Maritime Safety Instrument UI Primitives', () => {
       );
     });
 
-    // Abyssal Night (.dark) is default, Fisherman Mode is default (simple notice, no More menu)
+    // Deep Abyssal Ocean (.dark) is permanently locked, Fisherman Mode is default (simple notice, no More menu)
     expect(document.documentElement.classList.contains('dark')).toBe(true);
     expect(container.textContent).toContain('Safety guide only');
     expect(container.textContent).toContain('Dashboard Content');
 
-    // Only one theme toggle button exists in the header (no duplicate Sun Mode button)
-    const themeToggleButtons = container.querySelectorAll('[data-testid="theme-toggle"]');
-    expect(themeToggleButtons.length).toBe(1);
+    // Theme toggle button has been removed completely for single-theme consistency
+    expect(container.querySelectorAll('[data-testid="theme-toggle"]').length).toBe(0);
+    expect(container.querySelector('button[aria-label="Switch to Daylight Mode"]')).toBeNull();
+    expect(container.querySelector('button[aria-label="Switch to Night/Dawn Mode"]')).toBeNull();
     expect(container.querySelector('button[aria-label="Toggle Daylight Harbor Mode"]')).toBeNull();
 
     // Toggle Engineer / Judge Mode ON shows Decision-Support Aid disclaimer
@@ -210,29 +211,7 @@ describe('Maritime Safety Instrument UI Primitives', () => {
     expect(engineerToggle?.getAttribute('aria-pressed')).toBe('true');
     expect(localStorage.getItem(ENGINEER_MODE_KEY)).toBe('true');
     expect(container.textContent).toContain('Decision-Support Aid');
-
-    // Toggle to Daylight Harbor (Light mode)
-    const daylightBtn = container.querySelector(
-      'button[aria-label="Switch to Daylight Mode"]'
-    ) as HTMLButtonElement | null;
-    expect(daylightBtn).not.toBeNull();
-    act(() => {
-      daylightBtn?.click();
-    });
-
-    expect(document.documentElement.classList.contains('dark')).toBe(false);
-    expect(localStorage.getItem('neervahak_theme')).toBe('daylight');
-
-    // Toggle back to Abyssal Night mode
-    const nightBtn = container.querySelector(
-      'button[aria-label="Switch to Night/Dawn Mode"]'
-    ) as HTMLButtonElement | null;
-    expect(nightBtn).not.toBeNull();
-    act(() => {
-      nightBtn?.click();
-    });
     expect(document.documentElement.classList.contains('dark')).toBe(true);
-    expect(localStorage.getItem('neervahak_theme')).toBe('night');
   });
 
   it('AppShell hides More in Fisherman Mode and opens More sheet when Engineer Mode is toggled ON', () => {

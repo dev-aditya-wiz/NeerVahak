@@ -196,7 +196,7 @@ export function RegionGuide({
               icon={<MapPin className="w-5 h-5 text-[#0369A1] dark:text-[#7DD3FC]" />}
               className="space-y-4"
             >
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#E0F2FE] dark:bg-[#0C2D48] border border-[#0369A1]/30 text-xs font-medium text-[#0C4A6E] dark:text-[#E0F2FE]">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-sky-400/18 border border-sky-300/35 text-xs font-medium text-sky-100">
                 <Waves className="w-3.5 h-3.5 shrink-0" />
                 <span>{region.weather}</span>
               </div>
@@ -215,7 +215,7 @@ export function RegionGuide({
                         key={boat.id}
                         type="button"
                         onClick={() => onSelectBoat(boat)}
-                        className="min-h-[56px] w-full flex items-center gap-3 p-2.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0F1C2E] hover:bg-[#E0F2FE] dark:hover:bg-[#0C2D48] border border-[#CBD5E1] dark:border-[#263B54] hover:border-[#0369A1] text-left cursor-pointer transition-colors"
+                        className="min-h-[56px] w-full flex items-center gap-3 p-2.5 rounded-lg bg-[#071B33]/55 hover:bg-sky-400/20 border border-sky-200/25 hover:border-sky-300/60 text-left cursor-pointer transition-all"
                       >
                         <img
                           src={boat.image || '/boats/fishing-boat.webp'}
@@ -238,7 +238,7 @@ export function RegionGuide({
                 </div>
               </div>
 
-              <div className="rounded-lg bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54] p-3">
+              <div className="rounded-lg bg-[#041226]/65 border border-sky-200/22 p-3">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[#15803D] dark:text-[#86EFAC] mb-2 mt-0 flex items-center gap-1.5">
                   <Fish className="w-4 h-4" />
                   Safety Tips

@@ -18,15 +18,10 @@
     <script>
       (function () {
         try {
-          var saved = localStorage.getItem('neervahak_theme');
+          document.documentElement.classList.add('dark');
+          document.documentElement.classList.remove('daylight-harbor');
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (saved === 'daylight') {
-            document.documentElement.classList.remove('dark');
-            if (meta) meta.setAttribute('content', '#EBF6FD');
-          } else {
-            document.documentElement.classList.add('dark');
-            if (meta) meta.setAttribute('content', '#020814');
-          }
+          if (meta) meta.setAttribute('content', '#020814');
         } catch (e) {}
       })();
     </script>

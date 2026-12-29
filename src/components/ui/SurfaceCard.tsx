@@ -1,7 +1,7 @@
 /**
- * SurfaceCard - Solid high-contrast outdoor-readable card surface.
- * Uses solid #FFFFFF (daylight) / #132236 (night) with crisp borders and
- * WCAG AAA Safe/Caution/Danger semantic banners.
+ * SurfaceCard - Unified Deep Abyssal Ocean Glassmorphism card surface.
+ * Translucent midnight sapphire glass with crisp white hairline borders
+ * and vibrant WCAG AAA Safe/Caution/Danger semantic banners.
  */
 
 import type { HTMLAttributes, ReactNode } from 'react';
@@ -69,14 +69,14 @@ export function SurfaceCard({
         TONE_MAP[tone],
         PADDING_MAP[padding],
         (interactive || onClick) &&
-          'cursor-pointer hover:border-[#075985] dark:hover:border-[#7DD3FC] hover:shadow-md active:scale-[0.99] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#075985] dark:focus-visible:ring-[#7DD3FC]',
+          'cursor-pointer hover:border-sky-300/65 hover:shadow-[0_0_24px_rgba(56,189,248,0.28)] active:scale-[0.99] focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-[#38BDF8]',
         className
       )}
       {...clickableProps}
       {...rest}
     >
       {hasHeader && (
-        <div className="flex flex-wrap items-start justify-between gap-3 mb-4 pb-3 border-b border-slate-200 dark:border-sky-200/15">
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-4 pb-3 border-b border-sky-200/18">
           <div className="flex items-start gap-2.5 min-w-0">
             {icon && <div className="shrink-0 mt-0.5">{icon}</div>}
             <div className="min-w-0">

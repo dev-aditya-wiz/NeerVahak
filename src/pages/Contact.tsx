@@ -102,7 +102,7 @@ export function Contact({ currentLanguage, onBack }: ContactProps): ReactNode {
               <a
                 key={idx}
                 href={info.href}
-                className="min-h-[60px] bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54] hover:border-[#0369A1] rounded-xl p-3 text-sm flex items-start gap-2.5 text-[#0F172A] dark:text-[#F8FAFC] no-underline transition-colors"
+                className="min-h-[60px] bg-[#071B33]/55 backdrop-blur-md border border-sky-200/25 hover:border-sky-300/60 rounded-xl p-3 text-sm flex items-start gap-2.5 text-white no-underline transition-all"
               >
                 <Icon className="w-4 h-4 text-[#0369A1] dark:text-[#7DD3FC] mt-0.5 shrink-0" />
                 <div className="min-w-0">
@@ -134,8 +134,8 @@ export function Contact({ currentLanguage, onBack }: ContactProps): ReactNode {
                 onClick={() => setSelectedFeedback(qitem.id)}
                 className={`min-h-[56px] p-3 rounded-xl border text-left cursor-pointer transition-colors ${
                   active
-                    ? 'border-[#0369A1] bg-[#E0F2FE] dark:bg-[#0C4A6E] text-[#0C4A6E] dark:text-white'
-                    : 'border-[#CBD5E1] dark:border-[#263B54] bg-[#F8FAFC] dark:bg-[#0F1C2E] text-[#0F172A] dark:text-[#F8FAFC] hover:border-[#0369A1]'
+                    ? 'border-sky-200/60 bg-gradient-to-b from-sky-400/80 to-sky-600/85 text-white'
+                    : 'border-sky-200/30 bg-[#071B33]/55 text-white hover:bg-sky-400/20 hover:border-sky-300/60'
                 }`}
               >
                 <div className="font-bold text-sm">{label}</div>
@@ -157,7 +157,7 @@ export function Contact({ currentLanguage, onBack }: ContactProps): ReactNode {
               required
               value={form.name}
               onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full min-h-[48px] px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#263B54] bg-[#F8FAFC] dark:bg-[#0F1C2E] text-[#0F172A] dark:text-[#F8FAFC] text-sm focus:outline-none focus:ring-2 focus:ring-[#0369A1]"
+              className="w-full min-h-[48px] px-3 py-2 rounded-lg border border-sky-200/30 bg-[#041226]/70 text-white placeholder-sky-200/50 text-sm focus:outline-none focus:ring-2 focus:ring-[#38BDF8]"
               placeholder="Your name"
             />
           </div>
@@ -171,7 +171,7 @@ export function Contact({ currentLanguage, onBack }: ContactProps): ReactNode {
               required
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full min-h-[48px] px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#263B54] bg-[#F8FAFC] dark:bg-[#0F1C2E] text-[#0F172A] dark:text-[#F8FAFC] text-sm focus:outline-none focus:ring-2 focus:ring-[#0369A1]"
+              className="w-full min-h-[48px] px-3 py-2 rounded-lg border border-sky-200/30 bg-[#041226]/70 text-white placeholder-sky-200/50 text-sm focus:outline-none focus:ring-2 focus:ring-[#38BDF8]"
               placeholder="your@email.com"
             />
           </div>
@@ -185,7 +185,7 @@ export function Contact({ currentLanguage, onBack }: ContactProps): ReactNode {
               rows={4}
               value={form.message}
               onChange={(e) => setForm({ ...form, message: e.target.value })}
-              className="w-full px-3 py-2 rounded-lg border border-[#CBD5E1] dark:border-[#263B54] bg-[#F8FAFC] dark:bg-[#0F1C2E] text-[#0F172A] dark:text-[#F8FAFC] text-sm focus:outline-none focus:ring-2 focus:ring-[#0369A1] resize-y"
+              className="w-full px-3 py-2 rounded-lg border border-sky-200/30 bg-[#041226]/70 text-white placeholder-sky-200/50 text-sm focus:outline-none focus:ring-2 focus:ring-[#38BDF8] resize-y"
               placeholder="How can we help?"
             />
           </div>
@@ -212,7 +212,7 @@ export function Contact({ currentLanguage, onBack }: ContactProps): ReactNode {
             {['English', 'हिन्दी', 'தமிழ்', 'മലയാളം', 'ગુજરાતી', 'বাংলা', 'ଓଡ଼ିଆ'].map((lang) => (
               <span
                 key={lang}
-                className="px-2.5 py-1 rounded-md bg-[#E0F2FE] dark:bg-[#0C4A6E] border border-[#0369A1]/30 text-xs font-semibold text-[#0C4A6E] dark:text-[#E0F2FE]"
+                className="px-2.5 py-1 rounded-md bg-sky-400/18 border border-sky-300/35 text-xs font-semibold text-sky-100"
               >
                 {lang}
               </span>

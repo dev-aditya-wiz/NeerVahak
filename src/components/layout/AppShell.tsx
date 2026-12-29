@@ -1,8 +1,9 @@
 /**
- * AppShell - Ultra-simple, responsive Apple Liquid Glass navigation shell.
- * Keeps only 3 primary items visible (Home, Check, Boats) + a clean More menu
- * for History, Calibration, Hull Studio, FAQ, and About (plus Demo/Region/Contact).
- * Top bar includes an always-accessible "Guide / Steps" button.
+ * AppShell - Deep Abyssal Ocean Glassmorphism navigation shell.
+ * Single permanent dark ocean theme modeled on water-web.png with frosted
+ * glass pills, glowing cyan-sapphire primary actions, and zero white pills.
+ * Keeps only 3 primary items visible in Fisherman Mode (Home, Check, Boats) +
+ * More menu in Engineer / Judge Mode.
  */
 
 import { useEffect, useState, type ComponentType, type ReactNode } from 'react';
@@ -21,8 +22,6 @@ import {
   Info,
   Mail,
   MoreHorizontal,
-  Sun,
-  Moon,
   Volume2,
   VolumeX,
   WifiOff,
@@ -34,7 +33,6 @@ import { LanguageSelector } from '../LanguageSelector';
 import { WaterPhotoBackground } from '../ui/WaterPhotoBackground';
 import { InstallPWAPrompt } from '../ui/InstallPWAPrompt';
 import { cn } from '../../utils/cn';
-import { useTheme } from '../../hooks/useTheme';
 import { isVoiceMuted, subscribeVoiceMute, toggleVoiceMuted } from '../../utils/voice';
 import { triggerHaptic } from '../../utils/accessibility';
 import { t } from '../../i18n/translations';
@@ -116,6 +114,12 @@ const EXTRA_ITEMS: NavItem[] = [
   { id: 'contact', labelKey: 'contact', shortLabelKey: 'contact', icon: Mail },
 ];
 
+const GLASS_PILL =
+  'bg-[#071B33]/55 backdrop-blur-md border border-sky-200/30 text-white hover:bg-sky-400/20 hover:border-sky-300/60 hover:shadow-[0_0_20px_rgba(56,189,248,0.28)]';
+
+const PRIMARY_GLASS =
+  'bg-gradient-to-b from-sky-400/80 to-sky-600/85 border border-sky-200/60 text-white shadow-[0_0_28px_rgba(56,189,248,0.45)] backdrop-blur-md';
+
 export function AppShell({
   currentRoute,
   onNavigate,
@@ -128,7 +132,6 @@ export function AppShell({
   neerSlot,
   children,
 }: AppShellProps): ReactNode {
-  const { isNight, toggleTheme } = useTheme();
   const [muted, setMuted] = useState(() => isVoiceMuted());
   const [moreOpen, setMoreOpen] = useState(false);
   const [internalEngineerMode, setInternalEngineerMode] = useState<boolean>(() => {
@@ -142,6 +145,11 @@ export function AppShell({
   const [isOnline, setIsOnline] = useState(() =>
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
+
+  useEffect(() => {
+    document.documentElement.classList.add('dark');
+    document.documentElement.classList.remove('daylight-harbor');
+  }, []);
 
   const handleToggleEngineerMode = () => {
     triggerHaptic('TAP');
@@ -193,20 +201,20 @@ export function AppShell({
   };
 
   return (
-    <div className="relative min-h-screen bg-transparent text-[var(--fg)] overflow-x-clip">
+    <div className="relative min-h-screen bg-transparent text-[#F0F9FF] overflow-x-clip">
       {/* Deep Abyssal Atmospheric Backdrop (/bg/ocean-hero-bg.webp) */}
       <WaterPhotoBackground />
 
       {/* Desktop Fixed Left Sidebar (224px, >= 1024px) */}
       <aside
         aria-label="Primary Sidebar Navigation"
-        className="no-print hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:w-56 apple-glass-nav border-r z-30"
+        className="no-print hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:w-56 apple-glass-nav border-r border-sky-200/20 z-30"
       >
         {/* Brand */}
         <button
           type="button"
           onClick={() => handleNav('home')}
-          className="h-16 px-4 border-b border-slate-200/90 dark:border-sky-200/15 flex items-center gap-2.5 text-left hover:bg-sky-50/70 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+          className="h-16 px-4 border-b border-sky-200/18 flex items-center gap-2.5 text-left hover:bg-sky-400/10 transition-colors cursor-pointer shrink-0"
         >
           <img
             src="/brand-icon.png"
@@ -214,19 +222,10 @@ export function AppShell({
             className="w-9 h-9 object-contain shrink-0"
           />
           <div className="min-w-0">
-            <div className="font-extrabold text-base leading-tight tracking-tight truncate">
-              {currentLanguage === 'en' ? (
-                <>
-                  <span className="text-[#0369A1] dark:text-[#38BDF8]">Neer</span>
-                  <span className="text-[var(--fg)]">Vahak</span>
-                </>
-              ) : (
-                <span className="text-[var(--fg)]">
-                  {t('appName', currentLanguage)}
-                </span>
-              )}
+            <div className="font-extrabold text-base leading-tight tracking-tight truncate whitespace-nowrap text-white drop-shadow-[0_0_16px_rgba(56,189,248,0.45)]">
+              {currentLanguage === 'en' ? 'NeerVahak' : t('appName', currentLanguage)}
             </div>
-            <div className="text-[11px] font-semibold text-[var(--muted)] truncate">
+            <div className="text-[11px] font-semibold text-sky-200/80 truncate">
               {t('boatSafetyCheck', currentLanguage)}
             </div>
           </div>
@@ -244,17 +243,12 @@ export function AppShell({
                 onClick={() => handleNav(item.id)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'apple-glass-btn w-full min-h-[50px] px-3.5 py-2.5 flex items-center gap-3 text-sm font-bold text-left cursor-pointer border',
-                  active
-                    ? 'bg-gradient-to-r from-[#0284C7] to-[#0369A1] text-white border-sky-300/60 shadow-[0_0_20px_-6px_rgba(56,189,248,0.5)]'
-                    : 'apple-glass-btn-surface'
+                  'apple-glass-btn w-full min-h-[50px] px-3.5 py-2.5 flex items-center gap-3 text-sm font-bold text-left cursor-pointer',
+                  active ? PRIMARY_GLASS : GLASS_PILL
                 )}
               >
                 <Icon
-                  className={cn(
-                    'w-5 h-5 shrink-0',
-                    active ? 'text-white' : 'text-[#0284C7] dark:text-[#38BDF8]'
-                  )}
+                  className={cn('w-5 h-5 shrink-0', active ? 'text-white' : 'text-sky-300')}
                 />
                 <span className="truncate">{t(item.labelKey, currentLanguage)}</span>
               </button>
@@ -267,16 +261,14 @@ export function AppShell({
               onClick={() => setMoreOpen(true)}
               aria-expanded={moreOpen}
               className={cn(
-                'apple-glass-btn w-full min-h-[50px] px-3.5 py-2.5 flex items-center gap-3 text-sm font-bold text-left cursor-pointer border',
-                isMoreActive || moreOpen
-                  ? 'bg-gradient-to-r from-[#0284C7] to-[#0369A1] text-white border-sky-300/60 shadow-[0_0_20px_-6px_rgba(56,189,248,0.5)]'
-                  : 'apple-glass-btn-surface'
+                'apple-glass-btn w-full min-h-[50px] px-3.5 py-2.5 flex items-center gap-3 text-sm font-bold text-left cursor-pointer',
+                isMoreActive || moreOpen ? PRIMARY_GLASS : GLASS_PILL
               )}
             >
               <MoreHorizontal
                 className={cn(
                   'w-5 h-5 shrink-0',
-                  isMoreActive || moreOpen ? 'text-white' : 'text-[#0284C7] dark:text-[#38BDF8]'
+                  isMoreActive || moreOpen ? 'text-white' : 'text-sky-300'
                 )}
               />
               <span className="truncate">{t('more', currentLanguage)}</span>
@@ -285,24 +277,24 @@ export function AppShell({
         </nav>
 
         {/* Active Boat + Offline Status Footer */}
-        <div className="p-3 border-t border-slate-200 dark:border-sky-200/15 space-y-2 shrink-0">
+        <div className="p-3 border-t border-sky-200/18 space-y-2 shrink-0">
           {selectedBoatName && (
-            <div className="px-3 py-2.5 rounded-xl bg-slate-100/90 border border-slate-200 dark:bg-[rgba(6,20,42,0.58)] dark:border-sky-200/22">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-[#7DD3FC]">
+            <div className="px-3 py-2.5 rounded-xl bg-[#071B33]/55 backdrop-blur-md border border-sky-200/25">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
                 {t('yourBoat', currentLanguage)}
               </div>
-              <div className="text-sm font-bold text-[var(--fg)] truncate mt-0.5">
+              <div className="text-sm font-bold text-white truncate mt-0.5">
                 {selectedBoatName}
               </div>
             </div>
           )}
-          <div className="flex items-center gap-2 px-2 py-1 text-xs font-bold text-[#14532D] dark:text-[#86EFAC]">
+          <div className="flex items-center gap-2 px-2 py-1 text-xs font-bold text-emerald-300">
             {isOnline ? (
               <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             ) : (
-              <WifiOff className="w-4 h-4 shrink-0 text-[#B45309] dark:text-[#FDE68A]" aria-hidden="true" />
+              <WifiOff className="w-4 h-4 shrink-0 text-amber-300" aria-hidden="true" />
             )}
-            <span className={!isOnline ? 'text-[#78350F] dark:text-[#FDE68A]' : ''}>
+            <span className={!isOnline ? 'text-amber-200' : ''}>
               {isOnline ? t('offlineReady', currentLanguage) : t('offlineMode', currentLanguage)}
             </span>
           </div>
@@ -312,13 +304,13 @@ export function AppShell({
       {/* Tablet Left Navigation Rail (80px, 768px-1023px) */}
       <aside
         aria-label="Tablet Navigation Rail"
-        className="no-print hidden md:flex lg:hidden md:flex-col md:fixed md:inset-y-0 md:left-0 md:w-20 apple-glass-nav border-r z-30 items-center"
+        className="no-print hidden md:flex lg:hidden md:flex-col md:fixed md:inset-y-0 md:left-0 md:w-20 apple-glass-nav border-r border-sky-200/20 z-30 items-center"
       >
         <button
           type="button"
           onClick={() => handleNav('home')}
           aria-label="NeerVahak Home"
-          className="h-16 w-full border-b border-white/50 dark:border-white/10 flex items-center justify-center shrink-0 hover:bg-white/30 dark:hover:bg-white/5 cursor-pointer"
+          className="h-16 w-full border-b border-sky-200/18 flex items-center justify-center shrink-0 hover:bg-sky-400/10 cursor-pointer"
         >
           <img
             src="/brand-icon.png"
@@ -338,10 +330,8 @@ export function AppShell({
                 onClick={() => handleNav(item.id)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'w-full min-h-[56px] rounded-2xl flex flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-bold transition-all duration-150 active:scale-[0.97] cursor-pointer border',
-                  active
-                    ? 'bg-[#0369A1]/95 text-white border-white/30 shadow-sm'
-                    : 'text-[#0F172A] dark:text-[#F8FAFC] bg-white/40 dark:bg-white/5 border-white/50 dark:border-white/10 hover:bg-white/65 dark:hover:bg-white/10'
+                  'w-full min-h-[56px] rounded-2xl flex flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-bold transition-all duration-150 active:scale-[0.97] cursor-pointer',
+                  active ? PRIMARY_GLASS : GLASS_PILL
                 )}
               >
                 <Icon className="w-5 h-5 shrink-0" />
@@ -355,10 +345,8 @@ export function AppShell({
               onClick={() => setMoreOpen(true)}
               aria-expanded={moreOpen}
               className={cn(
-                'w-full min-h-[56px] rounded-2xl flex flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-bold transition-all duration-150 active:scale-[0.97] cursor-pointer border',
-                isMoreActive || moreOpen
-                  ? 'bg-[#0369A1]/95 text-white border-white/30 shadow-sm'
-                  : 'text-[#0F172A] dark:text-[#F8FAFC] bg-white/40 dark:bg-white/5 border-white/50 dark:border-white/10 hover:bg-white/65 dark:hover:bg-white/10'
+                'w-full min-h-[56px] rounded-2xl flex flex-col items-center justify-center gap-1 px-1 py-1.5 text-[11px] font-bold transition-all duration-150 active:scale-[0.97] cursor-pointer',
+                isMoreActive || moreOpen ? PRIMARY_GLASS : GLASS_PILL
               )}
             >
               <MoreHorizontal className="w-5 h-5 shrink-0" />
@@ -371,7 +359,7 @@ export function AppShell({
       {/* Main Column */}
       <div className="relative z-10 md:pl-20 lg:pl-56 flex flex-col min-h-screen">
         {/* Sticky Top Utility Bar (56px mobile, 64px desktop) */}
-        <header className="no-print sticky top-0 z-20 h-14 sm:h-16 apple-glass-nav border-b">
+        <header className="no-print sticky top-0 z-20 h-14 sm:h-16 apple-glass-nav border-b border-sky-200/20">
           <div className="h-full max-w-6xl mx-auto px-2.5 sm:px-5 lg:px-8 flex items-center justify-between gap-1.5 sm:gap-2">
             {/* Left: Mobile Logo / Desktop Route Title */}
             <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
@@ -386,26 +374,17 @@ export function AppShell({
                   alt="NeerVahak"
                   className="w-8 h-8 object-contain shrink-0"
                 />
-                <span className="font-extrabold text-sm tracking-tight truncate hidden min-[420px]:inline">
-                  {currentLanguage === 'en' ? (
-                    <>
-                      <span className="text-[#0369A1] dark:text-[#38BDF8]">Neer</span>
-                      <span className="text-[var(--fg)]">Vahak</span>
-                    </>
-                  ) : (
-                    <span className="text-[var(--fg)]">
-                      {t('appName', currentLanguage)}
-                    </span>
-                  )}
+                <span className="font-extrabold text-sm tracking-tight truncate whitespace-nowrap text-white drop-shadow-[0_0_12px_rgba(56,189,248,0.45)] hidden min-[420px]:inline">
+                  {currentLanguage === 'en' ? 'NeerVahak' : t('appName', currentLanguage)}
                 </span>
               </button>
 
-              <span className="hidden md:inline font-extrabold text-base text-[var(--fg)] truncate">
+              <span className="hidden md:inline font-extrabold text-base text-white truncate">
                 {t(ROUTE_TITLE_KEYS[currentRoute], currentLanguage)}
               </span>
             </div>
 
-            {/* Right: Guide / Steps + Single Theme Toggle + Voice Mute + Language */}
+            {/* Right: Guide / Steps + Voice Mute + Language Selector (Zero Theme Toggle, Zero White Pills) */}
             <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {onOpenGuide && (
                 <button
@@ -416,36 +395,15 @@ export function AppShell({
                   }}
                   aria-label="Open Guide / Steps"
                   title={t('guideButton', currentLanguage)}
-                  className="apple-glass-pill min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] px-2.5 sm:px-3.5 bg-[#E0F2FE] hover:bg-[#BAE6FD] text-[#0C4A6E] border border-[#0284C7]/45 dark:bg-sky-500/18 dark:hover:bg-sky-500/28 dark:border-sky-300/45 dark:text-[#E0F2FE] inline-flex items-center justify-center gap-1.5 text-sm font-bold cursor-pointer"
+                  className={cn(
+                    'apple-glass-pill min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] px-2.5 sm:px-3.5 inline-flex items-center justify-center gap-1.5 text-sm font-bold cursor-pointer',
+                    GLASS_PILL
+                  )}
                 >
-                  <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <BookOpen className="w-4 h-4 text-sky-300 shrink-0" aria-hidden="true" />
                   <span className="hidden sm:inline">{t('guideButton', currentLanguage)}</span>
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('TAP');
-                  toggleTheme();
-                }}
-                data-testid="theme-toggle"
-                aria-label={isNight ? 'Switch to Daylight Mode' : 'Switch to Night/Dawn Mode'}
-                title={isNight ? 'Switch to Daylight Harbor' : 'Switch to Abyssal Night'}
-                className={cn(
-                  'apple-glass-pill min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:px-3.5 border inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold cursor-pointer shadow-sm',
-                  isNight
-                    ? 'bg-[#061832]/85 hover:bg-[#0B2347]/90 border-sky-300/30 text-[#F0F9FF] backdrop-blur-md'
-                    : 'bg-white/95 hover:bg-amber-50 border-slate-300 text-[#0B1B2B]'
-                )}
-              >
-                {isNight ? (
-                  <Sun className="w-4 h-4 text-[#FCD34D] shrink-0" aria-hidden="true" />
-                ) : (
-                  <Moon className="w-4 h-4 text-[#0369A1] shrink-0" aria-hidden="true" />
-                )}
-                <span className="hidden lg:inline">{isNight ? 'Daylight' : 'Abyssal Night'}</span>
-              </button>
 
               <button
                 type="button"
@@ -457,16 +415,16 @@ export function AppShell({
                 aria-label={muted ? 'Unmute voice alerts' : 'Mute voice alerts'}
                 title={muted ? 'Unmute voice alerts' : 'Mute voice alerts'}
                 className={cn(
-                  'apple-glass-pill min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:px-3 border inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold cursor-pointer shadow-sm',
+                  'apple-glass-pill min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:px-3 inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold cursor-pointer',
                   muted
-                    ? 'bg-[#FEE2E2] text-[#7F1D1D] border-[#B91C1C] dark:bg-red-950/75 dark:border-red-400/60 dark:text-red-100'
-                    : 'bg-white/95 hover:bg-sky-50 text-[#0B1B2B] border-slate-300 dark:bg-[#061832]/85 dark:hover:bg-[#0B2347]/90 dark:border-sky-300/30 dark:text-[#F0F9FF] dark:backdrop-blur-md'
+                    ? 'bg-red-950/75 backdrop-blur-md border border-red-400/60 text-red-100 hover:bg-red-900/80'
+                    : GLASS_PILL
                 )}
               >
                 {muted ? (
                   <VolumeX className="w-4 h-4 shrink-0" aria-hidden="true" />
                 ) : (
-                  <Volume2 className="w-4 h-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+                  <Volume2 className="w-4 h-4 shrink-0 text-sky-300" aria-hidden="true" />
                 )}
                 <span className="hidden xl:inline">{muted ? t('voiceMuted', currentLanguage) : t('voiceOn', currentLanguage)}</span>
               </button>
@@ -487,11 +445,11 @@ export function AppShell({
         </main>
 
         {/* Persistent Disclaimer + Compact Engineer / Judge Mode Toggle Pill */}
-        <footer className="no-print border-t apple-glass-nav pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-0">
-          <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-sm text-[var(--muted)]">
+        <footer className="no-print border-t border-sky-200/20 apple-glass-nav pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-0">
+          <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-sm text-sky-100/80">
             <div className="flex items-start gap-2">
               <AlertCircle
-                className="w-4 h-4 text-[#B45309] dark:text-[#FCD34D] shrink-0 mt-0.5"
+                className="w-4 h-4 text-amber-300 shrink-0 mt-0.5"
                 aria-hidden="true"
               />
               <span>
@@ -506,14 +464,14 @@ export function AppShell({
                   <button
                     type="button"
                     onClick={() => handleNav('about')}
-                    className="min-h-[44px] px-3 rounded-lg hover:bg-sky-500/10 text-[#0369A1] dark:text-[#38BDF8] cursor-pointer"
+                    className="min-h-[44px] px-3 rounded-lg hover:bg-sky-400/15 text-sky-300 hover:text-white cursor-pointer transition-colors"
                   >
                     {t('about', currentLanguage)}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleNav('contact')}
-                    className="min-h-[44px] px-3 rounded-lg hover:bg-sky-500/10 text-[#0369A1] dark:text-[#38BDF8] cursor-pointer"
+                    className="min-h-[44px] px-3 rounded-lg hover:bg-sky-400/15 text-sky-300 hover:text-white cursor-pointer transition-colors"
                   >
                     {t('contact', currentLanguage)}
                   </button>
@@ -525,10 +483,8 @@ export function AppShell({
                 aria-pressed={engineerMode}
                 data-testid="engineer-mode-toggle"
                 className={cn(
-                  'apple-glass-pill min-h-[44px] px-3.5 py-1.5 text-xs font-bold border inline-flex items-center gap-1.5 cursor-pointer transition-colors',
-                  engineerMode
-                    ? 'bg-[#0284C7] text-white border-sky-300/60 shadow-[0_0_18px_-6px_rgba(56,189,248,0.5)]'
-                    : 'bg-white text-slate-700 border-slate-300 hover:border-[#0284C7] dark:bg-[rgba(6,20,42,0.58)] dark:text-[#CBD5E1] dark:border-sky-200/28 dark:hover:border-sky-300/55'
+                  'apple-glass-pill min-h-[44px] px-3.5 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer',
+                  engineerMode ? PRIMARY_GLASS : GLASS_PILL
                 )}
               >
                 <Wrench className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -538,7 +494,7 @@ export function AppShell({
                     'px-1.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase leading-none',
                     engineerMode
                       ? 'bg-white/25 text-white'
-                      : 'bg-slate-200 text-slate-700 dark:bg-sky-400/15 dark:text-[#7DD3FC]'
+                      : 'bg-sky-400/20 text-sky-200'
                   )}
                 >
                   {engineerMode ? t('engineerModeOn', currentLanguage) : t('engineerModeOff', currentLanguage)}
@@ -552,7 +508,7 @@ export function AppShell({
       {/* Mobile Fixed Bottom Navigation Bar (62px + safe-area) */}
       <nav
         aria-label="Mobile Bottom Navigation"
-        className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 apple-glass-nav border-t pb-[env(safe-area-inset-bottom)]"
+        className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 apple-glass-nav border-t border-sky-200/20 pb-[env(safe-area-inset-bottom)]"
       >
         <div className={cn('grid h-[62px] px-1.5 gap-1 items-center', engineerMode ? 'grid-cols-4' : 'grid-cols-3')}>
           {PRIMARY_ITEMS.map((item) => {
@@ -565,10 +521,10 @@ export function AppShell({
                 onClick={() => handleNav(item.id)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'h-[50px] min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] sm:text-xs font-bold leading-tight transition-colors duration-150 active:scale-[0.96] cursor-pointer px-1',
+                  'h-[50px] min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] sm:text-xs font-bold leading-tight transition-all duration-150 active:scale-[0.96] cursor-pointer px-1',
                   active
-                    ? 'bg-gradient-to-b from-[#0EA5E9] to-[#0284C7] text-white shadow-[0_0_18px_-6px_rgba(56,189,248,0.6)]'
-                    : 'text-[var(--fg)] hover:bg-sky-400/12'
+                    ? PRIMARY_GLASS
+                    : 'text-sky-100/90 hover:bg-sky-400/15'
                 )}
               >
                 <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
@@ -583,10 +539,10 @@ export function AppShell({
               onClick={() => setMoreOpen(true)}
               aria-expanded={moreOpen}
               className={cn(
-                'h-[50px] min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] sm:text-xs font-bold leading-tight transition-colors duration-150 active:scale-[0.96] cursor-pointer px-1',
+                'h-[50px] min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] sm:text-xs font-bold leading-tight transition-all duration-150 active:scale-[0.96] cursor-pointer px-1',
                 isMoreActive || moreOpen
-                  ? 'bg-gradient-to-b from-[#0EA5E9] to-[#0284C7] text-white shadow-[0_0_18px_-6px_rgba(56,189,248,0.6)]'
-                  : 'text-[var(--fg)] hover:bg-sky-400/12'
+                  ? PRIMARY_GLASS
+                  : 'text-sky-100/90 hover:bg-sky-400/15'
               )}
             >
               <MoreHorizontal className="w-5 h-5 shrink-0" aria-hidden="true" />
@@ -599,25 +555,25 @@ export function AppShell({
       {/* More Menu Drawer / Sheet (Engineer / Judge Mode) */}
       {engineerMode && moreOpen && (
         <div
-          className="no-print fixed inset-0 z-50 flex items-end md:items-center justify-center bg-[#0B1522]/55 backdrop-blur-sm p-0 md:p-4"
+          className="no-print fixed inset-0 z-50 flex items-end md:items-center justify-center bg-[#020814]/70 backdrop-blur-sm p-0 md:p-4"
           role="dialog"
           aria-modal="true"
           aria-label="More Navigation Options"
           onClick={() => setMoreOpen(false)}
         >
           <div
-            className="apple-glass-card w-full md:max-w-lg max-h-[85vh] overflow-y-auto rounded-b-none md:rounded-2xl p-5 space-y-4 pb-safe bg-[#FFFFFF] dark:bg-[#132236]"
+            className="apple-glass-card w-full md:max-w-lg max-h-[85vh] overflow-y-auto rounded-b-none md:rounded-2xl p-5 space-y-4 pb-safe bg-[#04152D]/90"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between pb-3 border-b border-[#CBD5E1] dark:border-[#263B54]">
-              <h2 className="text-lg font-extrabold m-0 text-[#0F172A] dark:text-[#F8FAFC]">
+            <div className="flex items-center justify-between pb-3 border-b border-sky-200/20">
+              <h2 className="text-lg font-extrabold m-0 text-white">
                 {t('more', currentLanguage)}
               </h2>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
                 aria-label="Close navigation menu"
-                className="apple-glass-pill min-h-[44px] min-w-[44px] bg-[#F1F5F9] dark:bg-[#1B2F48] border-[1.5px] border-[#94A3B8] dark:border-[#3B5575] flex items-center justify-center text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#E2E8F0] dark:hover:bg-[#263B54] cursor-pointer"
+                className={cn('apple-glass-pill min-h-[44px] min-w-[44px] flex items-center justify-center cursor-pointer', GLASS_PILL)}
               >
                 <X className="w-5 h-5" />
               </button>
@@ -635,17 +591,12 @@ export function AppShell({
                     type="button"
                     onClick={() => handleNav(item.id)}
                     className={cn(
-                      'apple-glass-btn min-h-[54px] px-4 py-3 flex items-center gap-3 text-sm font-bold text-left cursor-pointer border',
-                      active
-                        ? 'bg-[#0369A1]/95 text-white border-white/30'
-                        : 'apple-glass-btn-surface'
+                      'apple-glass-btn min-h-[54px] px-4 py-3 flex items-center gap-3 text-sm font-bold text-left cursor-pointer',
+                      active ? PRIMARY_GLASS : GLASS_PILL
                     )}
                   >
                     <Icon
-                      className={cn(
-                        'w-5 h-5 shrink-0',
-                        active ? 'text-white' : 'text-[#0369A1] dark:text-[#7DD3FC]'
-                      )}
+                      className={cn('w-5 h-5 shrink-0', active ? 'text-white' : 'text-sky-300')}
                     />
                     <span className="truncate">{t(item.labelKey, currentLanguage)}</span>
                   </button>
@@ -653,8 +604,8 @@ export function AppShell({
               })}
             </div>
 
-            <div className="pt-3 border-t border-slate-900/10 dark:border-white/15 space-y-2">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#CBD5E1] px-1">
+            <div className="pt-3 border-t border-sky-200/18 space-y-2">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-sky-200/80 px-1">
                 {t('toolsAndGuides', currentLanguage)}
               </div>
               <div className="grid grid-cols-2 gap-2">
@@ -667,17 +618,12 @@ export function AppShell({
                       type="button"
                       onClick={() => handleNav(item.id)}
                       className={cn(
-                        'min-h-[46px] px-3 py-2 rounded-2xl border flex items-center gap-2 text-xs font-bold text-left cursor-pointer transition-all duration-150 active:scale-[0.98]',
-                        active
-                          ? 'bg-[#0369A1]/95 text-white border-white/30'
-                          : 'bg-white/55 dark:bg-white/5 border-white/70 dark:border-white/15 text-[#0F172A] dark:text-[#F8FAFC] hover:bg-white/80 dark:hover:bg-white/15'
+                        'min-h-[46px] px-3 py-2 rounded-2xl flex items-center gap-2 text-xs font-bold text-left cursor-pointer transition-all duration-150 active:scale-[0.98]',
+                        active ? PRIMARY_GLASS : GLASS_PILL
                       )}
                     >
                       <Icon
-                        className={cn(
-                          'w-4 h-4 shrink-0',
-                          active ? 'text-white' : 'text-[#0369A1] dark:text-[#7DD3FC]'
-                        )}
+                        className={cn('w-4 h-4 shrink-0', active ? 'text-white' : 'text-sky-300')}
                       />
                       <span className="truncate">{t(item.labelKey, currentLanguage)}</span>
                     </button>

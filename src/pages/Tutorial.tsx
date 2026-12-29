@@ -124,7 +124,7 @@ export function Tutorial({ currentLanguage, onBack, onComplete }: TutorialProps)
                 setCurrentStep(0);
                 setCompleted(false);
               }}
-              className="bg-[#FFFFFF] dark:bg-[#132236]"
+              className="bg-[#071B33]/55 backdrop-blur-md"
             >
               Review Tutorial
             </ActionButton>
@@ -159,7 +159,7 @@ export function Tutorial({ currentLanguage, onBack, onComplete }: TutorialProps)
 
       <SurfaceCard padding="lg" className="space-y-5">
         <div className="text-center space-y-3">
-          <div className="w-16 h-16 rounded-xl bg-[#E0F2FE] dark:bg-[#0C4A6E] text-[#0369A1] dark:text-[#7DD3FC] border border-[#0369A1]/30 flex items-center justify-center mx-auto">
+          <div className="w-16 h-16 rounded-xl bg-sky-400/20 text-sky-300 border border-sky-300/35 flex items-center justify-center mx-auto">
             <Icon className="w-8 h-8" />
           </div>
           <h2 className="text-xl sm:text-2xl font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">

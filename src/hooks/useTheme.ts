@@ -1,68 +1,41 @@
 /**
- * NeerVahak - Theme Controller
- * Two distinct, high-contrast modes:
- * - Abyssal Night ('.dark', default): Midnight sapphire glassmorphism
- * - Daylight Harbor (':root', light): Bright coastal sky-mist outdoor sun readability
- * Persists preference to localStorage and syncs html.dark + theme-color meta.
+ * NeerVahak - Permanent Single Theme Controller
+ * Permanently locked to Deep Abyssal Ocean Glassmorphism (`.dark`, #020814 -> #04152D).
+ * Dual theme switching is disabled to guarantee crisp, uniform contrast everywhere.
  */
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 
-export type ThemeMode = 'daylight' | 'night';
-
-const THEME_STORAGE_KEY = 'neervahak_theme';
+export type ThemeMode = 'night';
 
 export function getSavedTheme(): ThemeMode {
-  if (typeof window === 'undefined') return 'night';
-  try {
-    return localStorage.getItem(THEME_STORAGE_KEY) === 'daylight' ? 'daylight' : 'night';
-  } catch {
-    return 'night';
-  }
+  return 'night';
 }
 
-export function applyTheme(mode: ThemeMode): void {
+export function applyTheme(_mode: ThemeMode = 'night'): void {
   if (typeof document === 'undefined') return;
-  const isNight = mode === 'night';
-  document.documentElement.classList.toggle('dark', isNight);
-  // Ensure legacy class is never stuck on the root element
+  document.documentElement.classList.add('dark');
   document.documentElement.classList.remove('daylight-harbor');
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', isNight ? '#020814' : '#EBF6FD');
-  }
-  try {
-    localStorage.setItem(THEME_STORAGE_KEY, mode);
-  } catch {
-    // Ignore storage failures in private browsing
+    meta.setAttribute('content', '#020814');
   }
 }
 
 export function useTheme(): {
   theme: ThemeMode;
-  isNight: boolean;
+  isNight: true;
   setTheme: (mode: ThemeMode) => void;
   toggleTheme: () => void;
 } {
-  const [theme, setThemeState] = useState<ThemeMode>(() => getSavedTheme());
-
   useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
-
-  const setTheme = (mode: ThemeMode) => {
-    setThemeState(mode);
-    applyTheme(mode);
-  };
-
-  const toggleTheme = () => {
-    setTheme(theme === 'night' ? 'daylight' : 'night');
-  };
+    applyTheme('night');
+  }, []);
 
   return {
-    theme,
-    isNight: theme === 'night',
-    setTheme,
-    toggleTheme,
+    theme: 'night',
+    isNight: true,
+    setTheme: () => applyTheme('night'),
+    toggleTheme: () => applyTheme('night'),
   };
 }
