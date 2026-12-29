@@ -1,11 +1,11 @@
 /**
- * NeerVahak - Deep Abyssal Ocean Glassmorphism Home Page
+ * NeerVahak - Deep Abyssal Ocean & Daylight Harbor Home Page
  * 1. Dramatic centered stacked display title ("NEER" / "Vahak.") + glowing
  *    circular primary CTA button ("Start Safety Check") + voice guide pill
  * 2. Wide rounded-3xl 01-02-03 glass banner backed by /bg/ocean-card-bg.webp
- *    with an offset double-border ghost frame & tap-to-hear voice triggers
- * 3. 3-column offset-frame showcase cards (01 / 02 / 03) with tilted
- *    translucent hairline outer frames that straighten & lift on hover
+ *    with a tight symmetric offset ghost frame & tap-to-hear voice triggers
+ * 3. Symmetric 3-column offset-frame showcase cards (01 / 02 / 03) with
+ *    equal internal padding, visual balance, and zero dead space
  * 4. Collapsible phone permissions setup card
  */
 
@@ -25,6 +25,7 @@ import {
   ChevronDown,
   Compass,
   Waves,
+  Ruler,
 } from 'lucide-react';
 import {
   ActionButton,
@@ -63,6 +64,12 @@ interface HomeProps {
   onPermissionsChange?: (next: PermissionsSnapshot) => void;
   onLocationGranted?: (coords: GeoCoords) => void;
   compassSlot?: ReactNode;
+}
+
+function getBoatSizeKey(lengthM: number): string {
+  if (lengthM < 6.5) return 'boatSizeSmall';
+  if (lengthM < 9.5) return 'boatSizeMedium';
+  return 'boatSizeBig';
 }
 
 export function Home({
@@ -110,7 +117,7 @@ export function Home({
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-10 sm:space-y-12 pt-3 sm:pt-6 pb-6">
+    <div className="max-w-5xl mx-auto space-y-8 sm:space-y-10 pt-2 sm:pt-5 pb-6">
       {/* HERO: Dramatic Centered Glowing Stacked Display Title + Circular CTA Orb */}
       <motion.section
         initial={{ opacity: 0, y: 18 }}
@@ -119,9 +126,9 @@ export function Home({
         className="relative flex flex-col items-center text-center px-2 pt-2 sm:pt-4 space-y-5 sm:space-y-6"
       >
         {/* Active Boat Pill */}
-        <div className="inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-1.5 rounded-full bg-[rgba(6,20,42,0.58)] backdrop-blur-lg border border-sky-200/28 shadow-[0_0_24px_-8px_rgba(56,189,248,0.35)] [.daylight-harbor_&]:bg-white/90 [.daylight-harbor_&]:border-sky-700/25">
-          <Ship className="w-4 h-4 text-[#38BDF8] [.daylight-harbor_&]:text-[#0369A1]" aria-hidden="true" />
-          <span className="text-xs font-bold uppercase tracking-wider text-sky-200/90 [.daylight-harbor_&]:text-[#075985]">
+        <div className="inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 border border-slate-300 shadow-sm dark:bg-[rgba(6,20,42,0.62)] dark:backdrop-blur-lg dark:border-sky-200/28 dark:shadow-[0_0_24px_-8px_rgba(56,189,248,0.35)]">
+          <Ship className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
+          <span className="text-xs font-bold uppercase tracking-wider text-[#0369A1] dark:text-sky-200/90">
             {t('yourBoat', currentLanguage)}:
           </span>
           <span className="text-xs sm:text-sm font-extrabold text-[var(--fg)]">
@@ -134,7 +141,7 @@ export function Home({
                 triggerHaptic('TAP');
                 onOpenGallery();
               }}
-              className="ml-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-400/18 hover:bg-sky-400/30 border border-sky-300/40 text-[#E0F2FE] [.daylight-harbor_&]:bg-sky-100 [.daylight-harbor_&]:text-[#0C4A6E] cursor-pointer transition-colors"
+              className="ml-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#E0F2FE] hover:bg-[#BAE6FD] border border-[#0284C7]/35 text-[#0C4A6E] dark:bg-sky-400/18 dark:hover:bg-sky-400/30 dark:border-sky-300/40 dark:text-[#E0F2FE] cursor-pointer transition-colors"
             >
               {t('changeBoat', currentLanguage)}
             </button>
@@ -144,14 +151,14 @@ export function Home({
         {/* Stacked Glowing Display Title */}
         <div className="space-y-1">
           <h1 className="m-0 font-extrabold tracking-[-0.03em] leading-[0.94] abyssal-text-glow">
-            <span className="block text-[clamp(3.2rem,9vw,6.2rem)] uppercase text-[#F0F9FF] [.daylight-harbor_&]:text-[#0B1B2B] tracking-[0.06em]">
+            <span className="block text-[clamp(3.2rem,9vw,6.2rem)] uppercase text-[#0B1B2B] dark:text-[#F0F9FF] tracking-[0.06em]">
               NEER
             </span>
-            <span className="block text-[clamp(2.8rem,7.8vw,5.4rem)] text-transparent bg-clip-text bg-gradient-to-r from-[#E0F2FE] via-[#38BDF8] to-[#22D3EE] [.daylight-harbor_&]:from-[#0369A1] [.daylight-harbor_&]:to-[#0891B2]">
+            <span className="block text-[clamp(2.8rem,7.8vw,5.4rem)] text-transparent bg-clip-text bg-gradient-to-r from-[#0369A1] via-[#0284C7] to-[#0891B2] dark:from-[#E0F2FE] dark:via-[#38BDF8] dark:to-[#22D3EE]">
               Vahak.
             </span>
           </h1>
-          <p className="max-w-lg mx-auto text-sm sm:text-base font-medium text-sky-100/85 [.daylight-harbor_&]:text-[#334155] pt-2 m-0">
+          <p className="max-w-lg mx-auto text-sm sm:text-base font-medium text-slate-600 dark:text-sky-100/85 pt-2 m-0">
             {t('decisionAidSimple', currentLanguage)} · {boatDisplayName(activeBoat)}
           </p>
         </div>
@@ -179,14 +186,14 @@ export function Home({
             onClick={handleHowToUse}
             className="min-h-[48px] px-5 rounded-full"
           >
-            <HelpCircle className="w-4 h-4 text-[#38BDF8] [.daylight-harbor_&]:text-[#075985] shrink-0" aria-hidden="true" />
+            <HelpCircle className="w-4 h-4 text-[#0369A1] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
             <span>{t('howToUseVoice', currentLanguage)}</span>
-            <Volume2 className="w-4 h-4 text-[#38BDF8] [.daylight-harbor_&]:text-[#075985] shrink-0" aria-hidden="true" />
+            <Volume2 className="w-4 h-4 text-[#0369A1] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
           </ActionButton>
         </div>
       </motion.section>
 
-      {/* 01-02-03 GLASS BANNER: Backed by /bg/ocean-card-bg.webp with Offset Double-Border Ghost Frame */}
+      {/* 01-02-03 GLASS BANNER: Tight Symmetric Offset Ghost Frame */}
       <motion.section
         initial={{ opacity: 0, y: 22 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -194,32 +201,30 @@ export function Home({
         transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         className="relative"
       >
-        {/* Offset Double-Border Ghost Frame Underneath */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 translate-x-2 translate-y-2 sm:translate-x-3 sm:translate-y-3 rounded-3xl border border-sky-200/28 bg-sky-400/[0.03]"
+          className="pointer-events-none absolute inset-0 translate-x-1.5 translate-y-1.5 rounded-3xl border border-[#0284C7]/20 bg-[#0284C7]/[0.04] dark:border-sky-200/24 dark:bg-sky-400/[0.03]"
         />
 
-        <div className="relative rounded-3xl overflow-hidden border border-sky-200/32 shadow-[0_20px_54px_-18px_rgba(0,0,0,0.78)]">
-          {/* Card Background Image */}
+        <div className="relative rounded-3xl overflow-hidden border border-[#0284C7]/25 shadow-[0_14px_34px_-14px_rgba(2,132,199,0.22)] dark:border-sky-200/30 dark:shadow-[0_20px_54px_-18px_rgba(0,0,0,0.78)]">
           <img
             src="/bg/ocean-card-bg.webp"
             alt=""
             aria-hidden="true"
             decoding="async"
-            className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center opacity-60 [.daylight-harbor_&]:opacity-20"
+            className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center opacity-15 dark:opacity-58"
           />
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-[#020814]/82 via-[#04152D]/68 to-[#062844]/76 [.daylight-harbor_&]:from-white/88 [.daylight-harbor_&]:to-sky-100/90"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/92 via-[#F0F9FF]/90 to-[#E0F2FE]/92 dark:from-[#020814]/84 dark:via-[#04152D]/72 dark:to-[#062844]/78"
           />
 
-          <div className="relative z-10 p-5 sm:p-7 space-y-4">
+          <div className="relative z-10 p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-[0.14em] text-[#7DD3FC] [.daylight-harbor_&]:text-[#075985] m-0">
+              <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-[0.14em] text-[#0369A1] dark:text-[#7DD3FC] m-0">
                 {t('trafficTitle', currentLanguage)}
               </h2>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-sky-400/15 border border-sky-300/35 text-[#E0F2FE] [.daylight-harbor_&]:bg-sky-100 [.daylight-harbor_&]:text-[#0C4A6E]">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#E0F2FE] border border-[#0284C7]/35 text-[#0C4A6E] dark:bg-sky-400/15 dark:border-sky-300/35 dark:text-[#E0F2FE]">
                 <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{t('tapToHear', currentLanguage)}</span>
               </span>
@@ -233,20 +238,20 @@ export function Home({
                   triggerHaptic('SUCCESS');
                   speakPhrase(t('trafficGreen', currentLanguage));
                 }}
-                className="group min-h-[96px] p-4 rounded-2xl border border-emerald-400/45 bg-[rgba(6,44,28,0.68)] hover:bg-[rgba(8,64,38,0.82)] backdrop-blur-md text-left flex flex-col justify-between gap-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_26px_-8px_rgba(34,197,94,0.55)] cursor-pointer [.daylight-harbor_&]:bg-[#DCFCE7] [.daylight-harbor_&]:text-[#14532D] [.daylight-harbor_&]:border-[#15803D]"
+                className="group min-h-[92px] p-4 rounded-2xl border border-[#15803D] bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#14532D] dark:border-emerald-400/45 dark:bg-[rgba(6,44,28,0.72)] dark:hover:bg-[rgba(8,64,38,0.86)] dark:text-[#DCFCE7] dark:backdrop-blur-md text-left flex flex-col justify-between gap-2 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className="font-mono text-xs font-extrabold tracking-widest text-emerald-300/90 [.daylight-harbor_&]:text-[#15803D]">
+                  <span className="font-mono text-xs font-extrabold tracking-widest text-[#15803D] dark:text-emerald-300/90">
                     01
                   </span>
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400 [.daylight-harbor_&]:text-[#15803D]" aria-hidden="true" />
+                  <CheckCircle2 className="w-5 h-5 text-[#15803D] dark:text-emerald-400" aria-hidden="true" />
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm sm:text-base font-extrabold text-[#DCFCE7] [.daylight-harbor_&]:text-[#14532D] leading-tight">
+                  <span className="text-sm sm:text-base font-extrabold leading-tight">
                     <span aria-hidden="true" className="mr-1">{t('symbolSafe', currentLanguage)}</span>
                     {t('safeToGoTitle', currentLanguage)}
                   </span>
-                  <Volume2 className="w-4 h-4 text-emerald-300/80 shrink-0 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                  <Volume2 className="w-4 h-4 opacity-80 shrink-0 group-hover:scale-110 transition-transform" aria-hidden="true" />
                 </div>
               </button>
 
@@ -257,20 +262,20 @@ export function Home({
                   triggerHaptic('WARNING');
                   speakPhrase(t('trafficYellow', currentLanguage));
                 }}
-                className="group min-h-[96px] p-4 rounded-2xl border border-amber-400/50 bg-[rgba(58,32,6,0.72)] hover:bg-[rgba(78,44,8,0.86)] backdrop-blur-md text-left flex flex-col justify-between gap-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_26px_-8px_rgba(245,158,11,0.55)] cursor-pointer [.daylight-harbor_&]:bg-[#FEF3C7] [.daylight-harbor_&]:text-[#78350F] [.daylight-harbor_&]:border-[#B45309]"
+                className="group min-h-[92px] p-4 rounded-2xl border border-[#B45309] bg-[#FEF3C7] hover:bg-[#FDE68A] text-[#78350F] dark:border-amber-400/50 dark:bg-[rgba(58,32,6,0.74)] dark:hover:bg-[rgba(78,44,8,0.88)] dark:text-[#FEF3C7] dark:backdrop-blur-md text-left flex flex-col justify-between gap-2 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className="font-mono text-xs font-extrabold tracking-widest text-amber-300/90 [.daylight-harbor_&]:text-[#B45309]">
+                  <span className="font-mono text-xs font-extrabold tracking-widest text-[#B45309] dark:text-amber-300/90">
                     02
                   </span>
-                  <AlertTriangle className="w-5 h-5 text-amber-400 [.daylight-harbor_&]:text-[#B45309]" aria-hidden="true" />
+                  <AlertTriangle className="w-5 h-5 text-[#B45309] dark:text-amber-400" aria-hidden="true" />
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm sm:text-base font-extrabold text-[#FEF3C7] [.daylight-harbor_&]:text-[#78350F] leading-tight">
+                  <span className="text-sm sm:text-base font-extrabold leading-tight">
                     <span aria-hidden="true" className="mr-1">{t('symbolCaution', currentLanguage)}</span>
                     {t('beCarefulTitle', currentLanguage)}
                   </span>
-                  <Volume2 className="w-4 h-4 text-amber-300/80 shrink-0 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                  <Volume2 className="w-4 h-4 opacity-80 shrink-0 group-hover:scale-110 transition-transform" aria-hidden="true" />
                 </div>
               </button>
 
@@ -281,20 +286,20 @@ export function Home({
                   triggerHaptic('DANGER');
                   speakPhrase(t('trafficRed', currentLanguage));
                 }}
-                className="group min-h-[96px] p-4 rounded-2xl border border-red-400/55 bg-[rgba(68,14,19,0.74)] hover:bg-[rgba(92,18,24,0.88)] backdrop-blur-md text-left flex flex-col justify-between gap-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_26px_-8px_rgba(239,68,68,0.6)] cursor-pointer [.daylight-harbor_&]:bg-[#FEE2E2] [.daylight-harbor_&]:text-[#7F1D1D] [.daylight-harbor_&]:border-[#B91C1C]"
+                className="group min-h-[92px] p-4 rounded-2xl border border-[#B91C1C] bg-[#FEE2E2] hover:bg-[#FECACA] text-[#7F1D1D] dark:border-red-400/55 dark:bg-[rgba(68,14,19,0.76)] dark:hover:bg-[rgba(92,18,24,0.90)] dark:text-[#FEE2E2] dark:backdrop-blur-md text-left flex flex-col justify-between gap-2 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className="font-mono text-xs font-extrabold tracking-widest text-red-300/90 [.daylight-harbor_&]:text-[#B91C1C]">
+                  <span className="font-mono text-xs font-extrabold tracking-widest text-[#B91C1C] dark:text-red-300/90">
                     03
                   </span>
-                  <OctagonX className="w-5 h-5 text-red-400 [.daylight-harbor_&]:text-[#B91C1C]" aria-hidden="true" />
+                  <OctagonX className="w-5 h-5 text-[#B91C1C] dark:text-red-400" aria-hidden="true" />
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm sm:text-base font-extrabold text-[#FEE2E2] [.daylight-harbor_&]:text-[#7F1D1D] leading-tight">
+                  <span className="text-sm sm:text-base font-extrabold leading-tight">
                     <span aria-hidden="true" className="mr-1">{t('symbolDanger', currentLanguage)}</span>
                     {t('dangerDoNotSailTitle', currentLanguage)}
                   </span>
-                  <Volume2 className="w-4 h-4 text-red-300/80 shrink-0 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                  <Volume2 className="w-4 h-4 opacity-80 shrink-0 group-hover:scale-110 transition-transform" aria-hidden="true" />
                 </div>
               </button>
             </div>
@@ -302,27 +307,30 @@ export function Home({
         </div>
       </motion.section>
 
-      {/* OFFSET-FRAME SHOWCASE CARDS (01 / 02 / 03): Tilted Translucent Hairline Outer Frames */}
+      {/* SYMMETRIC 3-COLUMN SHOWCASE CARDS (01 / 02 / 03) */}
       <motion.section
         initial={{ opacity: 0, y: 24 }}
         whileInView={{ opacity: 1, y: 0 }}
         viewport={{ once: true, amount: 0.15 }}
         transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7 pt-2"
+        className="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6 items-stretch"
       >
-        {/* 01 — Your Selected Boat */}
+        {/* 01 — Your Selected Boat (Balanced photo + specs + direct CTA) */}
         <div className="abyssal-showcase-group">
           <div className="abyssal-showcase-outer" />
-          <div className="abyssal-showcase-inner apple-glass-card h-full p-4 flex flex-col gap-3">
+          <div className="abyssal-showcase-inner apple-glass-card p-4 sm:p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-xs font-extrabold tracking-widest text-[#38BDF8] [.daylight-harbor_&]:text-[#0369A1]">
-                01
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-extrabold tracking-widest text-[#0369A1] dark:text-[#38BDF8]">
+                <span>01</span>
+                <span className="font-sans uppercase tracking-wider text-slate-600 dark:text-sky-200/80">
+                  {t('yourBoat', currentLanguage)}
+                </span>
               </span>
               {onOpenGallery && (
                 <button
                   type="button"
                   onClick={onOpenGallery}
-                  className="text-xs font-bold text-[#7DD3FC] hover:text-white [.daylight-harbor_&]:text-[#075985] cursor-pointer"
+                  className="text-xs font-bold text-[#0369A1] hover:text-[#0C4A6E] dark:text-[#7DD3FC] dark:hover:text-white cursor-pointer"
                 >
                   {t('changeBoat', currentLanguage)} →
                 </button>
@@ -333,32 +341,77 @@ export function Home({
               src={activeBoat.image || '/boats/hodi.webp?v=5'}
               alt={boatDisplayName(activeBoat)}
               currentLanguage={currentLanguage}
-              className="aspect-[16/10] w-full rounded-xl border border-sky-200/20 bg-[#020c1b]/80"
+              className="aspect-[16/10] w-full rounded-xl border border-slate-200 bg-slate-100 dark:border-sky-200/20 dark:bg-[#020c1b]/80"
             />
 
-            <div className="mt-auto space-y-1">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-sky-300/80 [.daylight-harbor_&]:text-[#0369A1]">
-                {t('yourBoat', currentLanguage)}
+            <div className="space-y-2.5 flex-1 flex flex-col justify-between">
+              <div>
+                <h3 className="text-lg font-extrabold text-slate-900 dark:text-sky-100 m-0 leading-snug">
+                  {boatDisplayName(activeBoat)}
+                </h3>
+                {activeBoat.region && activeBoat.region.length > 0 && (
+                  <p className="text-xs font-medium text-slate-600 dark:text-slate-300 m-0 mt-0.5 truncate">
+                    {activeBoat.region.join(', ')}
+                  </p>
+                )}
               </div>
-              <h3 className="text-lg font-extrabold text-[var(--fg)] m-0 leading-snug">
-                {boatDisplayName(activeBoat)}
-              </h3>
+
+              {/* Quick Boat Specs & Capacity Badges */}
+              <div className="grid grid-cols-3 gap-1.5 tabular-nums text-center">
+                <div className="px-2 py-2 rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#041226]/75 dark:border-sky-300/20">
+                  <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-300 flex items-center justify-center gap-0.5">
+                    <Ruler className="w-3 h-3 shrink-0" aria-hidden="true" />
+                    <span>L×B</span>
+                  </div>
+                  <div className="text-xs font-mono font-extrabold text-slate-900 dark:text-sky-100 mt-0.5 whitespace-nowrap">
+                    {activeBoat.L}×{activeBoat.B}m
+                  </div>
+                </div>
+                <div className="px-2 py-2 rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#041226]/75 dark:border-sky-300/20">
+                  <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-300">
+                    {t('draftLabel', currentLanguage)}
+                  </div>
+                  <div className="text-xs font-mono font-extrabold text-[#0369A1] dark:text-[#38BDF8] mt-0.5 whitespace-nowrap">
+                    {activeBoat.T}m
+                  </div>
+                </div>
+                <div className="px-2 py-2 rounded-xl bg-slate-50 border border-slate-200 dark:bg-[#041226]/75 dark:border-sky-300/20">
+                  <div className="text-[10px] font-bold uppercase text-slate-500 dark:text-slate-300">
+                    {activeBoat.deckType === 'open' ? t('openCraft', currentLanguage) : t('deckedCraft', currentLanguage)}
+                  </div>
+                  <div className="text-xs font-extrabold text-slate-900 dark:text-sky-100 mt-0.5 truncate">
+                    {t(getBoatSizeKey(activeBoat.L), currentLanguage)}
+                  </div>
+                </div>
+              </div>
+
+              <ActionButton
+                variant="primary"
+                size="md"
+                fullWidth
+                onClick={handleStart}
+                className="mt-auto min-h-[46px] rounded-xl text-sm font-extrabold"
+              >
+                <span>{t('checkStability', currentLanguage)}</span>
+                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              </ActionButton>
             </div>
           </div>
         </div>
 
-        {/* 02 — Sea & Wave Check */}
+        {/* 02 — Marine Weather (Embedded cleanly with zero double card border) */}
         <div className="abyssal-showcase-group">
           <div className="abyssal-showcase-outer" />
-          <div className="abyssal-showcase-inner apple-glass-card h-full p-4 flex flex-col gap-3">
+          <div className="abyssal-showcase-inner apple-glass-card p-4 sm:p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-xs font-extrabold tracking-widest text-[#38BDF8] [.daylight-harbor_&]:text-[#0369A1]">
-                02
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-extrabold tracking-widest text-[#0369A1] dark:text-[#38BDF8]">
+                <span>02</span>
               </span>
-              <Waves className="w-4 h-4 text-[#38BDF8] [.daylight-harbor_&]:text-[#0369A1]" aria-hidden="true" />
+              <Waves className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
             </div>
 
             <WeatherWidget
+              embedded
               currentLanguage={currentLanguage}
               weather={weather}
               loading={weatherLoading}
@@ -366,19 +419,20 @@ export function Home({
               onOpenPermissions={
                 permissions && onPermissionsChange ? () => setShowPermissions(true) : undefined
               }
+              className="flex-1 justify-between"
             />
           </div>
         </div>
 
-        {/* 03 — Offline Marine Compass Slot */}
+        {/* 03 — Live Marine Compass & Return-to-Shore Navigator */}
         <div className="abyssal-showcase-group">
           <div className="abyssal-showcase-outer" />
-          <div className="abyssal-showcase-inner apple-glass-card h-full p-4 flex flex-col gap-3">
+          <div className="abyssal-showcase-inner apple-glass-card p-4 sm:p-5 flex flex-col gap-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-mono text-xs font-extrabold tracking-widest text-[#38BDF8] [.daylight-harbor_&]:text-[#0369A1]">
-                03
+              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-extrabold tracking-widest text-[#0369A1] dark:text-[#38BDF8]">
+                <span>03</span>
               </span>
-              <Compass className="w-4 h-4 text-[#38BDF8] [.daylight-harbor_&]:text-[#0369A1]" aria-hidden="true" />
+              <Compass className="w-4 h-4 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
             </div>
 
             {compassSlot ?? (
@@ -386,7 +440,7 @@ export function Home({
                 currentLanguage={currentLanguage}
                 weather={weather}
                 compact
-                className="flex-1 justify-center"
+                className="flex-1 justify-between"
               />
             )}
           </div>
@@ -407,7 +461,7 @@ export function Home({
             className="apple-glass-card w-full min-h-[50px] px-4 py-3 flex items-center justify-between gap-2 text-left text-sm font-extrabold text-[var(--fg)] cursor-pointer"
           >
             <span className="inline-flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-[#38BDF8] [.daylight-harbor_&]:text-[#075985] shrink-0" aria-hidden="true" />
+              <ShieldCheck className="w-5 h-5 text-[#0284C7] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
               <span>{t('permTitle', currentLanguage)}</span>
             </span>
             <span className="inline-flex items-center gap-2">

@@ -637,7 +637,7 @@ export function Check({
                 {t('addWeightOnBoat', currentLanguage)}
               </h2>
               <span
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sky-400/18 border border-sky-300/40 text-xs sm:text-sm font-extrabold text-[#E0F2FE] [.daylight-harbor_&]:bg-[#E0F2FE] [.daylight-harbor_&]:text-[#0C4A6E] tabular-nums"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#E0F2FE] border border-[#0284C7]/40 text-xs sm:text-sm font-extrabold text-[#0C4A6E] dark:bg-sky-400/18 dark:border-sky-300/40 dark:text-[#E0F2FE] tabular-nums"
                 data-testid="total-weight-badge"
               >
                 {t('totalEstimatedWeight', currentLanguage)}: {Math.round(load.totalWeight)} {t('unitKg', currentLanguage)}
@@ -646,7 +646,7 @@ export function Check({
 
             {/* Simple 3-Button Visual Side Strip (Left / Middle / Right) */}
             <div className="space-y-2">
-              <div className="text-xs font-bold uppercase tracking-wider text-[#7DD3FC] [.daylight-harbor_&]:text-[#334155]">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-[#7DD3FC]">
                 {t('wherePuttingLoad', currentLanguage)}
               </div>
               <div className="grid grid-cols-3 gap-2" role="group" aria-label={t('wherePuttingLoad', currentLanguage)}>
@@ -667,7 +667,7 @@ export function Check({
                           ? zone.id === 'CENTER'
                             ? 'bg-[#15803D] text-white border-emerald-300/60 shadow-[0_0_18px_-6px_rgba(34,197,94,0.5)]'
                             : 'bg-[#0284C7] text-white border-sky-300/60 shadow-[0_0_18px_-6px_rgba(56,189,248,0.5)]'
-                          : 'bg-[rgba(6,20,42,0.55)] text-[var(--fg)] border-sky-200/24 hover:border-sky-300/55 [.daylight-harbor_&]:bg-white/85 [.daylight-harbor_&]:border-[#CBD5E1]'
+                          : 'bg-white/90 text-[var(--fg)] border-slate-300 hover:border-[#0284C7] dark:bg-[rgba(6,20,42,0.55)] dark:border-sky-200/24 dark:hover:border-sky-300/55'
                       )}
                     >
                       {zone.label}
@@ -686,11 +686,11 @@ export function Check({
                 return (
                   <div
                     key={row.id}
-                    className="flex flex-col gap-2.5 p-3 sm:p-4 rounded-2xl bg-[rgba(4,16,36,0.58)] backdrop-blur-lg border border-sky-200/25 [.daylight-harbor_&]:bg-[#F8FAFC] [.daylight-harbor_&]:border-[#CBD5E1] shadow-sm"
+                    className="flex flex-col gap-2.5 p-3 sm:p-4 rounded-2xl bg-slate-50/95 border border-slate-200 dark:bg-[rgba(4,16,36,0.58)] dark:backdrop-blur-lg dark:border-sky-200/25 shadow-sm"
                   >
                     <div className="flex items-center justify-between gap-2.5 sm:gap-3">
                       <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-sky-400/16 border border-sky-300/25 text-[#38BDF8] [.daylight-harbor_&]:bg-[#0369A1]/12 [.daylight-harbor_&]:text-[#0369A1] flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#0369A1]/12 border border-[#0369A1]/20 text-[#0369A1] dark:bg-sky-400/16 dark:border-sky-300/25 dark:text-[#38BDF8] flex items-center justify-center shrink-0">
                           <Icon className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
                         </div>
                         <div className="min-w-0 flex-1">
@@ -711,7 +711,7 @@ export function Check({
                           onClick={row.onMinus}
                           disabled={row.minusDisabled}
                           aria-label={`Decrease ${row.label}`}
-                          className="apple-glass-btn min-h-[44px] min-w-[44px] sm:min-h-[52px] sm:min-w-[52px] rounded-xl sm:rounded-2xl bg-red-950/75 border-2 border-red-400/65 text-red-100 [.daylight-harbor_&]:bg-[#FEE2E2] [.daylight-harbor_&]:text-[#7F1D1D] [.daylight-harbor_&]:border-[#B91C1C]/70 flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                          className="apple-glass-btn min-h-[44px] min-w-[44px] sm:min-h-[52px] sm:min-w-[52px] rounded-xl sm:rounded-2xl bg-[#FEE2E2] border-2 border-[#B91C1C]/70 text-[#7F1D1D] dark:bg-red-950/75 dark:border-red-400/65 dark:text-red-100 flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                         >
                           <Minus className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
                         </button>
@@ -739,7 +739,7 @@ export function Check({
 
                     {/* Tidy unit weight presets + compact editable kg input */}
                     {adjustableType && (
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 pt-2 border-t border-sky-200/15 [.daylight-harbor_&]:border-[#CBD5E1]/70">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 pt-2 border-t border-slate-200 dark:border-sky-200/15">
                         <span className="text-[11px] font-bold text-[var(--muted)] shrink-0 whitespace-nowrap leading-none sm:leading-normal">
                           {t('weightPerItem', currentLanguage)}:
                         </span>
@@ -759,7 +759,7 @@ export function Check({
                                   'min-h-[34px] sm:min-h-[32px] px-1.5 sm:px-2 rounded-lg border text-[11px] sm:text-xs font-bold tabular-nums cursor-pointer transition-colors whitespace-nowrap shrink-0',
                                   active
                                     ? 'bg-[#0284C7] text-white border-sky-300/60'
-                                    : 'bg-[rgba(6,20,42,0.58)] text-[var(--muted)] border-sky-200/24 hover:border-sky-300/55 [.daylight-harbor_&]:bg-white [.daylight-harbor_&]:text-[#334155] [.daylight-harbor_&]:border-[#CBD5E1]'
+                                    : 'bg-white text-slate-700 border-slate-300 hover:border-[#0284C7] dark:bg-[rgba(6,20,42,0.58)] dark:text-[var(--muted)] dark:border-sky-200/24 dark:hover:border-sky-300/55'
                                 )}
                               >
                                 {presetKg} {t('unitKg', currentLanguage)}
@@ -780,7 +780,7 @@ export function Check({
                                 }
                               }}
                               aria-label={`${row.label} ${t('weightPerItem', currentLanguage)}`}
-                              className="w-11 sm:w-14 min-h-[34px] sm:min-h-[32px] px-1 rounded-lg border border-sky-200/30 bg-[rgba(2,10,24,0.72)] text-[var(--fg)] [.daylight-harbor_&]:bg-white [.daylight-harbor_&]:border-[#CBD5E1] text-xs font-mono font-bold text-center tabular-nums"
+                              className="w-11 sm:w-14 min-h-[34px] sm:min-h-[32px] px-1 rounded-lg border border-slate-300 bg-white text-[var(--fg)] dark:border-sky-200/30 dark:bg-[rgba(2,10,24,0.72)] text-xs font-mono font-bold text-center tabular-nums"
                             />
                             <span className="whitespace-nowrap">{t('unitKg', currentLanguage)}</span>
                           </label>
@@ -807,7 +807,7 @@ export function Check({
                                     : idx <= 2
                                     ? 'bg-[#B45309] text-white border-amber-300/60'
                                     : 'bg-[#B91C1C] text-white border-red-300/60'
-                                  : 'bg-[rgba(6,20,42,0.52)] text-[var(--muted)] border-sky-200/22 [.daylight-harbor_&]:bg-white/80 [.daylight-harbor_&]:text-[#334155] [.daylight-harbor_&]:border-[#CBD5E1]'
+                                  : 'bg-white text-slate-700 border-slate-300 dark:bg-[rgba(6,20,42,0.52)] dark:text-[var(--muted)] dark:border-sky-200/22'
                               )}
                             >
                               {t(level.labelKey, currentLanguage)}
@@ -821,10 +821,10 @@ export function Check({
               })}
 
               {/* Custom Gear / Weight Row (±10 kg or direct kg input) */}
-              <div className="flex flex-col gap-2.5 p-3 sm:p-4 rounded-2xl bg-[rgba(6,34,64,0.56)] backdrop-blur-lg border border-dashed border-sky-300/45 [.daylight-harbor_&]:bg-[#F0F9FF] [.daylight-harbor_&]:border-[#0369A1]/50 shadow-sm">
+              <div className="flex flex-col gap-2.5 p-3 sm:p-4 rounded-2xl bg-[#F0F9FF] border border-dashed border-[#0369A1]/50 dark:bg-[rgba(6,34,64,0.56)] dark:backdrop-blur-lg dark:border-sky-300/45 shadow-sm">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
-                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-sky-400/18 text-[#38BDF8] [.daylight-harbor_&]:text-[#0369A1] flex items-center justify-center shrink-0">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-sky-500/15 text-[#0369A1] dark:bg-sky-400/18 dark:text-[#38BDF8] flex items-center justify-center shrink-0">
                       <PackagePlus className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
                     </div>
                     <div className="min-w-0 flex-1">
@@ -846,7 +846,7 @@ export function Check({
                       }}
                       disabled={customWeightKg <= 0}
                       aria-label={`Decrease ${t('customGearWeight', currentLanguage)}`}
-                      className="apple-glass-btn min-h-[44px] px-3.5 rounded-xl bg-red-950/75 border-2 border-red-400/65 text-red-100 [.daylight-harbor_&]:bg-[#FEE2E2] [.daylight-harbor_&]:text-[#7F1D1D] font-extrabold text-sm cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                      className="apple-glass-btn min-h-[44px] px-3.5 rounded-xl bg-[#FEE2E2] border-2 border-[#B91C1C]/70 text-[#7F1D1D] dark:bg-red-950/75 dark:border-red-400/65 dark:text-red-100 font-extrabold text-sm cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                     >
                       −10
                     </button>
@@ -865,7 +865,7 @@ export function Check({
                           }
                         }}
                         aria-label={t('customGearWeight', currentLanguage)}
-                        className="w-20 min-h-[44px] px-2 rounded-xl border border-sky-200/35 bg-[rgba(2,10,24,0.72)] text-[var(--fg)] [.daylight-harbor_&]:bg-white [.daylight-harbor_&]:border-[#CBD5E1] text-base font-mono font-extrabold text-center tabular-nums"
+                        className="w-20 min-h-[44px] px-2 rounded-xl border border-slate-300 bg-white text-[var(--fg)] dark:border-sky-200/35 dark:bg-[rgba(2,10,24,0.72)] text-base font-mono font-extrabold text-center tabular-nums"
                       />
                       <span className="text-xs font-bold text-[var(--muted)]">
                         {t('unitKg', currentLanguage)}
@@ -1170,7 +1170,7 @@ export function Check({
 
               {/* At most 2 Plain-Language Action Tips */}
               {plainTips.length > 0 && (
-                <ul className="space-y-2 m-0 p-3.5 rounded-2xl bg-black/28 border border-white/15 [.daylight-harbor_&]:bg-white/75 [.daylight-harbor_&]:border-black/10 list-none text-sm sm:text-base font-bold">
+                <ul className="space-y-2 m-0 p-3.5 rounded-2xl bg-white/80 border border-slate-900/10 dark:bg-black/28 dark:border-white/15 list-none text-sm sm:text-base font-bold">
                   {plainTips.map((tip, i) => (
                     <li key={i} className="flex items-start gap-2.5">
                       <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5 opacity-90" aria-hidden="true" />
@@ -1233,7 +1233,7 @@ export function Check({
                 onClick={showCalibratePage}
                 className="rounded-2xl"
               >
-                <Activity className="w-5 h-5 text-[#38BDF8] [.daylight-harbor_&]:text-[#0369A1] shrink-0" aria-hidden="true" />
+                <Activity className="w-5 h-5 text-[#0369A1] dark:text-[#38BDF8] shrink-0" aria-hidden="true" />
                 <span>{t('checkRockingWithPhone', currentLanguage)}</span>
               </ActionButton>
             </div>

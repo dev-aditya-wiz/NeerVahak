@@ -128,7 +128,7 @@ export function AppShell({
   neerSlot,
   children,
 }: AppShellProps): ReactNode {
-  const { isNight, daylightHarbor, toggleTheme, toggleDaylightHarbor } = useTheme();
+  const { isNight, toggleTheme } = useTheme();
   const [muted, setMuted] = useState(() => isVoiceMuted());
   const [moreOpen, setMoreOpen] = useState(false);
   const [internalEngineerMode, setInternalEngineerMode] = useState<boolean>(() => {
@@ -206,7 +206,7 @@ export function AppShell({
         <button
           type="button"
           onClick={() => handleNav('home')}
-          className="h-16 px-4 border-b border-white/50 dark:border-white/10 flex items-center gap-2.5 text-left hover:bg-white/30 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+          className="h-16 px-4 border-b border-slate-200/90 dark:border-sky-200/15 flex items-center gap-2.5 text-left hover:bg-sky-50/70 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
         >
           <img
             src="/brand-icon.png"
@@ -217,7 +217,7 @@ export function AppShell({
             <div className="font-extrabold text-base leading-tight tracking-tight truncate">
               {currentLanguage === 'en' ? (
                 <>
-                  <span className="text-[#38BDF8] [.daylight-harbor_&]:text-[#0369A1]">Neer</span>
+                  <span className="text-[#0369A1] dark:text-[#38BDF8]">Neer</span>
                   <span className="text-[var(--fg)]">Vahak</span>
                 </>
               ) : (
@@ -253,7 +253,7 @@ export function AppShell({
                 <Icon
                   className={cn(
                     'w-5 h-5 shrink-0',
-                    active ? 'text-white' : 'text-[#38BDF8] [.daylight-harbor_&]:text-[#075985]'
+                    active ? 'text-white' : 'text-[#0284C7] dark:text-[#38BDF8]'
                   )}
                 />
                 <span className="truncate">{t(item.labelKey, currentLanguage)}</span>
@@ -276,7 +276,7 @@ export function AppShell({
               <MoreHorizontal
                 className={cn(
                   'w-5 h-5 shrink-0',
-                  isMoreActive || moreOpen ? 'text-white' : 'text-[#38BDF8] [.daylight-harbor_&]:text-[#075985]'
+                  isMoreActive || moreOpen ? 'text-white' : 'text-[#0284C7] dark:text-[#38BDF8]'
                 )}
               />
               <span className="truncate">{t('more', currentLanguage)}</span>
@@ -285,10 +285,10 @@ export function AppShell({
         </nav>
 
         {/* Active Boat + Offline Status Footer */}
-        <div className="p-3 border-t border-sky-200/15 [.daylight-harbor_&]:border-[#CBD5E1] space-y-2 shrink-0">
+        <div className="p-3 border-t border-slate-200 dark:border-sky-200/15 space-y-2 shrink-0">
           {selectedBoatName && (
-            <div className="px-3 py-2.5 rounded-xl bg-[rgba(6,20,42,0.58)] border border-sky-200/22 [.daylight-harbor_&]:bg-[#F1F5F9] [.daylight-harbor_&]:border-[#CBD5E1]">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#7DD3FC] [.daylight-harbor_&]:text-[#334155]">
+            <div className="px-3 py-2.5 rounded-xl bg-slate-100/90 border border-slate-200 dark:bg-[rgba(6,20,42,0.58)] dark:border-sky-200/22">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-[#7DD3FC]">
                 {t('yourBoat', currentLanguage)}
               </div>
               <div className="text-sm font-bold text-[var(--fg)] truncate mt-0.5">
@@ -296,13 +296,13 @@ export function AppShell({
               </div>
             </div>
           )}
-          <div className="flex items-center gap-2 px-2 py-1 text-xs font-bold text-[#86EFAC] [.daylight-harbor_&]:text-[#14532D]">
+          <div className="flex items-center gap-2 px-2 py-1 text-xs font-bold text-[#14532D] dark:text-[#86EFAC]">
             {isOnline ? (
               <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             ) : (
-              <WifiOff className="w-4 h-4 shrink-0 text-[#FDE68A] [.daylight-harbor_&]:text-[#B45309]" aria-hidden="true" />
+              <WifiOff className="w-4 h-4 shrink-0 text-[#B45309] dark:text-[#FDE68A]" aria-hidden="true" />
             )}
-            <span className={!isOnline ? 'text-[#FDE68A] [.daylight-harbor_&]:text-[#78350F]' : ''}>
+            <span className={!isOnline ? 'text-[#78350F] dark:text-[#FDE68A]' : ''}>
               {isOnline ? t('offlineReady', currentLanguage) : t('offlineMode', currentLanguage)}
             </span>
           </div>
@@ -389,7 +389,7 @@ export function AppShell({
                 <span className="font-extrabold text-sm tracking-tight truncate hidden min-[420px]:inline">
                   {currentLanguage === 'en' ? (
                     <>
-                      <span className="text-[#38BDF8] [.daylight-harbor_&]:text-[#0369A1]">Neer</span>
+                      <span className="text-[#0369A1] dark:text-[#38BDF8]">Neer</span>
                       <span className="text-[var(--fg)]">Vahak</span>
                     </>
                   ) : (
@@ -405,8 +405,8 @@ export function AppShell({
               </span>
             </div>
 
-            {/* Right: Guide / Steps + Daylight Harbor + Theme + Voice Mute + Language */}
-            <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            {/* Right: Guide / Steps + Single Theme Toggle + Voice Mute + Language */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {onOpenGuide && (
                 <button
                   type="button"
@@ -416,7 +416,7 @@ export function AppShell({
                   }}
                   aria-label="Open Guide / Steps"
                   title={t('guideButton', currentLanguage)}
-                  className="apple-glass-pill min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] px-2 sm:px-3.5 bg-sky-500/18 hover:bg-sky-500/28 border border-sky-300/45 text-[#E0F2FE] [.daylight-harbor_&]:bg-[#E0F2FE] [.daylight-harbor_&]:text-[#0C4A6E] [.daylight-harbor_&]:border-[#075985] inline-flex items-center justify-center gap-1.5 text-sm font-bold cursor-pointer"
+                  className="apple-glass-pill min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] px-2.5 sm:px-3.5 bg-[#E0F2FE] hover:bg-[#BAE6FD] text-[#0C4A6E] border border-[#0284C7]/45 dark:bg-sky-500/18 dark:hover:bg-sky-500/28 dark:border-sky-300/45 dark:text-[#E0F2FE] inline-flex items-center justify-center gap-1.5 text-sm font-bold cursor-pointer"
                 >
                   <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span className="hidden sm:inline">{t('guideButton', currentLanguage)}</span>
@@ -427,38 +427,24 @@ export function AppShell({
                 type="button"
                 onClick={() => {
                   triggerHaptic('TAP');
-                  toggleDaylightHarbor();
-                }}
-                aria-pressed={daylightHarbor}
-                aria-label="Toggle Daylight Harbor Mode"
-                title={daylightHarbor ? 'Switch to Abyssal Ocean Mode' : 'Switch to Daylight Harbor Mode'}
-                className={cn(
-                  'apple-glass-pill min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:px-3 border inline-flex items-center justify-center gap-1.5 text-xs font-bold cursor-pointer',
-                  daylightHarbor
-                    ? 'bg-[#FEF3C7] text-[#78350F] border-[#B45309]'
-                    : 'bg-[rgba(6,20,42,0.58)] text-[#F0F9FF] border-sky-200/30 hover:border-sky-300/60'
-                )}
-              >
-                <Sun className={cn('w-4 h-4 shrink-0', daylightHarbor ? 'text-[#B45309]' : 'text-[#FCD34D]')} aria-hidden="true" />
-                <span className="hidden xl:inline">{daylightHarbor ? 'Abyssal' : 'Sun Mode'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('TAP');
                   toggleTheme();
                 }}
+                data-testid="theme-toggle"
                 aria-label={isNight ? 'Switch to Daylight Mode' : 'Switch to Night/Dawn Mode'}
-                title={isNight ? 'Switch to Daylight Mode' : 'Switch to Night/Dawn Mode'}
-                className="apple-glass-pill min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] sm:px-3 bg-[rgba(6,20,42,0.58)] hover:bg-[rgba(12,34,68,0.75)] border border-sky-200/30 text-[#F0F9FF] [.daylight-harbor_&]:bg-white [.daylight-harbor_&]:text-[#0F172A] [.daylight-harbor_&]:border-[#94A3B8] inline-flex items-center justify-center gap-1.5 text-sm font-bold cursor-pointer"
+                title={isNight ? 'Switch to Daylight Harbor' : 'Switch to Abyssal Night'}
+                className={cn(
+                  'apple-glass-pill min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:px-3.5 border inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold cursor-pointer shadow-sm',
+                  isNight
+                    ? 'bg-[#061832]/85 hover:bg-[#0B2347]/90 border-sky-300/30 text-[#F0F9FF] backdrop-blur-md'
+                    : 'bg-white/95 hover:bg-amber-50 border-slate-300 text-[#0B1B2B]'
+                )}
               >
                 {isNight ? (
-                  <Sun className="w-4 h-4 sm:w-5 sm:h-5 text-[#FCD34D]" aria-hidden="true" />
+                  <Sun className="w-4 h-4 text-[#FCD34D] shrink-0" aria-hidden="true" />
                 ) : (
-                  <Moon className="w-4 h-4 sm:w-5 sm:h-5 text-[#7DD3FC] [.daylight-harbor_&]:text-[#075985]" aria-hidden="true" />
+                  <Moon className="w-4 h-4 text-[#0369A1] shrink-0" aria-hidden="true" />
                 )}
-                <span className="hidden xl:inline">{isNight ? t('nightMode', currentLanguage) : t('dayMode', currentLanguage)}</span>
+                <span className="hidden lg:inline">{isNight ? 'Daylight' : 'Abyssal Night'}</span>
               </button>
 
               <button
@@ -471,16 +457,16 @@ export function AppShell({
                 aria-label={muted ? 'Unmute voice alerts' : 'Mute voice alerts'}
                 title={muted ? 'Unmute voice alerts' : 'Mute voice alerts'}
                 className={cn(
-                  'apple-glass-pill min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] sm:px-3 border inline-flex items-center justify-center gap-1.5 text-sm font-bold cursor-pointer',
+                  'apple-glass-pill min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:px-3 border inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-bold cursor-pointer shadow-sm',
                   muted
-                    ? 'bg-red-950/75 border-red-400/60 text-red-100 [.daylight-harbor_&]:bg-[#FEE2E2] [.daylight-harbor_&]:text-[#7F1D1D] [.daylight-harbor_&]:border-[#B91C1C]'
-                    : 'bg-[rgba(6,20,42,0.58)] hover:bg-[rgba(12,34,68,0.75)] border-sky-200/30 text-[#F0F9FF] [.daylight-harbor_&]:bg-white [.daylight-harbor_&]:text-[#0F172A] [.daylight-harbor_&]:border-[#94A3B8]'
+                    ? 'bg-[#FEE2E2] text-[#7F1D1D] border-[#B91C1C] dark:bg-red-950/75 dark:border-red-400/60 dark:text-red-100'
+                    : 'bg-white/95 hover:bg-sky-50 text-[#0B1B2B] border-slate-300 dark:bg-[#061832]/85 dark:hover:bg-[#0B2347]/90 dark:border-sky-300/30 dark:text-[#F0F9FF] dark:backdrop-blur-md'
                 )}
               >
                 {muted ? (
-                  <VolumeX className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" aria-hidden="true" />
+                  <VolumeX className="w-4 h-4 shrink-0" aria-hidden="true" />
                 ) : (
-                  <Volume2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 text-[#38BDF8] [.daylight-harbor_&]:text-[#075985]" aria-hidden="true" />
+                  <Volume2 className="w-4 h-4 shrink-0 text-[#0284C7] dark:text-[#38BDF8]" aria-hidden="true" />
                 )}
                 <span className="hidden xl:inline">{muted ? t('voiceMuted', currentLanguage) : t('voiceOn', currentLanguage)}</span>
               </button>
@@ -505,7 +491,7 @@ export function AppShell({
           <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-sm text-[var(--muted)]">
             <div className="flex items-start gap-2">
               <AlertCircle
-                className="w-4 h-4 text-[#FCD34D] [.daylight-harbor_&]:text-[#B45309] shrink-0 mt-0.5"
+                className="w-4 h-4 text-[#B45309] dark:text-[#FCD34D] shrink-0 mt-0.5"
                 aria-hidden="true"
               />
               <span>
@@ -520,14 +506,14 @@ export function AppShell({
                   <button
                     type="button"
                     onClick={() => handleNav('about')}
-                    className="min-h-[44px] px-3 rounded-lg hover:bg-sky-400/12 text-[#38BDF8] [.daylight-harbor_&]:text-[#075985] cursor-pointer"
+                    className="min-h-[44px] px-3 rounded-lg hover:bg-sky-500/10 text-[#0369A1] dark:text-[#38BDF8] cursor-pointer"
                   >
                     {t('about', currentLanguage)}
                   </button>
                   <button
                     type="button"
                     onClick={() => handleNav('contact')}
-                    className="min-h-[44px] px-3 rounded-lg hover:bg-sky-400/12 text-[#38BDF8] [.daylight-harbor_&]:text-[#075985] cursor-pointer"
+                    className="min-h-[44px] px-3 rounded-lg hover:bg-sky-500/10 text-[#0369A1] dark:text-[#38BDF8] cursor-pointer"
                   >
                     {t('contact', currentLanguage)}
                   </button>
@@ -542,7 +528,7 @@ export function AppShell({
                   'apple-glass-pill min-h-[44px] px-3.5 py-1.5 text-xs font-bold border inline-flex items-center gap-1.5 cursor-pointer transition-colors',
                   engineerMode
                     ? 'bg-[#0284C7] text-white border-sky-300/60 shadow-[0_0_18px_-6px_rgba(56,189,248,0.5)]'
-                    : 'bg-[rgba(6,20,42,0.58)] text-[#CBD5E1] border-sky-200/28 hover:border-sky-300/55 [.daylight-harbor_&]:bg-white [.daylight-harbor_&]:text-[#334155] [.daylight-harbor_&]:border-[#CBD5E1]'
+                    : 'bg-white text-slate-700 border-slate-300 hover:border-[#0284C7] dark:bg-[rgba(6,20,42,0.58)] dark:text-[#CBD5E1] dark:border-sky-200/28 dark:hover:border-sky-300/55'
                 )}
               >
                 <Wrench className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -552,7 +538,7 @@ export function AppShell({
                     'px-1.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase leading-none',
                     engineerMode
                       ? 'bg-white/25 text-white'
-                      : 'bg-sky-400/15 text-[#7DD3FC] [.daylight-harbor_&]:bg-[#E2E8F0] [.daylight-harbor_&]:text-[#475569]'
+                      : 'bg-slate-200 text-slate-700 dark:bg-sky-400/15 dark:text-[#7DD3FC]'
                   )}
                 >
                   {engineerMode ? t('engineerModeOn', currentLanguage) : t('engineerModeOff', currentLanguage)}

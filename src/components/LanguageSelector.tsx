@@ -17,12 +17,12 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
     <div
       className={
         compact
-          ? 'apple-glass-pill relative inline-flex items-center gap-1 sm:gap-1.5 shrink-0 min-h-[40px] sm:min-h-[44px] px-2 sm:px-3 bg-[#FFFFFF] dark:bg-[#1B2F48] hover:bg-[#F1F5F9] dark:hover:bg-[#263B54] text-[#0F172A] dark:text-[#F8FAFC] border-[1.5px] border-[#94A3B8] dark:border-[#3B5575] focus-within:ring-[3px] focus-within:ring-[#075985] dark:focus-within:ring-[#7DD3FC]'
-          : 'apple-glass-pill relative inline-flex items-center gap-2 shrink-0 min-h-[48px] pl-3.5 pr-3 bg-[#FFFFFF] dark:bg-[#1B2F48] hover:bg-[#F1F5F9] dark:hover:bg-[#263B54] text-[#0F172A] dark:text-[#F8FAFC] border-[1.5px] border-[#94A3B8] dark:border-[#3B5575] focus-within:ring-[3px] focus-within:ring-[#075985] dark:focus-within:ring-[#7DD3FC]'
+          ? 'apple-glass-pill relative inline-flex items-center gap-1 sm:gap-1.5 shrink-0 min-h-[40px] sm:min-h-[44px] px-2 sm:px-3 bg-white/95 hover:bg-sky-50 text-[#0B1B2B] border border-slate-300 dark:bg-[#061832]/85 dark:hover:bg-[#0B2347]/90 dark:text-[#F0F9FF] dark:border-sky-300/30 dark:backdrop-blur-md shadow-sm focus-within:ring-[3px] focus-within:ring-[#0284C7] dark:focus-within:ring-[#38BDF8]'
+          : 'apple-glass-pill relative inline-flex items-center gap-2 shrink-0 min-h-[48px] pl-3.5 pr-3 bg-white/95 hover:bg-sky-50 text-[#0B1B2B] border border-slate-300 dark:bg-[#061832]/85 dark:hover:bg-[#0B2347]/90 dark:text-[#F0F9FF] dark:border-sky-300/30 dark:backdrop-blur-md shadow-sm focus-within:ring-[3px] focus-within:ring-[#0284C7] dark:focus-within:ring-[#38BDF8]'
       }
     >
       <Globe
-        className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#075985] dark:text-[#7DD3FC] pointer-events-none shrink-0"
+        className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#0284C7] dark:text-[#38BDF8] pointer-events-none shrink-0"
         aria-hidden="true"
       />
       <select
@@ -39,14 +39,14 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
           <option
             key={lang.code}
             value={lang.code}
-            className="bg-[#FFFFFF] dark:bg-[#132236] text-[#0F172A] dark:text-[#F8FAFC]"
+            className="bg-white text-[#0B1B2B] dark:bg-[#061832] dark:text-[#F0F9FF]"
           >
             {lang.nativeName}
           </option>
         ))}
       </select>
       <ChevronDown
-        className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#334155] dark:text-[#CBD5E1] pointer-events-none absolute right-1.5 sm:right-2 shrink-0"
+        className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-600 dark:text-sky-200/80 pointer-events-none absolute right-1.5 sm:right-2 shrink-0"
         aria-hidden="true"
       />
     </div>

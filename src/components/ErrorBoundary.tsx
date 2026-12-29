@@ -77,16 +77,16 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       }
 
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#020814] [.daylight-harbor_&]:bg-[#EEF6FB] text-[var(--fg)] p-6">
-          <div className="max-w-md w-full rounded-3xl border border-sky-200/30 bg-[rgba(6,20,42,0.82)] backdrop-blur-xl [.daylight-harbor_&]:bg-white [.daylight-harbor_&]:border-[#CBD5E1] p-6 text-center space-y-4 shadow-2xl">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-red-500/20 border border-red-400/50 flex items-center justify-center text-red-300 [.daylight-harbor_&]:text-[#B91C1C]">
+        <div className="min-h-screen flex items-center justify-center bg-[#EBF6FD] dark:bg-[#020814] text-[var(--fg)] p-6">
+          <div className="max-w-md w-full rounded-3xl border border-slate-300 bg-white dark:border-sky-200/30 dark:bg-[rgba(6,20,42,0.82)] dark:backdrop-blur-xl p-6 text-center space-y-4 shadow-2xl">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-red-100 border border-red-300 flex items-center justify-center text-[#B91C1C] dark:bg-red-500/20 dark:border-red-400/50 dark:text-red-300">
               <ShieldAlert className="w-6 h-6" aria-hidden="true" />
             </div>
             <h2 className="text-xl font-extrabold m-0">Something went wrong</h2>
             <p className="text-sm text-[var(--muted)] m-0">
               {this.state.errorMessage}
             </p>
-            <p className="text-xs text-sky-200/75 [.daylight-harbor_&]:text-[#475569] m-0">
+            <p className="text-xs text-slate-600 dark:text-sky-200/75 m-0">
               Your selected boat and language will be preserved.
             </p>
             <button

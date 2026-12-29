@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#F8FAFC" />
+    <meta name="theme-color" content="#020814" />
     <meta name="description" content="Prevent capsizing of traditional Indian fishing craft - NeerVahak Vessel Stability Calculator" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
@@ -18,10 +18,14 @@
     <script>
       (function () {
         try {
-          if (localStorage.getItem('neervahak_theme') === 'night') {
+          var saved = localStorage.getItem('neervahak_theme');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (saved === 'daylight') {
+            document.documentElement.classList.remove('dark');
+            if (meta) meta.setAttribute('content', '#EBF6FD');
+          } else {
             document.documentElement.classList.add('dark');
-            var meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.setAttribute('content', '#0B1522');
+            if (meta) meta.setAttribute('content', '#020814');
           }
         } catch (e) {}
       })();

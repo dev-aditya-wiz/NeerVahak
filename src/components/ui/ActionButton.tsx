@@ -21,7 +21,7 @@ const VARIANT_MAP = {
   secondary:
     'apple-glass-btn-surface',
   outline:
-    'bg-[rgba(6,20,42,0.58)] text-[#F0F9FF] border border-sky-200/35 backdrop-blur-md hover:border-sky-300/70 hover:bg-[rgba(10,34,68,0.72)] [.daylight-harbor_&]:bg-white [.daylight-harbor_&]:text-[#0F172A] [.daylight-harbor_&]:border-[#94A3B8] shadow-sm',
+    'bg-white/95 text-[#0B1B2B] border border-slate-300 hover:bg-sky-50 hover:border-[#0284C7] dark:bg-[rgba(6,20,42,0.58)] dark:text-[#F0F9FF] dark:border-sky-200/35 dark:backdrop-blur-md dark:hover:border-sky-300/70 dark:hover:bg-[rgba(10,34,68,0.72)] shadow-sm',
   safe:
     'bg-[#15803D] text-white border border-emerald-300/50 hover:bg-[#166534] active:bg-[#14532D] shadow-[0_0_20px_-6px_rgba(34,197,94,0.45)]',
   caution:

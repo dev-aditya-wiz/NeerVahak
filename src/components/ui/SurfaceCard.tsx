@@ -76,7 +76,7 @@ export function SurfaceCard({
       {...rest}
     >
       {hasHeader && (
-        <div className="flex flex-wrap items-start justify-between gap-3 mb-4 pb-3 border-b border-sky-200/15 [.daylight-harbor_&]:border-slate-900/10">
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-4 pb-3 border-b border-slate-200 dark:border-sky-200/15">
           <div className="flex items-start gap-2.5 min-w-0">
             {icon && <div className="shrink-0 mt-0.5">{icon}</div>}
             <div className="min-w-0">

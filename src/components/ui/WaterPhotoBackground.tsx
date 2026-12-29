@@ -73,9 +73,9 @@ export function WaterPhotoBackground(): ReactNode {
   return (
     <div
       aria-hidden="true"
-      className="no-print pointer-events-none fixed inset-0 z-0 overflow-hidden select-none bg-[#020814]"
+      className="no-print pointer-events-none fixed inset-0 z-0 overflow-hidden select-none bg-[#EBF6FD] dark:bg-[#020814] transition-colors duration-300"
     >
-      {/* Parallax + Slow Tidal Drift Abyssal Maritime Hero Backdrop */}
+      {/* Parallax + Slow Tidal Drift Atmospheric Maritime Hero Backdrop */}
       <div
         ref={layerRef}
         className="absolute -inset-6 will-change-transform"
@@ -87,17 +87,17 @@ export function WaterPhotoBackground(): ReactNode {
           src="/bg/ocean-hero-bg.webp"
           alt=""
           decoding="async"
-          className="h-full w-full object-cover object-center neervahak-water-drift opacity-72 transition-opacity duration-500 [.daylight-harbor_&]:opacity-25 [.daylight-harbor_&]:brightness-125"
+          className="h-full w-full object-cover object-center neervahak-water-drift opacity-20 brightness-125 saturate-75 dark:opacity-72 dark:brightness-100 dark:saturate-100 transition-opacity duration-500"
         />
         {/* Hidden legacy asset reference retained for offline test compatibility */}
         <img src="/ppt-background.webp" alt="" className="hidden" />
       </div>
 
       {/* Subtle GPU-Composited Water-Caustic Shimmer */}
-      <div className="absolute inset-0 neervahak-caustic-sheen opacity-65 mix-blend-screen [.daylight-harbor_&]:opacity-20" />
+      <div className="absolute inset-0 neervahak-caustic-sheen opacity-25 dark:opacity-65 mix-blend-multiply dark:mix-blend-screen transition-opacity duration-500" />
 
-      {/* Drifting Bioluminescent Depth Particles (prefers-reduced-motion safe) */}
-      <div className="absolute inset-0 overflow-hidden [.daylight-harbor_&]:hidden">
+      {/* Drifting Bioluminescent Depth Particles (Abyssal Night only, prefers-reduced-motion safe) */}
+      <div className="hidden dark:block absolute inset-0 overflow-hidden">
         {DEPTH_PARTICLES.map((p, idx) => (
           <span
             key={idx}
@@ -117,8 +117,8 @@ export function WaterPhotoBackground(): ReactNode {
         ))}
       </div>
 
-      {/* Dark Radial Center Vignette (preserves side compass/anchor/nets & crisp center contrast) */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_56%_at_50%_38%,rgba(2,8,20,0.62)_0%,rgba(2,10,24,0.46)_55%,rgba(2,8,20,0.88)_100%)] [.daylight-harbor_&]:bg-[linear-gradient(180deg,rgba(238,246,251,0.88)_0%,rgba(226,240,249,0.92)_100%)]" />
+      {/* Daylight Harbor Sunlit Coastal Wash vs Abyssal Night Radial Vignette */}
+      <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(235,246,253,0.84)_0%,rgba(248,252,255,0.92)_100%)] dark:bg-[radial-gradient(ellipse_62%_56%_at_50%_38%,rgba(2,8,20,0.62)_0%,rgba(2,10,24,0.46)_55%,rgba(2,8,20,0.88)_100%)]" />
     </div>
   );
 }
