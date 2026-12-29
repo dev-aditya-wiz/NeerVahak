@@ -933,4 +933,36 @@ describe('Empty-Boat Safety & Realistic Stability Progression', () => {
     expect(Math.abs(result.staticHeelDeg ?? 0)).toBeGreaterThan(15);
     expect(result.verdict).toBe('danger');
   });
+
+  it('never turns green or produces positive GM under extreme impossible overloads', () => {
+    const allBoats = boatsData.boats as unknown as BoatSpec[];
+    const extremeLoad: LoadState = {
+      items: [
+        {
+          id: 'overload_1',
+          type: 'catch',
+          name: 'Extreme overload',
+          count: 1000,
+          weightPerUnit: 50,
+          totalWeight: 50000,
+          position: { x: 0, y: 0, z: 0 },
+        },
+      ],
+      totalWeight: 50000,
+      totalCatchWeight: 50000,
+      totalCrewWeight: 0,
+      totalFuelWeight: 0,
+      totalGearWeight: 0,
+      totalIceWeight: 0,
+      freeSurfaceOptions: { looseCatchOnDeck: false, bilgeWaterDepthCm: 0 },
+    };
+
+    for (const boat of allBoats) {
+      const result = calculatePhysics(boat, extremeLoad);
+      expect(result.verdict, `${boat.id} must be danger at 50,000 kg`).toBe('danger');
+      expect(result.GM, `${boat.id} GM must collapse <= 0 when swamped`).toBeLessThanOrEqual(0);
+      expect(result.wolfson?.wolfsonZone, `${boat.id} wolfsonZone must be red`).toBe('red');
+      expect(result.rollPeriod, `${boat.id} rollPeriod must be Infinity when GM <= 0`).toBe(Infinity);
+    }
+  });
 });

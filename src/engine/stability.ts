@@ -457,10 +457,13 @@ export function calculatePhysics(boat: BoatSpec, load: LoadState): PhysicsResult
   // Molded depth & remaining freeboard
   const depth = boat.depth ?? boat.T * 1.5;
   const freeboard = Math.max(0, depth - effectiveDraft);
+  const isSwamped = effectiveDraft >= depth;
+  const overloadDepthM = Math.max(0, effectiveDraft - depth);
 
-  // Hydrostatic calculations at effective draft
-  const KB = calculateKB(effectiveDraft, boat.Cb);
-  const BM = calculateBM(boat.L, boat.B, effectiveDraft, boat.Cb, boat.Cwp);
+  // Hydrostatic calculations capped at molded depth so KB cannot grow unboundedly underwater
+  const hydrostaticDraft = Math.min(effectiveDraft, depth);
+  const KB = calculateKB(hydrostaticDraft, boat.Cb);
+  const BM = calculateBM(boat.L, boat.B, hydrostaticDraft, boat.Cb, boat.Cwp);
   const secondMomentWaterplane = calculateSecondMomentWaterplane(boat.L, boat.B, boat.Cwp);
 
   // Free-surface correction
@@ -468,7 +471,9 @@ export function calculatePhysics(boat: BoatSpec, load: LoadState): PhysicsResult
 
   // Weight calculations (KG rises by FSE virtual rise, reducing GM before GZ & verdict)
   const KG = calculateKG(load.items, boat.KG_base, lightshipDisplacement, freeSurfaceCorrection);
-  const GM = calculateGM(KB, BM, KG);
+  const rawGM = calculateGM(KB, BM, KG);
+  // Once hull is swamped (effectiveDraft >= depth), reserve buoyancy is gone and GM collapses <= 0
+  const GM = isSwamped ? Math.min(-0.05, rawGM - overloadDepthM * 1.5 - 0.15) : rawGM;
 
   // GZ Curve
   const GZCurve = calculateGZCurve(GM, BM);
@@ -497,10 +502,10 @@ export function calculatePhysics(boat: BoatSpec, load: LoadState): PhysicsResult
   const staticHeelDeg = Math.max(-45, Math.min(45, (rawHeelRad * 180) / Math.PI));
   const absHeelDeg = Math.abs(staticHeelDeg);
 
-  // Verdict (without sensor fusion), factoring freeboard loss & excessive static heel
+  // Verdict (without sensor fusion), factoring swamping, freeboard loss & excessive static heel
   const baseVerdict = getVerdict(GM, boat.GM_safe, boat.GM_caution);
   let finalVerdict = baseVerdict.level;
-  if (GM <= 0 || wolfson.wolfsonZone === 'red' || absHeelDeg > 15) {
+  if (isSwamped || GM <= 0 || !Number.isFinite(GM) || wolfson.wolfsonZone === 'red' || absHeelDeg > 15) {
     finalVerdict = 'danger';
   } else if (absHeelDeg > 8 && finalVerdict === 'safe') {
     finalVerdict = 'caution';

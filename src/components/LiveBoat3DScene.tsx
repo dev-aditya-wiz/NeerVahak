@@ -9,7 +9,7 @@
 
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, Lightformer, OrbitControls, PerspectiveCamera } from '@react-three/drei';
+import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import * as THREE from 'three';
 import type { BoatSpec, LoadState, PhysicsResult } from '../engine/types';
@@ -586,34 +586,8 @@ export function LiveBoat3DScene({
 
       <SkyDome isNight={isNight} />
 
-      {/* Offline procedural HDR reflections — zero CDN calls */}
-      <Environment resolution={256} frames={1}>
-        <Lightformer
-          form="ring"
-          intensity={isNight ? 0.6 : 1.8}
-          color={isNight ? '#60a5fa' : '#e0f2fe'}
-          position={[0, 10, 0]}
-          rotation={[Math.PI / 2, 0, 0]}
-          scale={18}
-        />
-        <Lightformer
-          form="circle"
-          intensity={isNight ? 1.2 : 3.2}
-          color={isNight ? '#bae6fd' : '#fff7ed'}
-          position={[12, 8, -10]}
-          scale={6}
-        />
-        <Lightformer
-          form="rect"
-          intensity={isNight ? 0.35 : 0.9}
-          color={isNight ? '#0c4a6e' : '#0284c7'}
-          position={[0, -6, 0]}
-          rotation={[-Math.PI / 2, 0, 0]}
-          scale={[28, 28, 1]}
-        />
-      </Environment>
-
-      {/* Studio-grade coastal lighting rig */}
+      {/* Studio-grade coastal lighting rig (Safari/WebGL2 safe, zero PMREM crash) */}
+      <ambientLight intensity={isNight ? 0.45 : 0.72} color={isNight ? '#93c5fd' : '#f0f9ff'} />
       <hemisphereLight
         args={[isNight ? '#7dd3fc' : '#e0f2fe', isNight ? '#082f49' : '#0f5c78', isNight ? 0.55 : 0.95]}
       />

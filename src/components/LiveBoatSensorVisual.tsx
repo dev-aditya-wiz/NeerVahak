@@ -19,6 +19,7 @@ import { triggerHaptic } from '../utils/accessibility';
 import { useTheme } from '../hooks/useTheme';
 import { VerdictIcon } from './ui/StabilityGauge';
 import { ErrorBoundary } from './ErrorBoundary';
+import { getBoat3DImageUrl, getLocalizedBoatName } from './Boat3DViewer';
 
 const LazyLiveBoat3DScene = lazy(() =>
   import('./LiveBoat3DScene').then((m) => ({ default: m.LiveBoat3DScene }))
@@ -63,31 +64,68 @@ function VectorHullFallback({
   tiltDeg: number;
   freeboardRatio: number;
 }): ReactNode {
-  const hullColor =
+  const imgSrc = getBoat3DImageUrl(boat);
+  const boatName = getLocalizedBoatName(boat, 'en');
+  // Seat hull firmly IN the water (never floating in sky): higher load sinks deeper into water
+  const sinkPx = Math.round(4 + (1 - freeboardRatio) * 26);
+  const waterHeightPct = Math.round(42 + (1 - freeboardRatio) * 14);
+  const glowClass =
     physics.verdict === 'safe'
-      ? '#0369A1'
+      ? 'from-emerald-400/20'
       : physics.verdict === 'caution'
-      ? '#B45309'
-      : '#B91C1C';
-  const sinkPx = Math.round(14 - freeboardRatio * 18);
+      ? 'from-amber-400/25'
+      : 'from-rose-500/30';
 
   return (
-    <div className="relative w-full h-full flex items-center justify-center bg-gradient-to-b from-[#0284C7]/20 via-[#E0F2FE] to-[#0369A1]/45 dark:from-[#0B1522] dark:via-[#10243B] dark:to-[#082F49] overflow-hidden">
-      <svg
-        viewBox="0 0 320 120"
-        className="w-64 h-28 relative z-10 transition-transform duration-300 ease-out"
+    <div className="relative w-full h-full flex items-end justify-center bg-gradient-to-b from-[#0ea5e9]/30 via-[#bae6fd]/75 to-[#0369a1]/85 dark:from-[#071426] dark:via-[#0f2942] dark:to-[#082f49] overflow-hidden">
+      {/* Subtle coastal sun/status glow */}
+      <div
+        aria-hidden="true"
+        className={cn('pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,var(--tw-gradient-from),transparent_65%)]', glowClass)}
+      />
+
+      {/* Back ocean horizon layer behind hull */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-b from-[#0284c7]/65 via-[#0369a1]/85 to-[#0c4a6e]/95 border-t border-white/55"
+      />
+
+      {/* Boat seated directly on/in the waterline */}
+      <div
+        className="relative z-10 w-full max-w-[300px] px-4 mb-[20%] flex items-center justify-center transition-transform duration-300 ease-out"
         style={{ transform: `translateY(${sinkPx}px) rotate(${tiltDeg.toFixed(1)}deg)` }}
-        aria-label={boat.name}
       >
-        <path
-          d="M52,54 L268,54 L240,94 Q160,110 80,94 Z"
-          fill={hullColor}
-          stroke="#0F172A"
-          strokeWidth="2.5"
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 w-[78%] h-5 rounded-full bg-[#082f49]/55 blur-md"
         />
-        <rect x="48" y="48" width="224" height="7" rx="3" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.5" />
-      </svg>
-      <div className="absolute inset-x-0 bottom-0 h-[34%] bg-gradient-to-b from-[#0284C7]/45 to-[#0369A1]/80 border-t border-white/50" />
+        <img
+          src={imgSrc}
+          alt={boatName}
+          draggable={false}
+          className="relative z-10 w-full max-h-[145px] sm:max-h-[175px] object-contain drop-shadow-[0_10px_18px_rgba(2,44,76,0.45)]"
+        />
+      </div>
+
+      {/* Foreground translucent wave layer lapping lower keel so hull is grounded in water */}
+      <div
+        aria-hidden="true"
+        style={{ height: `${Math.min(54, Math.max(28, waterHeightPct - 12))}%` }}
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#075985]/80 via-[#0284c7]/45 to-transparent transition-all duration-300"
+      >
+        <svg
+          viewBox="0 0 800 32"
+          preserveAspectRatio="none"
+          className="absolute -top-2 left-0 w-full h-4 opacity-75"
+        >
+          <path
+            d="M0,18 Q100,6 200,18 T400,18 T600,18 T800,18"
+            fill="none"
+            stroke="rgba(224,242,254,0.85)"
+            strokeWidth="2.5"
+          />
+        </svg>
+      </div>
     </div>
   );
 }

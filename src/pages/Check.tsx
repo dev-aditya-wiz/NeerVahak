@@ -110,6 +110,14 @@ const DEFAULT_UNIT_WEIGHTS: Record<UnitAdjustableType, number> = {
   ice: 25,
 };
 
+const MAX_ITEM_COUNTS: Record<'crew' | 'catch' | 'ice' | 'fuel' | 'gear', number> = {
+  crew: 30,
+  catch: 120,
+  ice: 60,
+  fuel: 40,
+  gear: 50,
+};
+
 function recomputeLoadTotals(items: LoadState['items']) {
   const totals = {
     totalWeight: 0,
@@ -307,8 +315,9 @@ export function Check({
 
     if (delta < 0 && (!existing || existing.count <= 0)) return;
 
+    const maxCount = MAX_ITEM_COUNTS[typeId];
     if (existing) {
-      existing.count = Math.max(0, existing.count + delta);
+      existing.count = Math.max(0, Math.min(maxCount, existing.count + delta));
       if (typeId === 'crew' || typeId === 'catch' || typeId === 'ice') {
         existing.weightPerUnit = unitWeights[typeId];
       }
@@ -317,14 +326,15 @@ export function Check({
         existing.position.y = ZONE_MAP[deckZone];
       }
     } else if (delta > 0) {
+      const count = Math.min(maxCount, delta);
       const weightPerUnit = getDefaultWeight(typeId);
       items.push({
         id: `${typeId}_${Date.now()}`,
         type: typeId,
         name: getLabel(typeId),
-        count: delta,
+        count,
         weightPerUnit,
-        totalWeight: delta * weightPerUnit,
+        totalWeight: count * weightPerUnit,
         position: { x: 0, y: ZONE_MAP[deckZone], z: 0 },
       });
     }
@@ -1176,24 +1186,24 @@ export function Check({
                       ? 'caution'
                       : 'danger'
                   }
-                  size="lg"
+                  size="md"
                   fullWidth
                   onClick={handleHearResult}
-                  className="min-h-[56px] rounded-2xl border-2 border-white/50"
+                  className="min-h-[52px] px-3 rounded-2xl border-2 border-white/50 text-sm font-extrabold"
                 >
-                  <Volume2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-                  <span>{t('hearResult', currentLanguage)}</span>
+                  <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">{t('hearResult', currentLanguage)}</span>
                 </ActionButton>
 
                 <ActionButton
                   variant="secondary"
-                  size="lg"
+                  size="md"
                   fullWidth
                   onClick={() => void handleShareSafetyCheck()}
-                  className="min-h-[56px] rounded-2xl bg-white/90 dark:bg-[#0F1C2E]/90 text-[#0F172A] dark:text-[#F8FAFC] border-2 border-white/60"
+                  className="min-h-[52px] px-3 rounded-2xl bg-white/95 dark:bg-[#0F1C2E]/95 text-[#0F172A] dark:text-[#F8FAFC] border-2 border-white/70 text-sm font-extrabold"
                 >
-                  <Share2 className="w-5 h-5 shrink-0" aria-hidden="true" />
-                  <span>
+                  <Share2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="truncate">
                     {shareFeedback
                       ? t('shareCopied', currentLanguage)
                       : t('shareSafetyCheck', currentLanguage)}
