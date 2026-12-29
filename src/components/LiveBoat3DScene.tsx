@@ -63,23 +63,16 @@ const SKY_FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
-function SkyDome({ isNight }: { isNight: boolean }): ReactNode {
+function SkyDome(): ReactNode {
   const uniforms = useMemo(
     () => ({
-      uTopColor: { value: new THREE.Color(isNight ? '#010712' : '#0f4c75') },
-      uHorizonColor: { value: new THREE.Color(isNight ? '#062844' : '#7dd3fc') },
-      uSunColor: { value: new THREE.Color(isNight ? '#38bdf8' : '#fff5d6') },
-      uSunDir: { value: new THREE.Vector3(0.56, isNight ? 0.28 : 0.36, -0.74) },
+      uTopColor: { value: new THREE.Color('#0c5482') },
+      uHorizonColor: { value: new THREE.Color('#8be0ff') },
+      uSunColor: { value: new THREE.Color('#fff7d6') },
+      uSunDir: { value: new THREE.Vector3(0.56, 0.36, -0.74) },
     }),
-    [isNight]
+    []
   );
-
-  useEffect(() => {
-    uniforms.uTopColor.value.set(isNight ? '#010712' : '#0f4c75');
-    uniforms.uHorizonColor.value.set(isNight ? '#062844' : '#7dd3fc');
-    uniforms.uSunColor.value.set(isNight ? '#38bdf8' : '#fff5d6');
-    uniforms.uSunDir.value.set(0.56, isNight ? 0.28 : 0.36, -0.74);
-  }, [isNight, uniforms]);
 
   return (
     <mesh>
@@ -237,11 +230,9 @@ const OCEAN_FRAGMENT_SHADER = /* glsl */ `
 
 function RealisticOcean({
   boat,
-  isNight,
   reducedMotion,
 }: {
   boat: BoatSpec;
-  isNight: boolean;
   reducedMotion: boolean;
 }): ReactNode {
   const matRef = useRef<THREE.ShaderMaterial>(null);
@@ -252,12 +243,12 @@ function RealisticOcean({
       uTime: { value: 0 },
       uWaveAmp: { value: waveAmp },
       uHullHalf: { value: new THREE.Vector2(boat.L * 0.46, boat.B * 0.46) },
-      uDeepColor: { value: new THREE.Color(isNight ? '#020c1b' : '#032541') },
-      uMidColor: { value: new THREE.Color(isNight ? '#064e5e' : '#0a6d7a') },
-      uShallowColor: { value: new THREE.Color(isNight ? '#22d3ee' : '#38bdf8') },
-      uHorizonColor: { value: new THREE.Color(isNight ? '#062844' : '#7dd3fc') },
-      uSunColor: { value: new THREE.Color(isNight ? '#bae6fd' : '#fff7dc') },
-      uSunDir: { value: new THREE.Vector3(0.56, isNight ? 0.28 : 0.36, -0.74) },
+      uDeepColor: { value: new THREE.Color('#084c78') },
+      uMidColor: { value: new THREE.Color('#0d849c') },
+      uShallowColor: { value: new THREE.Color('#38bdf8') },
+      uHorizonColor: { value: new THREE.Color('#8be0ff') },
+      uSunColor: { value: new THREE.Color('#fff7d6') },
+      uSunDir: { value: new THREE.Vector3(0.56, 0.36, -0.74) },
       uIsCoracle: { value: boat.id === 'coracle' ? 1.0 : 0.0 },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -268,13 +259,13 @@ function RealisticOcean({
     uniforms.uWaveAmp.value = waveAmp;
     uniforms.uHullHalf.value.set(boat.L * 0.46, boat.B * 0.46);
     uniforms.uIsCoracle.value = boat.id === 'coracle' ? 1.0 : 0.0;
-    uniforms.uDeepColor.value.set(isNight ? '#020c1b' : '#032541');
-    uniforms.uMidColor.value.set(isNight ? '#064e5e' : '#0a6d7a');
-    uniforms.uShallowColor.value.set(isNight ? '#22d3ee' : '#38bdf8');
-    uniforms.uHorizonColor.value.set(isNight ? '#062844' : '#7dd3fc');
-    uniforms.uSunColor.value.set(isNight ? '#bae6fd' : '#fff7dc');
-    uniforms.uSunDir.value.set(0.56, isNight ? 0.28 : 0.36, -0.74);
-  }, [boat.id, boat.L, boat.B, isNight, waveAmp, uniforms]);
+    uniforms.uDeepColor.value.set('#084c78');
+    uniforms.uMidColor.value.set('#0d849c');
+    uniforms.uShallowColor.value.set('#38bdf8');
+    uniforms.uHorizonColor.value.set('#8be0ff');
+    uniforms.uSunColor.value.set('#fff7d6');
+    uniforms.uSunDir.value.set(0.56, 0.36, -0.74);
+  }, [boat.id, boat.L, boat.B, waveAmp, uniforms]);
 
   useFrame((state) => {
     if (matRef.current && !reducedMotion) {
@@ -559,7 +550,7 @@ function InteractiveCameraRig({
 }): ReactNode {
   const controlsRef = useRef<OrbitControlsImpl>(null);
   const { camera } = useThree();
-  const baseDist = Math.max(5.6, boat.L * 1.08);
+  const baseDist = Math.max(4.6, boat.L * 0.88);
   const depth = boat.depth ?? boat.T * 1.5;
 
   useEffect(() => {
@@ -612,11 +603,10 @@ export function LiveBoat3DScene({
   physics,
   targetHeelDeg,
   sensorActive,
-  isNight,
   reducedMotion,
   zoomCommand,
 }: LiveBoat3DSceneProps): ReactNode {
-  const baseDist = Math.max(5.6, boat.L * 1.08);
+  const baseDist = Math.max(4.6, boat.L * 0.88);
 
   return (
     <Canvas
@@ -625,7 +615,7 @@ export function LiveBoat3DScene({
       gl={{
         antialias: true,
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: isNight ? 0.95 : 1.12,
+        toneMappingExposure: 1.18,
         powerPreference: 'default',
       }}
       style={{ width: '100%', height: '100%', display: 'block' }}
@@ -638,36 +628,31 @@ export function LiveBoat3DScene({
         position={[baseDist * 0.68, baseDist * 0.42, baseDist * 0.78]}
       />
 
-      <fog attach="fog" args={[isNight ? '#062844' : '#7dd3fc', 16, 44]} />
+      <fog attach="fog" args={['#8be0ff', 22, 56]} />
 
-      <SkyDome isNight={isNight} />
+      <SkyDome />
 
-      {/* Studio-grade coastal lighting rig (Safari/WebGL2 safe, zero PMREM crash) */}
-      <ambientLight intensity={isNight ? 0.45 : 0.72} color={isNight ? '#93c5fd' : '#f0f9ff'} />
-      <hemisphereLight
-        args={[isNight ? '#7dd3fc' : '#e0f2fe', isNight ? '#082f49' : '#0f5c78', isNight ? 0.55 : 0.95]}
-      />
+      {/* Bright sunlit coastal daylight rig (locked regardless of isNight, Safari/WebGL2 safe) */}
+      <ambientLight intensity={0.88} color="#f8fafc" />
+      <hemisphereLight args={['#e0f2fe', '#0e6485', 1.15]} />
       <directionalLight
-        position={[8, 9.5, -7]}
-        intensity={isNight ? 1.15 : 2.6}
-        color={isNight ? '#bae6fd' : '#fff5de'}
+        position={[9, 12, 8]}
+        intensity={2.45}
+        color="#fff6e0"
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-near={1}
-        shadow-camera-far={28}
+        shadow-camera-far={32}
         shadow-camera-left={-8}
         shadow-camera-right={8}
         shadow-camera-top={8}
         shadow-camera-bottom={-8}
         shadow-bias={-0.0005}
       />
-      <directionalLight
-        position={[-7, 4.5, 6]}
-        intensity={isNight ? 0.4 : 0.85}
-        color={isNight ? '#38bdf8' : '#cfe9f7'}
-      />
+      <directionalLight position={[-7, 6, -8]} intensity={1.05} color="#bae6fd" />
+      <directionalLight position={[-6, 4, 8]} intensity={0.7} color="#fef3c7" />
 
-      <RealisticOcean boat={boat} isNight={isNight} reducedMotion={reducedMotion} />
+      <RealisticOcean boat={boat} reducedMotion={reducedMotion} />
 
       <LiveBuoyantVessel
         boat={boat}

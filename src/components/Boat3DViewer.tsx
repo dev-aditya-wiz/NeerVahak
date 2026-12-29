@@ -151,11 +151,11 @@ const WATER_FRAGMENT_SHADER = /* glsl */ `
     vec3 L = normalize(vec3(0.55, 0.42, -0.72));
     vec3 H = normalize(L + V);
 
-    // Deep abyssal palette: midnight-navy troughs -> emerald-teal mid-water -> sunlit cyan crests
-    vec3 troughCol = vec3(0.008, 0.045, 0.115);
-    vec3 midTealCol = vec3(0.025, 0.28, 0.37);
-    vec3 crestCyanCol = vec3(0.14, 0.72, 0.90);
-    vec3 skyReflectCol = vec3(0.32, 0.70, 0.92);
+    // Bright coastal daylight palette: rich marine troughs -> emerald-teal mid-water -> sunlit cyan crests
+    vec3 troughCol = vec3(0.03, 0.23, 0.40);
+    vec3 midTealCol = vec3(0.05, 0.44, 0.58);
+    vec3 crestCyanCol = vec3(0.22, 0.76, 0.94);
+    vec3 skyReflectCol = vec3(0.52, 0.85, 0.98);
 
     float waveMix = clamp((vElev / max(uWaveAmp * 1.45, 0.001)) * 0.5 + 0.5, 0.0, 1.0);
     vec3 waterCol = mix(troughCol, midTealCol, smoothstep(0.15, 0.68, waveMix));
@@ -645,7 +645,7 @@ function KattumaramCAD({ L, B, depth }: { L: number; B: number; depth: number })
       {logGeos.map((geo, i) => (
         <mesh key={i} geometry={geo} castShadow receiveShadow>
           <meshStandardMaterial
-            color={i % 2 === 0 ? '#8c5e35' : '#6f4828'}
+            color={i % 2 === 0 ? '#b07a48' : '#8f5e34'}
             map={logTex?.map ?? null}
             roughnessMap={logTex?.roughnessMap ?? null}
             bumpMap={logTex?.bumpMap ?? null}

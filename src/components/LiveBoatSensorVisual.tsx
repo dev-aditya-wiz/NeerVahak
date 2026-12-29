@@ -87,7 +87,7 @@ function VectorHullFallback({
       {/* Back ocean horizon layer behind hull */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[50%] bg-gradient-to-b from-[#064e5e]/75 via-[#042b47]/90 to-[#020c1b]/98 border-t border-cyan-300/45"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[50%] bg-gradient-to-b from-[#064e5e]/75 via-[#042b47]/90 to-[#020c1b]/[0.98] border-t border-cyan-300/45"
       />
 
       {/* Boat seated firmly IN the waterline */}
@@ -308,11 +308,11 @@ export function LiveBoatSensorVisual({
       data-testid="live-boat-sensor-visual"
     >
       {/* 2-Tier Mobile Header: Row 1 Mode Badge + Tilt Readout | Row 2 Sensor Toggle */}
-      <div className="px-3 py-2 sm:px-3.5 sm:py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-sky-200/18">
-        <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0 w-full sm:w-auto">
+      <div className="px-3 py-2 sm:px-3.5 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-sky-200/[0.18]">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span
             className={cn(
-              'min-w-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border backdrop-blur-md',
+              'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border backdrop-blur-md leading-tight',
               sensorActive
                 ? 'bg-gradient-to-b from-sky-400/80 to-sky-600/85 border-sky-200/60 text-white'
                 : 'bg-[#071B33]/55 border-sky-200/30 text-white'
@@ -323,7 +323,7 @@ export function LiveBoatSensorVisual({
             ) : (
               <Compass className="w-3.5 h-3.5 text-sky-300 shrink-0" aria-hidden="true" />
             )}
-            <span className="truncate">
+            <span>
               {sensorActive
                 ? t('liveSensorActive', currentLanguage)
                 : t('calculatedPreview', currentLanguage)}
@@ -424,7 +424,7 @@ export function LiveBoatSensorVisual({
           </div>
         )}
         {bilgeActive && (
-          <div className="pointer-events-none absolute top-2.5 right-3 z-20 inline-flex items-center px-2.5 py-1 rounded-full bg-[#B45309]/92 backdrop-blur-md border border-white/30 text-[10px] font-bold text-white shadow-sm">
+          <div className="pointer-events-none absolute top-2.5 right-3 z-20 inline-flex items-center px-2.5 py-1 rounded-full bg-[#B45309]/[0.92] backdrop-blur-md border border-white/30 text-[10px] font-bold text-white shadow-sm">
             {t('waterInBoatBottom', currentLanguage)}
           </div>
         )}

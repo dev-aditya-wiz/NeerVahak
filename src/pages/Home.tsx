@@ -214,7 +214,7 @@ export function Home({
           {/* Light translucent tint so sunlit ocean rays & boat silhouette shine right through */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#021229]/45 via-[#031A38]/40 to-[#020B18]/72"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#021229]/45 via-[#031A38]/40 to-[#020B18]/[0.72]"
           />
 
           <div className="relative z-10 p-5 sm:p-7 space-y-5">
@@ -228,7 +228,7 @@ export function Home({
               </span>
             </div>
 
-            {/* Translucent Frosted 01 / 02 / 03 Columns directly over sunlit ocean glass */}
+            {/* Vivid Frosted Traffic-Light 01 / 02 / 03 Cards over sunlit ocean glass */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               {/* 01 Safe to Go */}
               <button
@@ -237,20 +237,22 @@ export function Home({
                   triggerHaptic('SUCCESS');
                   speakPhrase(t('trafficGreen', currentLanguage));
                 }}
-                className="group min-h-[104px] p-4 rounded-2xl border border-emerald-300/35 bg-[#041D1B]/38 backdrop-blur-md hover:bg-emerald-950/50 hover:border-emerald-300/75 hover:shadow-[0_0_26px_rgba(52,211,153,0.4)] hover:ring-1 hover:ring-emerald-300/60 text-left flex flex-col justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+                className="group min-h-[108px] p-4 rounded-2xl border-2 border-emerald-400/85 bg-gradient-to-br from-emerald-500/45 via-emerald-600/35 to-emerald-950/65 backdrop-blur-md shadow-[0_0_24px_-6px_rgba(16,185,129,0.55),inset_0_1px_0_rgba(167,243,208,0.4)] hover:from-emerald-500/60 hover:via-emerald-600/45 hover:border-emerald-300 hover:shadow-[0_0_32px_rgba(52,211,153,0.65)] text-left flex flex-col justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight text-white/95 drop-shadow">
+                  <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow">
                     01
                   </span>
-                  <CheckCircle2 className="w-5 h-5 text-emerald-300 drop-shadow" aria-hidden="true" />
+                  <span className="w-8 h-8 rounded-full bg-emerald-400/25 border border-emerald-300/70 flex items-center justify-center">
+                    <CheckCircle2 className="w-5 h-5 text-emerald-200 drop-shadow" aria-hidden="true" />
+                  </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm sm:text-base font-extrabold leading-tight text-emerald-50 drop-shadow">
-                    <span aria-hidden="true" className="mr-1">{t('symbolSafe', currentLanguage)}</span>
+                  <span className="text-sm sm:text-base font-extrabold leading-tight text-white drop-shadow">
+                    <span aria-hidden="true" className="mr-1 text-emerald-200">{t('symbolSafe', currentLanguage)}</span>
                     {t('safeToGoTitle', currentLanguage)}
                   </span>
-                  <Volume2 className="w-4 h-4 text-emerald-200 shrink-0 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                  <Volume2 className="w-4 h-4 text-emerald-100 shrink-0 group-hover:scale-110 transition-transform" aria-hidden="true" />
                 </div>
               </button>
 
@@ -261,20 +263,22 @@ export function Home({
                   triggerHaptic('WARNING');
                   speakPhrase(t('trafficYellow', currentLanguage));
                 }}
-                className="group min-h-[104px] p-4 rounded-2xl border border-amber-300/35 bg-[#221606]/40 backdrop-blur-md hover:bg-amber-950/50 hover:border-amber-300/75 hover:shadow-[0_0_26px_rgba(251,191,36,0.4)] hover:ring-1 hover:ring-amber-300/60 text-left flex flex-col justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+                className="group min-h-[108px] p-4 rounded-2xl border-2 border-amber-400/85 bg-gradient-to-br from-amber-500/45 via-amber-600/35 to-amber-950/65 backdrop-blur-md shadow-[0_0_24px_-6px_rgba(245,158,11,0.55),inset_0_1px_0_rgba(253,230,138,0.4)] hover:from-amber-500/60 hover:via-amber-600/45 hover:border-amber-300 hover:shadow-[0_0_32px_rgba(251,191,36,0.65)] text-left flex flex-col justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight text-white/95 drop-shadow">
+                  <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow">
                     02
                   </span>
-                  <AlertTriangle className="w-5 h-5 text-amber-300 drop-shadow" aria-hidden="true" />
+                  <span className="w-8 h-8 rounded-full bg-amber-400/25 border border-amber-300/70 flex items-center justify-center">
+                    <AlertTriangle className="w-5 h-5 text-amber-200 drop-shadow" aria-hidden="true" />
+                  </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm sm:text-base font-extrabold leading-tight text-amber-50 drop-shadow">
-                    <span aria-hidden="true" className="mr-1">{t('symbolCaution', currentLanguage)}</span>
+                  <span className="text-sm sm:text-base font-extrabold leading-tight text-white drop-shadow">
+                    <span aria-hidden="true" className="mr-1 text-amber-200">{t('symbolCaution', currentLanguage)}</span>
                     {t('beCarefulTitle', currentLanguage)}
                   </span>
-                  <Volume2 className="w-4 h-4 text-amber-200 shrink-0 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                  <Volume2 className="w-4 h-4 text-amber-100 shrink-0 group-hover:scale-110 transition-transform" aria-hidden="true" />
                 </div>
               </button>
 
@@ -285,20 +289,22 @@ export function Home({
                   triggerHaptic('DANGER');
                   speakPhrase(t('trafficRed', currentLanguage));
                 }}
-                className="group min-h-[104px] p-4 rounded-2xl border border-rose-300/38 bg-[#2A0B12]/42 backdrop-blur-md hover:bg-rose-950/55 hover:border-rose-300/80 hover:shadow-[0_0_28px_rgba(251,113,133,0.45)] hover:ring-1 hover:ring-rose-300/60 text-left flex flex-col justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
+                className="group min-h-[108px] p-4 rounded-2xl border-2 border-rose-500/85 bg-gradient-to-br from-rose-500/[0.48] via-red-600/[0.38] to-rose-950/70 backdrop-blur-md shadow-[0_0_24px_-6px_rgba(244,63,94,0.6),inset_0_1px_0_rgba(254,205,211,0.4)] hover:from-rose-500/65 hover:via-red-600/50 hover:border-rose-300 hover:shadow-[0_0_32px_rgba(251,113,133,0.7)] text-left flex flex-col justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
               >
                 <div className="flex items-center justify-between w-full">
-                  <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight text-white/95 drop-shadow">
+                  <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow">
                     03
                   </span>
-                  <OctagonX className="w-5 h-5 text-rose-300 drop-shadow" aria-hidden="true" />
+                  <span className="w-8 h-8 rounded-full bg-rose-500/30 border border-rose-300/75 flex items-center justify-center">
+                    <OctagonX className="w-5 h-5 text-rose-200 drop-shadow" aria-hidden="true" />
+                  </span>
                 </div>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm sm:text-base font-extrabold leading-tight text-rose-50 drop-shadow">
-                    <span aria-hidden="true" className="mr-1">{t('symbolDanger', currentLanguage)}</span>
+                  <span className="text-sm sm:text-base font-extrabold leading-tight text-white drop-shadow">
+                    <span aria-hidden="true" className="mr-1 text-rose-200">{t('symbolDanger', currentLanguage)}</span>
                     {t('dangerDoNotSailTitle', currentLanguage)}
                   </span>
-                  <Volume2 className="w-4 h-4 text-rose-200 shrink-0 group-hover:scale-110 transition-transform" aria-hidden="true" />
+                  <Volume2 className="w-4 h-4 text-rose-100 shrink-0 group-hover:scale-110 transition-transform" aria-hidden="true" />
                 </div>
               </button>
             </div>
@@ -324,7 +330,7 @@ export function Home({
             aria-hidden="true"
             variants={{ rest: { rotate: -3 }, hover: { rotate: 0 } }}
             transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className="pointer-events-none absolute inset-0 rounded-2xl border border-white/18 bg-sky-300/[0.03]"
+            className="pointer-events-none absolute inset-0 rounded-2xl border border-white/[0.18] bg-sky-300/[0.03]"
           />
           <div className="relative h-full rounded-2xl border border-white/30 bg-[#071B33]/55 backdrop-blur-xl shadow-[0_16px_42px_-14px_rgba(0,0,0,0.72)] p-4 sm:p-5 flex flex-col gap-3 transition-colors duration-200 group-hover:border-sky-200/55">
             <div className="flex items-center justify-between gap-2">
@@ -417,7 +423,7 @@ export function Home({
             aria-hidden="true"
             variants={{ rest: { rotate: -3 }, hover: { rotate: 0 } }}
             transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className="pointer-events-none absolute inset-0 rounded-2xl border border-white/18 bg-sky-300/[0.03]"
+            className="pointer-events-none absolute inset-0 rounded-2xl border border-white/[0.18] bg-sky-300/[0.03]"
           />
           <div className="relative h-full rounded-2xl border border-white/30 bg-[#071B33]/55 backdrop-blur-xl shadow-[0_16px_42px_-14px_rgba(0,0,0,0.72)] p-4 sm:p-5 flex flex-col gap-3 transition-colors duration-200 group-hover:border-sky-200/55">
             <div className="flex items-center justify-between gap-2">
@@ -451,7 +457,7 @@ export function Home({
             aria-hidden="true"
             variants={{ rest: { rotate: -3 }, hover: { rotate: 0 } }}
             transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className="pointer-events-none absolute inset-0 rounded-2xl border border-white/18 bg-sky-300/[0.03]"
+            className="pointer-events-none absolute inset-0 rounded-2xl border border-white/[0.18] bg-sky-300/[0.03]"
           />
           <div className="relative h-full rounded-2xl border border-white/30 bg-[#071B33]/55 backdrop-blur-xl shadow-[0_16px_42px_-14px_rgba(0,0,0,0.72)] p-4 sm:p-5 flex flex-col gap-3 transition-colors duration-200 group-hover:border-sky-200/55">
             <div className="flex items-center justify-between gap-2">
