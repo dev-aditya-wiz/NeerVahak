@@ -28,9 +28,9 @@ const PADDING_MAP = {
 const TONE_MAP = {
   default: 'apple-glass-card',
   subtle: 'apple-glass-card-subtle',
-  safe: 'rounded-2xl border-2 bg-[#DCFCE7] dark:bg-[#0B331E] border-[#15803D] dark:border-[#22C55E] text-[#14532D] dark:text-[#BBF7D0] shadow-sm',
-  caution: 'rounded-2xl border-2 bg-[#FEF3C7] dark:bg-[#3A2308] border-[#B45309] dark:border-[#F59E0B] text-[#78350F] dark:text-[#FDE68A] shadow-sm',
-  danger: 'rounded-2xl border-2 bg-[#FEE2E2] dark:bg-[#3F1215] border-[#B91C1C] dark:border-[#EF4444] text-[#7F1D1D] dark:text-[#FECACA] shadow-sm',
+  safe: 'rounded-2xl border-2 surface-safe',
+  caution: 'rounded-2xl border-2 surface-caution',
+  danger: 'rounded-2xl border-2 surface-danger',
   info: 'apple-glass-card-info',
 };
 
@@ -76,7 +76,7 @@ export function SurfaceCard({
       {...rest}
     >
       {hasHeader && (
-        <div className="flex flex-wrap items-start justify-between gap-3 mb-4 pb-3 border-b border-slate-900/10 dark:border-white/15">
+        <div className="flex flex-wrap items-start justify-between gap-3 mb-4 pb-3 border-b border-sky-200/15 [.daylight-harbor_&]:border-slate-900/10">
           <div className="flex items-start gap-2.5 min-w-0">
             {icon && <div className="shrink-0 mt-0.5">{icon}</div>}
             <div className="min-w-0">
@@ -86,7 +86,7 @@ export function SurfaceCard({
                 </h2>
               )}
               {subtitle && (
-                <p className="text-xs sm:text-sm m-0 mt-0.5 text-[#475569] dark:text-[#CBD5E1]">
+                <p className="text-xs sm:text-sm m-0 mt-0.5 text-[var(--muted)]">
                   {subtitle}
                 </p>
               )}

@@ -66,19 +66,19 @@ const SKY_FRAGMENT_SHADER = /* glsl */ `
 function SkyDome({ isNight }: { isNight: boolean }): ReactNode {
   const uniforms = useMemo(
     () => ({
-      uTopColor: { value: new THREE.Color(isNight ? '#071426' : '#1d6fa5') },
-      uHorizonColor: { value: new THREE.Color(isNight ? '#163554' : '#d6eef8') },
-      uSunColor: { value: new THREE.Color(isNight ? '#9ad7f5' : '#fff2cf') },
-      uSunDir: { value: new THREE.Vector3(0.58, isNight ? 0.26 : 0.34, -0.74) },
+      uTopColor: { value: new THREE.Color(isNight ? '#010712' : '#0f4c75') },
+      uHorizonColor: { value: new THREE.Color(isNight ? '#062844' : '#7dd3fc') },
+      uSunColor: { value: new THREE.Color(isNight ? '#38bdf8' : '#fff5d6') },
+      uSunDir: { value: new THREE.Vector3(0.56, isNight ? 0.28 : 0.36, -0.74) },
     }),
     [isNight]
   );
 
   useEffect(() => {
-    uniforms.uTopColor.value.set(isNight ? '#071426' : '#1d6fa5');
-    uniforms.uHorizonColor.value.set(isNight ? '#163554' : '#d6eef8');
-    uniforms.uSunColor.value.set(isNight ? '#9ad7f5' : '#fff2cf');
-    uniforms.uSunDir.value.set(0.58, isNight ? 0.26 : 0.34, -0.74);
+    uniforms.uTopColor.value.set(isNight ? '#010712' : '#0f4c75');
+    uniforms.uHorizonColor.value.set(isNight ? '#062844' : '#7dd3fc');
+    uniforms.uSunColor.value.set(isNight ? '#38bdf8' : '#fff5d6');
+    uniforms.uSunDir.value.set(0.56, isNight ? 0.28 : 0.36, -0.74);
   }, [isNight, uniforms]);
 
   return (
@@ -96,7 +96,7 @@ function SkyDome({ isNight }: { isNight: boolean }): ReactNode {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Photorealistic Coastal Ocean Shader with Sun Glints & Hull Wake Cutout     */
+/* Multi-Octave Gerstner Coastal Ocean Shader (Deep Abyssal Palette)          */
 /* -------------------------------------------------------------------------- */
 
 const OCEAN_VERTEX_SHADER = /* glsl */ `
@@ -106,28 +106,47 @@ const OCEAN_VERTEX_SHADER = /* glsl */ `
   varying vec3 vWorldPos;
   varying vec3 vNormalApprox;
 
-  float waveHeight(vec2 p, float t) {
-    float w1 = sin(p.x * 0.68 + t * 1.15) * cos(p.y * 0.44 + t * 0.72);
-    float w2 = sin((p.x * 0.9 - p.y * 0.75) * 1.15 - t * 1.55) * 0.48;
-    float w3 = cos(p.x * 1.85 + p.y * 1.35 + t * 1.95) * 0.24;
-    float w4 = sin((p.x * 2.9 - p.y * 2.4) + t * 2.4) * 0.1;
-    return (w1 + w2 + w3 + w4) * uWaveAmp;
+  vec3 gerstnerWave(vec2 dir, float steepness, float wavelength, float speed, vec2 p, float t, inout vec3 tangent, inout vec3 binormal) {
+    float k = 6.2831853 / wavelength;
+    float c = sqrt(9.8 / k) * speed;
+    vec2 d = normalize(dir);
+    float f = k * (dot(d, p) - c * t);
+    float a = steepness / k;
+
+    tangent += vec3(
+      -d.x * d.x * (steepness * sin(f)),
+      d.x * (steepness * cos(f)),
+      -d.x * d.y * (steepness * sin(f))
+    );
+    binormal += vec3(
+      -d.x * d.y * (steepness * sin(f)),
+      d.y * (steepness * cos(f)),
+      -d.y * d.y * (steepness * sin(f))
+    );
+
+    return vec3(d.x * (a * cos(f)), a * sin(f), d.y * (a * cos(f)));
   }
 
   void main() {
-    vec3 pos = position;
-    vec4 wpBase = modelMatrix * vec4(pos, 1.0);
-    float h = waveHeight(wpBase.xz, uTime);
-    float eps = 0.08;
-    float hx = waveHeight(wpBase.xz + vec2(eps, 0.0), uTime);
-    float hz = waveHeight(wpBase.xz + vec2(0.0, eps), uTime);
+    vec4 wpBase = modelMatrix * vec4(position, 1.0);
+    vec2 p = wpBase.xz;
+    float sScale = clamp(uWaveAmp * 2.4, 0.02, 0.16);
 
-    pos.z += h;
-    vElev = h;
-    vNormalApprox = normalize(vec3(h - hx, eps, h - hz));
-    vec4 wp = modelMatrix * vec4(pos, 1.0);
-    vWorldPos = wp.xyz;
-    gl_Position = projectionMatrix * viewMatrix * wp;
+    vec3 tangent = vec3(1.0, 0.0, 0.0);
+    vec3 binormal = vec3(0.0, 0.0, 1.0);
+    vec3 disp = vec3(0.0);
+
+    disp += gerstnerWave(vec2(1.0, 0.25), 0.26 * sScale, 8.2, 0.90, p, uTime, tangent, binormal);
+    disp += gerstnerWave(vec2(0.70, -0.71), 0.22 * sScale, 4.9, 1.05, p, uTime, tangent, binormal);
+    disp += gerstnerWave(vec2(-0.44, 0.89), 0.17 * sScale, 3.1, 1.18, p, uTime, tangent, binormal);
+    disp += gerstnerWave(vec2(0.94, 0.42), 0.13 * sScale, 1.9, 1.32, p, uTime, tangent, binormal);
+    disp += gerstnerWave(vec2(-0.84, -0.54), 0.10 * sScale, 1.2, 1.48, p, uTime, tangent, binormal);
+
+    vec3 displacedWorld = wpBase.xyz + disp;
+    vElev = disp.y;
+    vNormalApprox = normalize(cross(binormal, tangent));
+    vWorldPos = displacedWorld;
+    gl_Position = projectionMatrix * viewMatrix * vec4(displacedWorld, 1.0);
   }
 `;
 
@@ -136,6 +155,7 @@ const OCEAN_FRAGMENT_SHADER = /* glsl */ `
   uniform float uWaveAmp;
   uniform vec2 uHullHalf;
   uniform vec3 uDeepColor;
+  uniform vec3 uMidColor;
   uniform vec3 uShallowColor;
   uniform vec3 uHorizonColor;
   uniform vec3 uSunColor;
@@ -144,6 +164,23 @@ const OCEAN_FRAGMENT_SHADER = /* glsl */ `
   varying float vElev;
   varying vec3 vWorldPos;
   varying vec3 vNormalApprox;
+
+  float hash21(vec2 p) {
+    p = fract(p * vec2(127.1, 311.7));
+    p += dot(p, p + 34.5);
+    return fract(p.x * p.y);
+  }
+
+  float vnoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
 
   void main() {
     vec2 p = vWorldPos.xz;
@@ -154,36 +191,47 @@ const OCEAN_FRAGMENT_SHADER = /* glsl */ `
     float hullDist = uIsCoracle > 0.5
       ? length(scaled)
       : pow(pow(abs(scaled.x), 2.4) + pow(abs(scaled.y), 2.4), 1.0 / 2.4);
-    float hullMask = smoothstep(0.66, 0.96, hullDist);
+    float hullMask = smoothstep(0.68, 0.96, hullDist);
 
-    vec3 N = normalize(vNormalApprox);
+    // Layered procedural micro-ripples for glistening coastal water
+    float r1 = vnoise(p * 2.2 + vec2(uTime * 0.42, -uTime * 0.31));
+    float r2 = vnoise(p * 5.1 + vec2(-uTime * 0.36, uTime * 0.48));
+    vec3 N = normalize(vNormalApprox + vec3((r1 - 0.5) * 0.16, 0.0, (r2 - 0.5) * 0.16));
     vec3 V = normalize(cameraPosition - vWorldPos);
     vec3 L = normalize(uSunDir);
     vec3 H = normalize(L + V);
 
-    // Fresnel sky reflection + deep coastal teal-blue absorption
-    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.6);
-    float waveMix = clamp((vElev / max(uWaveAmp * 1.4, 0.001)) * 0.5 + 0.5, 0.0, 1.0);
-    vec3 waterCol = mix(uDeepColor, uShallowColor, smoothstep(0.25, 0.9, waveMix));
+    // Midnight-navy troughs -> emerald-teal mid-water -> sunlit cyan crests
+    float waveMix = clamp((vElev / max(uWaveAmp * 1.6, 0.001)) * 0.5 + 0.5, 0.0, 1.0);
+    vec3 waterCol = mix(uDeepColor, uMidColor, smoothstep(0.12, 0.62, waveMix));
+    waterCol = mix(waterCol, uShallowColor, smoothstep(0.58, 1.0, waveMix));
+
+    // Subsurface emerald-cyan glow through wave crests looking toward light
+    float sss = pow(max(dot(V, -L + N * 0.6), 0.0), 3.0) * smoothstep(0.45, 0.98, waveMix);
+    waterCol += vec3(0.06, 0.46, 0.52) * sss * 0.48;
+
+    // Fresnel sky reflection
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 4.0);
     waterCol = mix(waterCol, uHorizonColor, clamp(fresnel * 0.72, 0.0, 0.78));
 
-    // Crisp sun specular sparkle across ripples
-    float spec = pow(max(dot(N, H), 0.0), 76.0) * 1.15;
-    float broadSpec = pow(max(dot(N, H), 0.0), 14.0) * 0.18;
-    waterCol += uSunColor * (spec + broadSpec);
+    // Crisp sun-glint sparkle across ripples + broad coastal sheen
+    float specSharp = pow(max(dot(N, H), 0.0), 140.0) * 1.45;
+    float specBroad = pow(max(dot(N, H), 0.0), 18.0) * 0.22;
+    waterCol += uSunColor * (specSharp + specBroad);
 
-    // Gentle hull-hugging foam collar + outward wake rings
-    float collar = smoothstep(1.42, 0.92, hullDist) * smoothstep(0.68, 0.98, hullDist);
-    float wakeRipple = smoothstep(2.9, 1.0, hullDist) * (0.5 + 0.5 * sin(hullDist * 9.0 - uTime * 2.4));
-    float crestFoam = smoothstep(0.76, 1.0, waveMix) * 0.22;
-    float foamAmt = clamp(collar * 0.42 + wakeRipple * 0.14 + crestFoam, 0.0, 0.65);
+    // White foam wake hugging hull waterline + outward radiating wake rings + crest foam
+    float foamTex = 0.6 + 0.4 * vnoise(p * 3.8 + uTime * 0.55);
+    float collar = smoothstep(1.36, 0.90, hullDist) * smoothstep(0.68, 0.96, hullDist) * foamTex;
+    float wakeRipple = smoothstep(3.2, 1.05, hullDist) * (0.5 + 0.5 * sin(hullDist * 9.0 - uTime * 2.6));
+    float crestFoam = smoothstep(0.77, 1.0, waveMix) * 0.28 * foamTex;
+    float foamAmt = clamp(collar * 0.72 + wakeRipple * 0.18 + crestFoam, 0.0, 0.84);
     waterCol = mix(waterCol, vec3(0.92, 0.98, 1.0), foamAmt);
 
     // Seamless distance fog into sky horizon
-    float fog = smoothstep(9.0, 34.0, distCenter);
+    float fog = smoothstep(10.0, 36.0, distCenter);
     waterCol = mix(waterCol, uHorizonColor, fog);
 
-    gl_FragColor = vec4(waterCol, 0.96 * hullMask * (1.0 - smoothstep(32.0, 48.0, distCenter)));
+    gl_FragColor = vec4(waterCol, 0.96 * hullMask * (1.0 - smoothstep(34.0, 48.0, distCenter)));
   }
 `;
 
@@ -197,18 +245,19 @@ function RealisticOcean({
   reducedMotion: boolean;
 }): ReactNode {
   const matRef = useRef<THREE.ShaderMaterial>(null);
-  const waveAmp = reducedMotion ? 0.008 : 0.042;
+  const waveAmp = reducedMotion ? 0.008 : 0.048;
 
   const uniforms = useMemo(
     () => ({
       uTime: { value: 0 },
       uWaveAmp: { value: waveAmp },
       uHullHalf: { value: new THREE.Vector2(boat.L * 0.46, boat.B * 0.46) },
-      uDeepColor: { value: new THREE.Color(isNight ? '#041a33' : '#053b5e') },
-      uShallowColor: { value: new THREE.Color(isNight ? '#0a4c70' : '#0e7490') },
-      uHorizonColor: { value: new THREE.Color(isNight ? '#163554' : '#c9e9f6') },
-      uSunColor: { value: new THREE.Color(isNight ? '#bae6fd' : '#fff5d6') },
-      uSunDir: { value: new THREE.Vector3(0.58, isNight ? 0.26 : 0.34, -0.74) },
+      uDeepColor: { value: new THREE.Color(isNight ? '#020c1b' : '#032541') },
+      uMidColor: { value: new THREE.Color(isNight ? '#064e5e' : '#0a6d7a') },
+      uShallowColor: { value: new THREE.Color(isNight ? '#22d3ee' : '#38bdf8') },
+      uHorizonColor: { value: new THREE.Color(isNight ? '#062844' : '#7dd3fc') },
+      uSunColor: { value: new THREE.Color(isNight ? '#bae6fd' : '#fff7dc') },
+      uSunDir: { value: new THREE.Vector3(0.56, isNight ? 0.28 : 0.36, -0.74) },
       uIsCoracle: { value: boat.id === 'coracle' ? 1.0 : 0.0 },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -219,11 +268,12 @@ function RealisticOcean({
     uniforms.uWaveAmp.value = waveAmp;
     uniforms.uHullHalf.value.set(boat.L * 0.46, boat.B * 0.46);
     uniforms.uIsCoracle.value = boat.id === 'coracle' ? 1.0 : 0.0;
-    uniforms.uDeepColor.value.set(isNight ? '#041a33' : '#053b5e');
-    uniforms.uShallowColor.value.set(isNight ? '#0a4c70' : '#0e7490');
-    uniforms.uHorizonColor.value.set(isNight ? '#163554' : '#c9e9f6');
-    uniforms.uSunColor.value.set(isNight ? '#bae6fd' : '#fff5d6');
-    uniforms.uSunDir.value.set(0.58, isNight ? 0.26 : 0.34, -0.74);
+    uniforms.uDeepColor.value.set(isNight ? '#020c1b' : '#032541');
+    uniforms.uMidColor.value.set(isNight ? '#064e5e' : '#0a6d7a');
+    uniforms.uShallowColor.value.set(isNight ? '#22d3ee' : '#38bdf8');
+    uniforms.uHorizonColor.value.set(isNight ? '#062844' : '#7dd3fc');
+    uniforms.uSunColor.value.set(isNight ? '#bae6fd' : '#fff7dc');
+    uniforms.uSunDir.value.set(0.56, isNight ? 0.28 : 0.36, -0.74);
   }, [boat.id, boat.L, boat.B, isNight, waveAmp, uniforms]);
 
   useFrame((state) => {
@@ -422,10 +472,10 @@ function LiveBuoyantVessel({
   const groupRef = useRef<THREE.Group>(null);
   const depth = boat.depth ?? boat.T * 1.5;
 
-  // Map effective draft smoothly onto visible freeboard so boat floats realistically
+  // Map effective draft firmly into the water so the hull never floats in mid-air
   const fbCm = physics.wolfson?.freeboardCm ?? Math.max(0, depth - (physics.effectiveDraft ?? boat.T)) * 100;
   const fbRatio = Math.max(0, Math.min(1, fbCm / Math.max(20, depth * 100)));
-  const visualDraft = Math.max(0.08, Math.min(depth * 0.72, depth * (0.28 + (1 - fbRatio) * 0.36)));
+  const visualDraft = Math.max(depth * 0.26, Math.min(depth * 0.78, depth * (0.34 + (1 - fbRatio) * 0.4)));
 
   const rollPeriodS = Number.isFinite(physics.rollPeriod)
     ? Math.max(1.8, Math.min(6.0, physics.rollPeriod))
@@ -437,9 +487,15 @@ function LiveBuoyantVessel({
 
     const dt = Math.min(0.05, delta);
     const tClock = state.clock.elapsedTime;
+    const sScale = Math.max(0.02, Math.min(0.16, (reducedMotion ? 0.008 : 0.048) * 2.4));
+    const gWave = (steep: number, wl: number, spd: number) => {
+      const k = (Math.PI * 2) / wl;
+      const c = Math.sqrt(9.8 / k) * spd;
+      return ((steep * sScale) / k) * Math.sin(-k * c * tClock);
+    };
     const waveHeave = reducedMotion
-      ? 0.02
-      : (Math.sin(tClock * 1.15) * Math.cos(tClock * 0.72) + Math.sin(-tClock * 1.55) * 0.45) * 0.036;
+      ? -0.015
+      : gWave(0.26, 8.2, 0.90) + gWave(0.22, 4.9, 1.05) + gWave(0.17, 3.1, 1.18) + gWave(0.13, 1.9, 1.32) + gWave(0.10, 1.2, 1.48) - 0.018;
 
     const bobAmpRad = reducedMotion
       ? 0
@@ -582,7 +638,7 @@ export function LiveBoat3DScene({
         position={[baseDist * 0.68, baseDist * 0.42, baseDist * 0.78]}
       />
 
-      <fog attach="fog" args={[isNight ? '#163554' : '#c9e9f6', 14, 42]} />
+      <fog attach="fog" args={[isNight ? '#062844' : '#7dd3fc', 16, 44]} />
 
       <SkyDome isNight={isNight} />
 

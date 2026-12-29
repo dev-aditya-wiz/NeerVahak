@@ -39,6 +39,15 @@ export {
 export { BoatBalanceVisual } from './BoatBalanceVisual';
 export { LiveBoatSensorVisual } from './LiveBoatSensorVisual';
 export type { LiveBoatSensorVisualProps } from './LiveBoatSensorVisual';
+export {
+  MarineCompass,
+  HARBOR_BEARING_KEY,
+  normalizeDeg,
+  smoothHeadingCircular,
+  computeRelativeAngle,
+  isBeamSeaAngle,
+} from './MarineCompass';
+export type { MarineCompassProps } from './MarineCompass';
 export { VesselDeckSection } from './VesselDeckSection';
 export { MotionWave } from './MotionWave';
 export { GlassCard } from './GlassCard';

@@ -446,34 +446,50 @@ export function getVerdict(
  * Main physics calculation with Wolfson & FSE
  */
 export function calculatePhysics(boat: BoatSpec, load: LoadState): PhysicsResult {
+  const safeL = Number.isFinite(boat.L) && boat.L > 0 ? boat.L : 6;
+  const safeB = Number.isFinite(boat.B) && boat.B > 0 ? boat.B : 1.8;
+  const safeT = Number.isFinite(boat.T) && boat.T > 0 ? boat.T : 0.4;
+  const safeCb = Number.isFinite(boat.Cb) && boat.Cb > 0 ? Math.min(1, boat.Cb) : 0.5;
+  const safeCwp = Number.isFinite(boat.Cwp) && boat.Cwp > 0 ? Math.min(1, boat.Cwp) : 0.72;
+  const safeKGBase = Number.isFinite(boat.KG_base) ? Math.max(0, boat.KG_base) : safeT * 0.85;
+  const safeTotalWeight = Number.isFinite(load.totalWeight) ? Math.max(0, load.totalWeight) : 0;
+
   // Lightship displacement & sinkage from load
-  const lightshipDisplacement = calculateDisplacement(boat.L, boat.B, boat.T, boat.Cb);
-  const waterplaneArea = calculateWaterplaneArea(boat.L, boat.B, boat.Cwp);
-  const addedTonnes = Math.max(0, load.totalWeight) / 1000;
+  const lightshipDisplacement = calculateDisplacement(safeL, safeB, safeT, safeCb);
+  const waterplaneArea = calculateWaterplaneArea(safeL, safeB, safeCwp);
+  const addedTonnes = safeTotalWeight / 1000;
   const sinkageM = waterplaneArea > 0 ? addedTonnes / (SEAWATER_DENSITY * waterplaneArea) : 0;
-  const effectiveDraft = boat.T + sinkageM;
-  const displacement = lightshipDisplacement + addedTonnes;
+  const effectiveDraft = safeT + sinkageM;
+  const displacement = Math.max(0.01, lightshipDisplacement + addedTonnes);
 
   // Molded depth & remaining freeboard
-  const depth = boat.depth ?? boat.T * 1.5;
+  const depth = Number.isFinite(boat.depth) && (boat.depth ?? 0) > 0 ? (boat.depth as number) : safeT * 1.5;
   const freeboard = Math.max(0, depth - effectiveDraft);
-  const isSwamped = effectiveDraft >= depth;
-  const overloadDepthM = Math.max(0, effectiveDraft - depth);
+  const isSwamped = !Number.isFinite(effectiveDraft) || effectiveDraft >= depth || safeTotalWeight >= 1e7;
+  const overloadDepthM = Number.isFinite(effectiveDraft) ? Math.max(0, effectiveDraft - depth) : depth;
 
   // Hydrostatic calculations capped at molded depth so KB cannot grow unboundedly underwater
-  const hydrostaticDraft = Math.min(effectiveDraft, depth);
-  const KB = calculateKB(hydrostaticDraft, boat.Cb);
-  const BM = calculateBM(boat.L, boat.B, hydrostaticDraft, boat.Cb, boat.Cwp);
-  const secondMomentWaterplane = calculateSecondMomentWaterplane(boat.L, boat.B, boat.Cwp);
+  const hydrostaticDraft = Math.max(0.01, Math.min(Number.isFinite(effectiveDraft) ? effectiveDraft : depth, depth));
+  const KB = calculateKB(hydrostaticDraft, safeCb);
+  const BM = calculateBM(safeL, safeB, hydrostaticDraft, safeCb, safeCwp);
+  const secondMomentWaterplane = calculateSecondMomentWaterplane(safeL, safeB, safeCwp);
 
-  // Free-surface correction
-  const freeSurfaceCorrection = calculateFreeSurfaceCorrection(boat, load, displacement);
+  // Free-surface correction (guarded against NaN/Infinity)
+  const rawFse = calculateFreeSurfaceCorrection({ ...boat, L: safeL, B: safeB }, load, displacement);
+  const freeSurfaceCorrection = Number.isFinite(rawFse) ? Math.max(0, rawFse) : 0;
 
   // Weight calculations (KG rises by FSE virtual rise, reducing GM before GZ & verdict)
-  const KG = calculateKG(load.items, boat.KG_base, lightshipDisplacement, freeSurfaceCorrection);
+  const safeItems = (load.items ?? []).filter(
+    (item) => Number.isFinite(item.totalWeight) && Number.isFinite(item.position?.z) && Number.isFinite(item.position?.y)
+  );
+  const rawKG = calculateKG(safeItems, safeKGBase, lightshipDisplacement, freeSurfaceCorrection);
+  const KG = Number.isFinite(rawKG) ? rawKG : safeKGBase + freeSurfaceCorrection;
   const rawGM = calculateGM(KB, BM, KG);
-  // Once hull is swamped (effectiveDraft >= depth), reserve buoyancy is gone and GM collapses <= 0
-  const GM = isSwamped ? Math.min(-0.05, rawGM - overloadDepthM * 1.5 - 0.15) : rawGM;
+  // Once hull is swamped (effectiveDraft >= depth) or non-finite, GM collapses <= 0 so it never flips green
+  const GM =
+    !Number.isFinite(rawGM) || isSwamped
+      ? Math.min(-0.05, (Number.isFinite(rawGM) ? rawGM : -0.5) - Math.min(overloadDepthM, 20) * 1.5 - 0.15)
+      : rawGM;
 
   // GZ Curve
   const GZCurve = calculateGZCurve(GM, BM);
@@ -482,30 +498,46 @@ export function calculatePhysics(boat: BoatSpec, load: LoadState): PhysicsResult
   const areaUnderGZCurve = calculateAreaUnderGZCurve(GZCurve);
 
   // Roll period
-  const radiusOfGyration = calculateRadiusOfGyration(boat.B);
-  const rollPeriod = calculateRollPeriod(GM, boat.B);
+  const radiusOfGyration = calculateRadiusOfGyration(safeB);
+  const rollPeriod = calculateRollPeriod(GM, safeB);
 
   // Wolfson Guidance
-  const { HsAmber, HsRed } = calculateWaveHeightThresholds(boat.L);
-  const wolfson = calculateWolfsonFreeboard(boat, HsAmber, HsRed, freeboard);
+  const { HsAmber, HsRed } = calculateWaveHeightThresholds(safeL);
+  const wolfson = calculateWolfsonFreeboard(
+    { ...boat, L: safeL, B: safeB },
+    HsAmber,
+    HsRed,
+    isSwamped ? 0 : freeboard
+  );
 
   // Static transverse heel angle from off-center load
   let transverseMomentKgM = 0;
-  for (const item of load.items) {
-    transverseMomentKgM += item.totalWeight * item.position.y * (boat.B / 2);
+  for (const item of safeItems) {
+    transverseMomentKgM += item.totalWeight * item.position.y * (safeB / 2);
   }
   const dispKg = Math.max(120, displacement * 1000);
   const rawHeelRad =
     Math.abs(transverseMomentKgM) > 0
       ? Math.atan(transverseMomentKgM / (dispKg * Math.max(0.05, GM)))
       : 0;
-  const staticHeelDeg = Math.max(-45, Math.min(45, (rawHeelRad * 180) / Math.PI));
+  const computedHeel = (rawHeelRad * 180) / Math.PI;
+  const staticHeelDeg = Number.isFinite(computedHeel)
+    ? Math.max(-45, Math.min(45, computedHeel))
+    : 0;
   const absHeelDeg = Math.abs(staticHeelDeg);
 
-  // Verdict (without sensor fusion), factoring swamping, freeboard loss & excessive static heel
+  // Verdict (without sensor fusion), factoring swamping, non-finite guards, freeboard loss & excessive static heel
   const baseVerdict = getVerdict(GM, boat.GM_safe, boat.GM_caution);
   let finalVerdict = baseVerdict.level;
-  if (isSwamped || GM <= 0 || !Number.isFinite(GM) || wolfson.wolfsonZone === 'red' || absHeelDeg > 15) {
+  if (
+    isSwamped ||
+    GM <= 0 ||
+    !Number.isFinite(GM) ||
+    !Number.isFinite(load.totalWeight) ||
+    !Number.isFinite(freeboard) ||
+    wolfson.wolfsonZone === 'red' ||
+    absHeelDeg > 15
+  ) {
     finalVerdict = 'danger';
   } else if (absHeelDeg > 8 && finalVerdict === 'safe') {
     finalVerdict = 'caution';

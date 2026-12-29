@@ -29,6 +29,7 @@ export interface WeatherCachePayload {
       relative_humidity_2m?: number;
       wind_speed_10m?: number;
       wind_gusts_10m?: number;
+      wind_direction_10m?: number;
       precipitation?: number;
       weather_code?: number;
     };
@@ -38,6 +39,7 @@ export interface WeatherCachePayload {
       relative_humidity_2m?: number[];
       wind_speed_10m?: number[];
       wind_gusts_10m?: number[];
+      wind_direction_10m?: number[];
       precipitation_probability?: number[];
     };
   };
@@ -46,12 +48,14 @@ export interface WeatherCachePayload {
       wave_height?: number;
       wave_period?: number;
       swell_wave_height?: number;
+      wave_direction?: number;
     };
     hourly?: {
       time?: string[];
       wave_height?: number[];
       wave_period?: number[];
       swell_wave_height?: number[];
+      wave_direction?: number[];
     };
   } | null;
 }
@@ -66,12 +70,14 @@ export interface WeatherDisplayData {
   humidityPct: number | null;
   windSpeedKmh: number | null;
   windGustsKmh: number | null;
+  windDirectionDeg?: number | null;
   precipitationMm: number | null;
   precipitationProbPct: number | null;
   weatherCode: number | null;
   waveHeightM: number | null;
   wavePeriodS: number | null;
   swellWaveHeightM: number | null;
+  waveDirectionDeg?: number | null;
   seaCondition: SeaCondition;
   thresholdExceeded: 'none' | 'amber' | 'red';
   windGustAlert: boolean;
@@ -86,8 +92,8 @@ const CACHE_MAX_AGE_MS = 48 * 60 * 60 * 1000; // 48 hours
 export function buildWeatherUrl(lat: number, lon: number): string {
   return (
     `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-    `&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,precipitation,weather_code` +
-    `&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,precipitation_probability` +
+    `&current=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation,weather_code` +
+    `&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,wind_gusts_10m,wind_direction_10m,precipitation_probability` +
     `&forecast_days=2&timezone=auto`
   );
 }
@@ -95,8 +101,8 @@ export function buildWeatherUrl(lat: number, lon: number): string {
 export function buildMarineUrl(lat: number, lon: number): string {
   return (
     `https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}` +
-    `&current=wave_height,wave_period,swell_wave_height` +
-    `&hourly=wave_height,wave_period,swell_wave_height` +
+    `&current=wave_height,wave_period,swell_wave_height,wave_direction` +
+    `&hourly=wave_height,wave_period,swell_wave_height,wave_direction` +
     `&forecast_days=2&timezone=auto`
   );
 }
@@ -216,6 +222,14 @@ export function resolveWeatherData(
     ? toFiniteOrNull(mHr?.swell_wave_height?.[mIdx]) ?? toFiniteOrNull(mCur?.swell_wave_height)
     : toFiniteOrNull(mCur?.swell_wave_height) ?? toFiniteOrNull(mHr?.swell_wave_height?.[mIdx]);
 
+  const windDirectionDeg = useHourly
+    ? toFiniteOrNull(wHr?.wind_direction_10m?.[wIdx]) ?? toFiniteOrNull(wCur?.wind_direction_10m)
+    : toFiniteOrNull(wCur?.wind_direction_10m) ?? toFiniteOrNull(wHr?.wind_direction_10m?.[wIdx]);
+
+  const waveDirectionDeg = useMarineHourly
+    ? toFiniteOrNull(mHr?.wave_direction?.[mIdx]) ?? toFiniteOrNull(mCur?.wave_direction)
+    : toFiniteOrNull(mCur?.wave_direction) ?? toFiniteOrNull(mHr?.wave_direction?.[mIdx]);
+
   const evalRes = evaluateSeaCondition(waveHeightM, windGustsKmh, thresholds);
 
   return {
@@ -228,12 +242,14 @@ export function resolveWeatherData(
     humidityPct,
     windSpeedKmh,
     windGustsKmh,
+    windDirectionDeg,
     precipitationMm,
     precipitationProbPct,
     weatherCode,
     waveHeightM,
     wavePeriodS,
     swellWaveHeightM,
+    waveDirectionDeg,
     seaCondition: evalRes.seaCondition,
     thresholdExceeded: evalRes.thresholdExceeded,
     windGustAlert: evalRes.windGustAlert,

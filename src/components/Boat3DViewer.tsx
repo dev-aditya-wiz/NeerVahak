@@ -57,19 +57,54 @@ const CARGO_COLORS: Record<LoadItem['type'], string> = {
 const WATER_VERTEX_SHADER = /* glsl */ `
   uniform float uTime;
   uniform float uWaveAmp;
-  varying float vElevation;
+  varying float vElev;
+  varying vec3 vWorldPos;
+  varying vec3 vNormal;
   varying vec2 vUv;
+
+  vec3 gerstnerWave(vec2 dir, float steepness, float wavelength, float speed, vec2 p, float t, inout vec3 tangent, inout vec3 binormal) {
+    float k = 6.2831853 / wavelength;
+    float c = sqrt(9.8 / k) * speed;
+    vec2 d = normalize(dir);
+    float f = k * (dot(d, p) - c * t);
+    float a = steepness / k;
+
+    tangent += vec3(
+      -d.x * d.x * (steepness * sin(f)),
+      d.x * (steepness * cos(f)),
+      -d.x * d.y * (steepness * sin(f))
+    );
+    binormal += vec3(
+      -d.x * d.y * (steepness * sin(f)),
+      d.y * (steepness * cos(f)),
+      -d.y * d.y * (steepness * sin(f))
+    );
+
+    return vec3(d.x * (a * cos(f)), a * sin(f), d.y * (a * cos(f)));
+  }
 
   void main() {
     vUv = uv;
-    vec3 pos = position;
-    float w1 = sin(pos.x * 0.85 + uTime * 1.35) * cos(pos.y * 0.55 + uTime * 0.85);
-    float w2 = sin((pos.x + pos.y) * 1.45 - uTime * 1.8) * 0.45;
-    float w3 = cos(pos.x * 2.1 - pos.y * 1.6 + uTime * 1.15) * 0.2;
-    float elevation = (w1 + w2 + w3) * uWaveAmp;
-    pos.z += elevation;
-    vElevation = elevation;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+    vec4 wpBase = modelMatrix * vec4(position, 1.0);
+    vec2 p = wpBase.xz;
+    float sScale = clamp(uWaveAmp * 2.2, 0.02, 0.14);
+
+    vec3 tangent = vec3(1.0, 0.0, 0.0);
+    vec3 binormal = vec3(0.0, 0.0, 1.0);
+    vec3 disp = vec3(0.0);
+
+    disp += gerstnerWave(vec2(1.0, 0.25), 0.24 * sScale, 7.2, 0.92, p, uTime, tangent, binormal);
+    disp += gerstnerWave(vec2(0.72, -0.68), 0.20 * sScale, 4.4, 1.05, p, uTime, tangent, binormal);
+    disp += gerstnerWave(vec2(-0.42, 0.90), 0.16 * sScale, 2.9, 1.18, p, uTime, tangent, binormal);
+    disp += gerstnerWave(vec2(0.95, 0.45), 0.12 * sScale, 1.75, 1.32, p, uTime, tangent, binormal);
+    disp += gerstnerWave(vec2(-0.82, -0.56), 0.09 * sScale, 1.1, 1.45, p, uTime, tangent, binormal);
+
+    // Apply world-space displacement back into the rotated plane's local space (XY plane rotated -90° around X)
+    vec3 displacedWorld = wpBase.xyz + disp;
+    vWorldPos = displacedWorld;
+    vElev = disp.y;
+    vNormal = normalize(cross(binormal, tangent));
+    gl_Position = projectionMatrix * viewMatrix * vec4(displacedWorld, 1.0);
   }
 `;
 
@@ -77,43 +112,243 @@ const WATER_FRAGMENT_SHADER = /* glsl */ `
   uniform float uTime;
   uniform float uWaveAmp;
   uniform vec2 uHullHalf;
-  varying float vElevation;
+  varying float vElev;
+  varying vec3 vWorldPos;
+  varying vec3 vNormal;
   varying vec2 vUv;
 
+  float hash21(vec2 p) {
+    p = fract(p * vec2(123.34, 456.21));
+    p += dot(p, p + 45.32);
+    return fract(p.x * p.y);
+  }
+
+  float vnoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash21(i);
+    float b = hash21(i + vec2(1.0, 0.0));
+    float c = hash21(i + vec2(0.0, 1.0));
+    float d = hash21(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
   void main() {
-    vec2 localPos = (vUv - 0.5) * 24.0;
+    vec2 p = vWorldPos.xz;
+    float distCenter = length(p);
+
     // Keep water cleanly outside the boat hull interior footprint
-    vec2 normHull = localPos / max(uHullHalf, vec2(0.25));
-    float hullMask = smoothstep(0.72, 0.98, length(normHull));
+    vec2 scaled = p / max(uHullHalf, vec2(0.25));
+    float hullDist = pow(pow(abs(scaled.x), 2.4) + pow(abs(scaled.y), 2.4), 1.0 / 2.4);
+    float hullMask = smoothstep(0.68, 0.96, hullDist);
 
-    vec3 abyssColor = vec3(0.015, 0.14, 0.29);
-    vec3 deepColor = vec3(0.025, 0.28, 0.52);
-    vec3 crestColor = vec3(0.14, 0.66, 0.92);
-    float mixAmt = clamp((vElevation / max(uWaveAmp * 1.4, 0.001)) * 0.5 + 0.5, 0.0, 1.0);
-    vec3 color = mix(abyssColor, deepColor, smoothstep(0.0, 0.55, mixAmt));
-    color = mix(color, crestColor, smoothstep(0.45, 1.0, mixAmt));
+    // Micro ripple normal perturbation
+    float r1 = vnoise(p * 2.8 + vec2(uTime * 0.45, -uTime * 0.32));
+    float r2 = vnoise(p * 5.6 + vec2(-uTime * 0.38, uTime * 0.52));
+    vec3 N = normalize(vNormal + vec3((r1 - 0.5) * 0.14, 0.0, (r2 - 0.5) * 0.14));
+    vec3 V = normalize(cameraPosition - vWorldPos);
+    vec3 L = normalize(vec3(0.55, 0.42, -0.72));
+    vec3 H = normalize(L + V);
 
-    float distCenter = length(localPos);
-    float wakeRing = smoothstep(5.5, 1.5, distCenter) * (0.5 + 0.5 * sin(distCenter * 4.0 - uTime * 2.2));
-    float specular = pow(clamp(mixAmt, 0.0, 1.0), 6.0) * 0.22;
-    float foam = smoothstep(0.76, 1.0, mixAmt) * 0.18 + wakeRing * 0.12;
-    color += vec3(foam + specular * 0.75, foam + specular * 0.9, foam + specular);
+    // Deep abyssal palette: midnight-navy troughs -> emerald-teal mid-water -> sunlit cyan crests
+    vec3 troughCol = vec3(0.008, 0.045, 0.115);
+    vec3 midTealCol = vec3(0.025, 0.28, 0.37);
+    vec3 crestCyanCol = vec3(0.14, 0.72, 0.90);
+    vec3 skyReflectCol = vec3(0.32, 0.70, 0.92);
 
-    // Soft radial fade near plane edges so ocean blends into studio dome
-    float edgeFade = 1.0 - smoothstep(7.2, 10.8, distCenter);
-    gl_FragColor = vec4(color, 0.8 * edgeFade * hullMask);
+    float waveMix = clamp((vElev / max(uWaveAmp * 1.45, 0.001)) * 0.5 + 0.5, 0.0, 1.0);
+    vec3 waterCol = mix(troughCol, midTealCol, smoothstep(0.15, 0.68, waveMix));
+    waterCol = mix(waterCol, crestCyanCol, smoothstep(0.62, 1.0, waveMix));
+
+    // Fresnel sky reflection
+    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.8);
+    waterCol = mix(waterCol, skyReflectCol, clamp(fresnel * 0.68, 0.0, 0.72));
+
+    // Crisp sun-glint specular highlights
+    float specSharp = pow(max(dot(N, H), 0.0), 120.0) * 1.25;
+    float specBroad = pow(max(dot(N, H), 0.0), 22.0) * 0.20;
+    waterCol += vec3(0.92, 0.98, 1.0) * (specSharp + specBroad);
+
+    // Hull-hugging white foam collar + outward wake rings
+    float foamTex = 0.65 + 0.35 * vnoise(p * 4.2 + uTime * 0.5);
+    float collar = smoothstep(1.38, 0.90, hullDist) * smoothstep(0.66, 0.96, hullDist) * foamTex;
+    float wakeRing = smoothstep(3.4, 1.05, hullDist) * (0.5 + 0.5 * sin(hullDist * 8.5 - uTime * 2.5));
+    float crestFoam = smoothstep(0.78, 1.0, waveMix) * 0.24 * foamTex;
+    float foamAmt = clamp(collar * 0.62 + wakeRing * 0.16 + crestFoam, 0.0, 0.78);
+    waterCol = mix(waterCol, vec3(0.93, 0.98, 1.0), foamAmt);
+
+    // Soft radial fade near plane edges so ocean blends into abyssal studio dome
+    float edgeFade = 1.0 - smoothstep(7.5, 11.4, distCenter);
+    gl_FragColor = vec4(waterCol, 0.94 * edgeFade * hullMask);
   }
 `;
 
-  // Shared wave elevation helper (must match WATER_VERTEX_SHADER at position 0,0)
-  export const WAVE_AMP = 0.032;
+// Shared Gerstner wave elevation helper (matches WATER_VERTEX_SHADER at origin)
+export const WAVE_AMP = 0.036;
 
-  export function sampleWaveElevationAtOrigin(tClock: number, waveAmp: number): number {
-    const w1 = Math.sin(tClock * 1.35) * Math.cos(tClock * 0.85);
-    const w2 = Math.sin(-tClock * 1.8) * 0.45;
-    const w3 = Math.cos(tClock * 1.15) * 0.2;
-    return (w1 + w2 + w3) * waveAmp;
+export function sampleWaveElevationAtOrigin(tClock: number, waveAmp: number): number {
+  const sScale = Math.max(0.02, Math.min(0.14, waveAmp * 2.2));
+  const wave = (steepness: number, wavelength: number, speed: number) => {
+    const k = (Math.PI * 2) / wavelength;
+    const c = Math.sqrt(9.8 / k) * speed;
+    const a = (steepness * sScale) / k;
+    return a * Math.sin(-k * c * tClock);
+  };
+  return (
+    wave(0.24, 7.2, 0.92) +
+    wave(0.20, 4.4, 1.05) +
+    wave(0.16, 2.9, 1.18) +
+    wave(0.12, 1.75, 1.32) +
+    wave(0.09, 1.1, 1.45)
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Offline Procedural Wood-Grain / Paint / Roughness Canvas Textures          */
+/* -------------------------------------------------------------------------- */
+
+interface ProceduralHullTextureSet {
+  map: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+}
+
+const hullTextureCache = new Map<string, ProceduralHullTextureSet | null>();
+
+function getProceduralHullTextures(variant: 'wood' | 'log' | 'bamboo'): ProceduralHullTextureSet | null {
+  if (hullTextureCache.has(variant)) return hullTextureCache.get(variant) ?? null;
+  if (typeof document === 'undefined') return null;
+
+  try {
+    const size = 256;
+    const cColor = document.createElement('canvas');
+    const cRough = document.createElement('canvas');
+    const cBump = document.createElement('canvas');
+    cColor.width = cRough.width = cBump.width = size;
+    cColor.height = cRough.height = cBump.height = size;
+
+    const ctxC = cColor.getContext('2d');
+    const ctxR = cRough.getContext('2d');
+    const ctxB = cBump.getContext('2d');
+    if (!ctxC || !ctxR || !ctxB) {
+      hullTextureCache.set(variant, null);
+      return null;
+    }
+
+    // Neutral white base in color map so vertex colors / material colors tint naturally
+    ctxC.fillStyle = '#efefef';
+    ctxC.fillRect(0, 0, size, size);
+    ctxR.fillStyle = '#c8c8c8'; // ~0.78 roughness default
+    ctxR.fillRect(0, 0, size, size);
+    ctxB.fillStyle = '#808080';
+    ctxB.fillRect(0, 0, size, size);
+
+    // Deterministic pseudo-random helper
+    let seed = variant === 'wood' ? 1337 : variant === 'log' ? 7331 : 4242;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    if (variant === 'bamboo') {
+      // Woven bamboo basket pattern
+      for (let y = 0; y < size; y += 8) {
+        const shade = 205 + Math.floor(rand() * 35);
+        ctxC.fillStyle = `rgb(${shade},${shade},${shade})`;
+        ctxC.fillRect(0, y, size, 6);
+        ctxB.fillStyle = y % 16 === 0 ? '#a8a8a8' : '#646464';
+        ctxB.fillRect(0, y, size, 6);
+      }
+      for (let x = 0; x < size; x += 12) {
+        ctxC.fillStyle = 'rgba(0,0,0,0.08)';
+        ctxC.fillRect(x, 0, 2, size);
+        ctxB.fillStyle = 'rgba(40,40,40,0.45)';
+        ctxB.fillRect(x, 0, 2, size);
+      }
+    } else {
+      // Horizontal wood grain fibers
+      for (let i = 0; i < 420; i++) {
+        const y = rand() * size;
+        const alpha = 0.04 + rand() * 0.1;
+        ctxC.strokeStyle = rand() > 0.35 ? `rgba(38,24,14,${alpha})` : `rgba(255,248,238,${alpha * 0.65})`;
+        ctxC.lineWidth = 0.7 + rand() * 1.4;
+        ctxC.beginPath();
+        ctxC.moveTo(0, y);
+        ctxC.bezierCurveTo(
+          size * 0.33,
+          y + (rand() - 0.5) * 6,
+          size * 0.66,
+          y + (rand() - 0.5) * 6,
+          size,
+          y + (rand() - 0.5) * 3
+        );
+        ctxC.stroke();
+
+        const bVal = rand() > 0.5 ? 155 : 95;
+        ctxB.strokeStyle = `rgba(${bVal},${bVal},${bVal},${alpha * 2.2})`;
+        ctxB.lineWidth = 0.8 + rand() * 1.2;
+        ctxB.beginPath();
+        ctxB.moveTo(0, y);
+        ctxB.lineTo(size, y + (rand() - 0.5) * 2);
+        ctxB.stroke();
+      }
+
+      // Plank seams for planked hulls
+      if (variant === 'wood') {
+        const planks = 8;
+        for (let p = 1; p < planks; p++) {
+          const py = Math.round((p / planks) * size);
+          ctxC.fillStyle = 'rgba(20,14,10,0.22)';
+          ctxC.fillRect(0, py, size, 1.5);
+          ctxB.fillStyle = '#303030';
+          ctxB.fillRect(0, py, size, 2);
+          ctxR.fillStyle = '#e6e6e6';
+          ctxR.fillRect(0, py, size, 2);
+        }
+      }
+    }
+
+    // Wet glossy waterline band near the keel (lower UV v = 0..0.42 mapped to canvas bottom)
+    if (variant === 'wood') {
+      const wetGradC = ctxC.createLinearGradient(0, size * 0.52, 0, size);
+      wetGradC.addColorStop(0, 'rgba(10,30,40,0)');
+      wetGradC.addColorStop(0.28, 'rgba(8,28,38,0.28)');
+      wetGradC.addColorStop(1, 'rgba(6,22,30,0.52)');
+      ctxC.fillStyle = wetGradC;
+      ctxC.fillRect(0, size * 0.52, size, size * 0.48);
+
+      // Wet zone = low roughness (glossy sheen), dry upper paint = rougher matte
+      const wetGradR = ctxR.createLinearGradient(0, 0, 0, size);
+      wetGradR.addColorStop(0, '#c4c4c4'); // ~0.77 dry upper paint
+      wetGradR.addColorStop(0.55, '#b0b0b0');
+      wetGradR.addColorStop(0.68, '#3d3d3d'); // ~0.24 wet waterline transition
+      wetGradR.addColorStop(1, '#262626'); // ~0.15 submerged wet hull
+      ctxR.fillStyle = wetGradR;
+      ctxR.fillRect(0, 0, size, size);
+    }
+
+    const map = new THREE.CanvasTexture(cColor);
+    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.needsUpdate = true;
+
+    const roughnessMap = new THREE.CanvasTexture(cRough);
+    roughnessMap.wrapS = roughnessMap.wrapT = THREE.RepeatWrapping;
+    roughnessMap.needsUpdate = true;
+
+    const bumpMap = new THREE.CanvasTexture(cBump);
+    bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+    bumpMap.needsUpdate = true;
+
+    const set: ProceduralHullTextureSet = { map, roughnessMap, bumpMap };
+    hullTextureCache.set(variant, set);
+    return set;
+  } catch {
+    hullTextureCache.set(variant, null);
+    return null;
   }
+}
 
   export function DynamicWaterPlane({
     waveAmp = WAVE_AMP,
@@ -181,6 +416,7 @@ function buildPaintedHullGeometry(cfg: LoftHullConfig, isInner = false): THREE.B
   const vSegs = 14;
   const positions: number[] = [];
   const colors: number[] = [];
+  const uvs: number[] = [];
   const indices: number[] = [];
 
   const baseColor = new THREE.Color(isInner ? cfg.interiorHex ?? '#8b5e3c' : cfg.hullColorHex);
@@ -226,6 +462,8 @@ function buildPaintedHullGeometry(cfg: LoftHullConfig, isInner = false): THREE.B
       const y = keelY + (rimY - keelY) * Math.pow(v, 1.38);
 
       positions.push(x, y, z);
+      // UV v=0 at keel (bottom of texture = wet zone) to v=1 at gunwale rim
+      uvs.push(u * 2.0, v);
 
       let c = baseColor;
       if (!isInner) {
@@ -234,9 +472,11 @@ function buildPaintedHullGeometry(cfg: LoftHullConfig, isInner = false): THREE.B
             c = band.color;
           }
         }
-        // Darken keel slightly for natural ambient occlusion
-        const ao = 0.78 + 0.22 * v;
-        colors.push(c.r * ao, c.g * ao, c.b * ao);
+        // Wet darkened waterline band below v=0.44 + subtle algae/teal salt darkening
+        const wetFactor = v < 0.44 ? 0.56 + (v / 0.44) * 0.28 : 0.88 + 0.12 * Math.min(1, (v - 0.44) / 0.56);
+        const wetTintR = v < 0.44 ? 0.84 : 1.0;
+        const wetTintG = v < 0.44 ? 0.94 : 1.0;
+        colors.push(c.r * wetFactor * wetTintR, c.g * wetFactor * wetTintG, c.b * wetFactor);
       } else {
         const ao = 0.65 + 0.35 * v;
         colors.push(c.r * ao, c.g * ao, c.b * ao);
@@ -262,6 +502,7 @@ function buildPaintedHullGeometry(cfg: LoftHullConfig, isInner = false): THREE.B
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geo.setIndex(indices);
   geo.computeVertexNormals();
   return geo;
@@ -375,6 +616,7 @@ function KattumaramCAD({ L, B, depth }: { L: number; B: number; depth: number })
   const logCount = 4;
   const logR = Math.max(0.12, Math.min(B / (logCount * 2.1), depth * 0.34));
   const spacing = (B - logR * 2) / (logCount - 1);
+  const logTex = useMemo(() => getProceduralHullTextures('log'), []);
 
   const logGeos = useMemo(() => {
     return Array.from({ length: logCount }, (_, idx) => {
@@ -402,7 +644,15 @@ function KattumaramCAD({ L, B, depth }: { L: number; B: number; depth: number })
     <group>
       {logGeos.map((geo, i) => (
         <mesh key={i} geometry={geo} castShadow receiveShadow>
-          <meshStandardMaterial color={i % 2 === 0 ? '#9c6e44' : '#855c37'} roughness={0.78} metalness={0.03} />
+          <meshStandardMaterial
+            color={i % 2 === 0 ? '#8c5e35' : '#6f4828'}
+            map={logTex?.map ?? null}
+            roughnessMap={logTex?.roughnessMap ?? null}
+            bumpMap={logTex?.bumpMap ?? null}
+            bumpScale={0.024}
+            roughness={0.68}
+            metalness={0.05}
+          />
         </mesh>
       ))}
       {/* Traditional yellow & blue coir lashings + cross spars */}
@@ -443,6 +693,7 @@ function KattumaramCAD({ L, B, depth }: { L: number; B: number; depth: number })
 
 function CoracleCAD({ B, depth }: { B: number; depth: number }): ReactNode {
   const radius = B / 2;
+  const bambooTex = useMemo(() => getProceduralHullTextures('bamboo'), []);
   const { outerBowl, innerBowl } = useMemo(() => {
     const outerPts: THREE.Vector2[] = [];
     const innerPts: THREE.Vector2[] = [];
@@ -464,11 +715,26 @@ function CoracleCAD({ B, depth }: { B: number; depth: number }): ReactNode {
     <group>
       {/* Outer dark tarred woven bamboo shell */}
       <mesh geometry={outerBowl} castShadow receiveShadow>
-        <meshStandardMaterial color="#2b2723" roughness={0.86} metalness={0.04} side={THREE.DoubleSide} />
+        <meshStandardMaterial
+          color="#23201c"
+          map={bambooTex?.map ?? null}
+          bumpMap={bambooTex?.bumpMap ?? null}
+          bumpScale={0.025}
+          roughness={0.48}
+          metalness={0.08}
+          side={THREE.DoubleSide}
+        />
       </mesh>
       {/* Inner natural bamboo weave */}
       <mesh geometry={innerBowl} receiveShadow>
-        <meshStandardMaterial color="#c89f63" roughness={0.78} side={THREE.DoubleSide} />
+        <meshStandardMaterial
+          color="#c89f63"
+          map={bambooTex?.map ?? null}
+          bumpMap={bambooTex?.bumpMap ?? null}
+          bumpScale={0.022}
+          roughness={0.78}
+          side={THREE.DoubleSide}
+        />
       </mesh>
       {/* Dual iconic blue + orange painted bamboo rim rings */}
       <mesh position={[0, depth - 0.02, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
@@ -669,6 +935,7 @@ function PlankedCraftCAD({
     return [0.3, 0.45, 0.6, 0.75];
   }, [id]);
 
+  const woodTex = useMemo(() => getProceduralHullTextures('wood'), []);
   const prowHeight =
     id === 'padagu'
       ? config.depth * 0.82
@@ -687,10 +954,27 @@ function PlankedCraftCAD({
   return (
     <group>
       <mesh geometry={outerGeo} castShadow receiveShadow>
-        <meshStandardMaterial vertexColors roughness={0.56} metalness={0.06} side={THREE.FrontSide} />
+        <meshStandardMaterial
+          vertexColors
+          map={woodTex?.map ?? null}
+          roughnessMap={woodTex?.roughnessMap ?? null}
+          bumpMap={woodTex?.bumpMap ?? null}
+          bumpScale={0.022}
+          roughness={0.82}
+          metalness={0.08}
+          side={THREE.FrontSide}
+        />
       </mesh>
       <mesh geometry={innerGeo} receiveShadow>
-        <meshStandardMaterial vertexColors roughness={0.78} metalness={0.02} side={THREE.FrontSide} />
+        <meshStandardMaterial
+          vertexColors
+          map={woodTex?.map ?? null}
+          bumpMap={woodTex?.bumpMap ?? null}
+          bumpScale={0.016}
+          roughness={0.82}
+          metalness={0.02}
+          side={THREE.FrontSide}
+        />
       </mesh>
       {/* Rounded wooden gunwale cap rails */}
       <mesh geometry={portRail} castShadow>
@@ -924,9 +1208,9 @@ export const BoatHologram = ({
   const groupRef = useRef<THREE.Group>(null);
   const depth = boat.depth ?? boat.T * 1.5;
   const effectiveDraft = physics.effectiveDraft ?? boat.T;
-  // Guarantee realistic flotation: hull gunwale, deck, and cargo stay clearly above y=0
-  const maxDraftRatio = physics.verdict === 'danger' ? 0.78 : 0.62;
-  const visualDraft = Math.max(0.08, Math.min(effectiveDraft, depth * maxDraftRatio));
+  // Guarantee realistic flotation: hull sits firmly IN the water (wet keel submerged)
+  const maxDraftRatio = physics.verdict === 'danger' ? 0.82 : 0.68;
+  const visualDraft = Math.max(depth * 0.24, Math.min(effectiveDraft, depth * maxDraftRatio));
 
   const { staticHeelRad, staticTrimRad } = useMemo(() => {
     let transverseMomentKgM = 0;
@@ -961,8 +1245,8 @@ export const BoatHologram = ({
 
     const targetHeel = staticHeelRad + waveRock;
     const targetTrim = -staticTrimRad + Math.cos(tClock * omega * 0.7) * 0.009;
-    // Buoyant heave rides ON top of wave crests synced to the ocean shader at (0,0)
-    const waveHeave = sampleWaveElevationAtOrigin(tClock, waveAmp) + 0.045;
+    // Buoyant heave sits firmly IN the Gerstner wave surface (never floating above water)
+    const waveHeave = sampleWaveElevationAtOrigin(tClock, waveAmp) - 0.025;
 
     groupRef.current.rotation.x += (targetHeel - groupRef.current.rotation.x) * 0.12;
     groupRef.current.rotation.z += (targetTrim - groupRef.current.rotation.z) * 0.12;
@@ -1019,9 +1303,9 @@ export const Boat3DViewer = ({
   }, [load.items, boat.B, physics.displacement, physics.GM, previewHeelDeg]);
 
   const imgSrc = getBoat3DImageUrl(boat);
-  // Keep boat visibly floating ON the waterline: safe visual sink from -8px (light) to +14px (heavy)
-  const sinkPx = Math.max(-8, Math.min(14, Math.round(-8 + draftRatio * 22)));
-  const frontWaterPct = Math.round(18 + draftRatio * 8); // 18%–25%, kisses only submerged lower keel
+  // Seat boat firmly IN the waterline: light load sits snugly in water, heavy load sinks deeper
+  const sinkPx = Math.max(4, Math.min(30, Math.round(4 + draftRatio * 26)));
+  const frontWaterPct = Math.round(25 + draftRatio * 10); // 25%–35%, kisses & wraps lower hull firmly
 
   return (
     <div

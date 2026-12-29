@@ -67,8 +67,8 @@ function VectorHullFallback({
   const imgSrc = getBoat3DImageUrl(boat);
   const boatName = getLocalizedBoatName(boat, 'en');
   // Seat hull firmly IN the water (never floating in sky): higher load sinks deeper into water
-  const sinkPx = Math.round(4 + (1 - freeboardRatio) * 26);
-  const waterHeightPct = Math.round(42 + (1 - freeboardRatio) * 14);
+  const sinkPx = Math.round(14 + (1 - freeboardRatio) * 28);
+  const waterHeightPct = Math.round(44 + (1 - freeboardRatio) * 14);
   const glowClass =
     physics.verdict === 'safe'
       ? 'from-emerald-400/20'
@@ -77,52 +77,52 @@ function VectorHullFallback({
       : 'from-rose-500/30';
 
   return (
-    <div className="relative w-full h-full flex items-end justify-center bg-gradient-to-b from-[#0ea5e9]/30 via-[#bae6fd]/75 to-[#0369a1]/85 dark:from-[#071426] dark:via-[#0f2942] dark:to-[#082f49] overflow-hidden">
-      {/* Subtle coastal sun/status glow */}
+    <div className="relative w-full h-full flex items-end justify-center bg-gradient-to-b from-[#020814] via-[#041c38] to-[#063b52] dark:from-[#020814] dark:via-[#041a33] dark:to-[#053b52] overflow-hidden">
+      {/* Subtle abyssal cyan / verdict radial glow */}
       <div
         aria-hidden="true"
-        className={cn('pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,var(--tw-gradient-from),transparent_65%)]', glowClass)}
+        className={cn('pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_26%,var(--tw-gradient-from),transparent_65%)]', glowClass)}
       />
 
       {/* Back ocean horizon layer behind hull */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-b from-[#0284c7]/65 via-[#0369a1]/85 to-[#0c4a6e]/95 border-t border-white/55"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[50%] bg-gradient-to-b from-[#064e5e]/75 via-[#042b47]/90 to-[#020c1b]/98 border-t border-cyan-300/45"
       />
 
-      {/* Boat seated directly on/in the waterline */}
+      {/* Boat seated firmly IN the waterline */}
       <div
-        className="relative z-10 w-full max-w-[300px] px-4 mb-[20%] flex items-center justify-center transition-transform duration-300 ease-out"
+        className="relative z-10 w-full max-w-[300px] px-4 mb-[14%] flex items-center justify-center transition-transform duration-300 ease-out"
         style={{ transform: `translateY(${sinkPx}px) rotate(${tiltDeg.toFixed(1)}deg)` }}
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 w-[78%] h-5 rounded-full bg-[#082f49]/55 blur-md"
+          className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 w-[82%] h-6 rounded-full bg-[#020814]/70 blur-md"
         />
         <img
           src={imgSrc}
           alt={boatName}
           draggable={false}
-          className="relative z-10 w-full max-h-[145px] sm:max-h-[175px] object-contain drop-shadow-[0_10px_18px_rgba(2,44,76,0.45)]"
+          className="relative z-10 w-full max-h-[145px] sm:max-h-[175px] object-contain drop-shadow-[0_12px_20px_rgba(2,8,20,0.65)]"
         />
       </div>
 
-      {/* Foreground translucent wave layer lapping lower keel so hull is grounded in water */}
+      {/* Foreground translucent wave layer lapping lower keel so hull sits unmistakably IN water */}
       <div
         aria-hidden="true"
-        style={{ height: `${Math.min(54, Math.max(28, waterHeightPct - 12))}%` }}
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#075985]/80 via-[#0284c7]/45 to-transparent transition-all duration-300"
+        style={{ height: `${Math.min(54, Math.max(30, waterHeightPct - 10))}%` }}
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#021226]/90 via-[#064e5e]/55 to-transparent transition-all duration-300"
       >
         <svg
           viewBox="0 0 800 32"
           preserveAspectRatio="none"
-          className="absolute -top-2 left-0 w-full h-4 opacity-75"
+          className="absolute -top-2 left-0 w-full h-4 opacity-80"
         >
           <path
             d="M0,18 Q100,6 200,18 T400,18 T600,18 T800,18"
             fill="none"
-            stroke="rgba(224,242,254,0.85)"
-            strokeWidth="2.5"
+            stroke="rgba(186,230,253,0.8)"
+            strokeWidth="2.2"
           />
         </svg>
       </div>

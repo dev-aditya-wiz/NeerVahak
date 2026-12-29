@@ -17,19 +17,19 @@ export interface ActionButtonProps extends ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_MAP = {
   primary:
-    'bg-[#075985] text-white border border-[#0C4A6E] hover:bg-[#0C4A6E] active:bg-[#082F49] dark:bg-[#0284C7] dark:hover:bg-[#0369A1] dark:border-[#7DD3FC] shadow-sm',
+    'bg-gradient-to-b from-[#0EA5E9] to-[#0284C7] text-white border border-sky-200/45 hover:from-[#38BDF8] hover:to-[#0284C7] shadow-[0_0_24px_-6px_rgba(56,189,248,0.5)]',
   secondary:
     'apple-glass-btn-surface',
   outline:
-    'bg-[#FFFFFF] text-[#0F172A] border-[1.5px] border-[#94A3B8] hover:bg-[#F1F5F9] hover:border-[#075985] active:bg-[#E2E8F0] dark:bg-[#132236] dark:text-[#F8FAFC] dark:border-[#3B5575] dark:hover:bg-[#1B2F48] shadow-sm',
+    'bg-[rgba(6,20,42,0.58)] text-[#F0F9FF] border border-sky-200/35 backdrop-blur-md hover:border-sky-300/70 hover:bg-[rgba(10,34,68,0.72)] [.daylight-harbor_&]:bg-white [.daylight-harbor_&]:text-[#0F172A] [.daylight-harbor_&]:border-[#94A3B8] shadow-sm',
   safe:
-    'bg-[#15803D] text-white border border-[#14532D] hover:bg-[#166534] active:bg-[#14532D] shadow-sm',
+    'bg-[#15803D] text-white border border-emerald-300/50 hover:bg-[#166534] active:bg-[#14532D] shadow-[0_0_20px_-6px_rgba(34,197,94,0.45)]',
   caution:
-    'bg-[#B45309] text-white border border-[#78350F] hover:bg-[#92400E] active:bg-[#78350F] shadow-sm',
+    'bg-[#B45309] text-white border border-amber-300/50 hover:bg-[#92400E] active:bg-[#78350F] shadow-[0_0_20px_-6px_rgba(245,158,11,0.45)]',
   danger:
-    'bg-[#B91C1C] text-white border border-[#7F1D1D] hover:bg-[#991B1B] active:bg-[#7F1D1D] shadow-sm',
+    'bg-[#B91C1C] text-white border border-red-300/50 hover:bg-[#991B1B] active:bg-[#7F1D1D] shadow-[0_0_22px_-6px_rgba(239,68,68,0.5)]',
   ghost:
-    'bg-transparent text-[#0F172A] border border-transparent hover:bg-[#E2E8F0] dark:text-[#F8FAFC] dark:hover:bg-[#1B2F48] shadow-none',
+    'bg-transparent text-[var(--fg)] border border-transparent hover:bg-sky-400/12 shadow-none',
 };
 
 const SIZE_MAP = {

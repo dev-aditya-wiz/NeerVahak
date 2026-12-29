@@ -427,6 +427,7 @@ export function App(): ReactNode {
           showCalibratePage={() => setCurrentPhase('calibrate')}
           onChangeBoat={() => setCurrentPhase('gallery')}
           engineerMode={engineerMode}
+          weather={weather}
         />
       )}
 
