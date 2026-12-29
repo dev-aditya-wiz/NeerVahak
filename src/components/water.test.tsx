@@ -151,7 +151,7 @@ describe('Liquid Water UI Component Library', () => {
     }
   });
 
-  it('renders LiquidWaterBackground and AnimatedBoat3D with all 4 GLB figure switchers', () => {
+  it('renders LiquidWaterBackground and AnimatedBoat3D with all 8 traditional Indian boat switchers', () => {
     act(() => {
       root.render(
         <LiquidWaterLayout
@@ -175,8 +175,17 @@ describe('Liquid Water UI Component Library', () => {
 
     expect(container.textContent).toContain('Stability Check');
     expect(container.textContent).toContain('Offline PWA');
-    for (const fig of BOAT_GLB_FIGURES) {
-      expect(container.textContent).toContain(fig.label);
+    for (const label of [
+      'Kattumaram',
+      'Dugout Canoe',
+      'Plank-Built Vallam',
+      'Masula Boat',
+      'Coracle',
+      'Padagu',
+      'Hodi',
+      'Chandipur Boat',
+    ]) {
+      expect(container.textContent).toContain(label);
     }
   });
 

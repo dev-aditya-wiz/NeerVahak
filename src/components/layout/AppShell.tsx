@@ -370,15 +370,15 @@ export function AppShell({
 
       {/* Main Column */}
       <div className="relative z-10 md:pl-20 lg:pl-56 flex flex-col min-h-screen">
-        {/* Sticky Top Utility Bar (64px) */}
-        <header className="no-print sticky top-0 z-20 h-16 apple-glass-nav border-b">
-          <div className="h-full max-w-6xl mx-auto px-3 sm:px-5 lg:px-8 flex items-center justify-between gap-2">
+        {/* Sticky Top Utility Bar (56px mobile, 64px desktop) */}
+        <header className="no-print sticky top-0 z-20 h-14 sm:h-16 apple-glass-nav border-b">
+          <div className="h-full max-w-6xl mx-auto px-2.5 sm:px-5 lg:px-8 flex items-center justify-between gap-1.5 sm:gap-2">
             {/* Left: Mobile Logo / Desktop Route Title */}
-            <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
               <button
                 type="button"
                 onClick={() => handleNav('home')}
-                className="md:hidden flex items-center gap-2 min-w-0 cursor-pointer"
+                className="md:hidden flex items-center gap-1.5 sm:gap-2 min-w-0 cursor-pointer"
                 aria-label="NeerVahak Home"
               >
                 <img
@@ -386,7 +386,7 @@ export function AppShell({
                   alt="NeerVahak"
                   className="w-8 h-8 object-contain shrink-0"
                 />
-                <span className="font-extrabold text-sm tracking-tight truncate hidden min-[390px]:inline">
+                <span className="font-extrabold text-sm tracking-tight truncate hidden min-[420px]:inline">
                   {currentLanguage === 'en' ? (
                     <>
                       <span className="text-[#0369A1] dark:text-[#7DD3FC]">Neer</span>
@@ -406,7 +406,7 @@ export function AppShell({
             </div>
 
             {/* Right: Guide / Steps + Theme + Voice Mute + Language */}
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {onOpenGuide && (
                 <button
                   type="button"
@@ -416,7 +416,7 @@ export function AppShell({
                   }}
                   aria-label="Open Guide / Steps"
                   title={t('guideButton', currentLanguage)}
-                  className="apple-glass-pill min-h-[44px] min-w-[44px] px-3 sm:px-4 bg-[#E0F2FE] hover:bg-[#BAE6FD] dark:bg-[#0C4A6E] dark:hover:bg-[#075985] border-[1.5px] border-[#075985] dark:border-[#7DD3FC] text-[#0C4A6E] dark:text-[#E0F2FE] inline-flex items-center justify-center gap-1.5 text-sm font-bold cursor-pointer"
+                  className="apple-glass-pill min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] px-2.5 sm:px-4 bg-[#E0F2FE] hover:bg-[#BAE6FD] dark:bg-[#0C4A6E] dark:hover:bg-[#075985] border-[1.5px] border-[#075985] dark:border-[#7DD3FC] text-[#0C4A6E] dark:text-[#E0F2FE] inline-flex items-center justify-center gap-1.5 text-sm font-bold cursor-pointer"
                 >
                   <BookOpen className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span className="hidden sm:inline">{t('guideButton', currentLanguage)}</span>
@@ -431,12 +431,12 @@ export function AppShell({
                 }}
                 aria-label={isNight ? 'Switch to Daylight Mode' : 'Switch to Night/Dawn Mode'}
                 title={isNight ? 'Switch to Daylight Mode' : 'Switch to Night/Dawn Mode'}
-                className="apple-glass-pill min-h-[44px] min-w-[44px] sm:px-3 bg-[#FFFFFF] dark:bg-[#1B2F48] hover:bg-[#F1F5F9] dark:hover:bg-[#263B54] border-[1.5px] border-[#94A3B8] dark:border-[#3B5575] text-[#0F172A] dark:text-[#F8FAFC] inline-flex items-center justify-center gap-1.5 text-sm font-bold cursor-pointer"
+                className="apple-glass-pill min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] sm:px-3 bg-[#FFFFFF] dark:bg-[#1B2F48] hover:bg-[#F1F5F9] dark:hover:bg-[#263B54] border-[1.5px] border-[#94A3B8] dark:border-[#3B5575] text-[#0F172A] dark:text-[#F8FAFC] inline-flex items-center justify-center gap-1.5 text-sm font-bold cursor-pointer"
               >
                 {isNight ? (
-                  <Sun className="w-5 h-5 text-[#FCD34D]" aria-hidden="true" />
+                  <Sun className="w-4 h-4 sm:w-5 sm:h-5 text-[#FCD34D]" aria-hidden="true" />
                 ) : (
-                  <Moon className="w-5 h-5 text-[#075985]" aria-hidden="true" />
+                  <Moon className="w-4 h-4 sm:w-5 sm:h-5 text-[#075985]" aria-hidden="true" />
                 )}
                 <span className="hidden xl:inline">{isNight ? t('nightMode', currentLanguage) : t('dayMode', currentLanguage)}</span>
               </button>
@@ -451,16 +451,16 @@ export function AppShell({
                 aria-label={muted ? 'Unmute voice alerts' : 'Mute voice alerts'}
                 title={muted ? 'Unmute voice alerts' : 'Mute voice alerts'}
                 className={cn(
-                  'apple-glass-pill min-h-[44px] min-w-[44px] sm:px-3 border-[1.5px] inline-flex items-center justify-center gap-1.5 text-sm font-bold cursor-pointer',
+                  'apple-glass-pill min-h-[40px] min-w-[40px] sm:min-h-[44px] sm:min-w-[44px] sm:px-3 border-[1.5px] inline-flex items-center justify-center gap-1.5 text-sm font-bold cursor-pointer',
                   muted
                     ? 'bg-[#FEE2E2] dark:bg-[#3F1215] border-[#B91C1C] text-[#7F1D1D] dark:text-[#FECACA]'
                     : 'bg-[#FFFFFF] dark:bg-[#1B2F48] hover:bg-[#F1F5F9] dark:hover:bg-[#263B54] border-[#94A3B8] dark:border-[#3B5575] text-[#0F172A] dark:text-[#F8FAFC]'
                 )}
               >
                 {muted ? (
-                  <VolumeX className="w-5 h-5 shrink-0" aria-hidden="true" />
+                  <VolumeX className="w-4 h-4 sm:w-5 sm:h-5 shrink-0" aria-hidden="true" />
                 ) : (
-                  <Volume2 className="w-5 h-5 shrink-0 text-[#075985] dark:text-[#7DD3FC]" aria-hidden="true" />
+                  <Volume2 className="w-4 h-4 sm:w-5 sm:h-5 shrink-0 text-[#075985] dark:text-[#7DD3FC]" aria-hidden="true" />
                 )}
                 <span className="hidden xl:inline">{muted ? t('voiceMuted', currentLanguage) : t('voiceOn', currentLanguage)}</span>
               </button>
@@ -475,13 +475,13 @@ export function AppShell({
         </header>
 
         {/* Main Content Container */}
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-5 sm:py-7 pb-36 md:pb-10 space-y-5">
+        <main className="flex-1 w-full max-w-6xl mx-auto px-3 sm:px-4 md:px-6 lg:px-8 py-4 sm:py-6 pb-36 md:pb-12 space-y-4 sm:space-y-5">
           <InstallPWAPrompt currentLanguage={currentLanguage} />
           {children}
         </main>
 
         {/* Persistent Disclaimer + Compact Engineer / Judge Mode Toggle Pill */}
-        <footer className="no-print border-t apple-glass-nav pb-20 md:pb-0">
+        <footer className="no-print border-t apple-glass-nav pb-[calc(96px+env(safe-area-inset-bottom))] md:pb-0">
           <div className="max-w-6xl mx-auto px-4 md:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-sm text-[#334155] dark:text-[#CBD5E1]">
             <div className="flex items-start gap-2">
               <AlertCircle
@@ -543,12 +543,12 @@ export function AppShell({
         </footer>
       </div>
 
-      {/* Mobile Fixed Bottom Navigation Bar (68px + safe-area) */}
+      {/* Mobile Fixed Bottom Navigation Bar (62px + safe-area) */}
       <nav
         aria-label="Mobile Bottom Navigation"
-        className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 apple-glass-nav border-t pb-safe"
+        className="no-print md:hidden fixed bottom-0 inset-x-0 z-30 apple-glass-nav border-t pb-[env(safe-area-inset-bottom)]"
       >
-        <div className={cn('grid h-[68px] px-1.5 gap-1 items-center', engineerMode ? 'grid-cols-4' : 'grid-cols-3')}>
+        <div className={cn('grid h-[62px] px-1.5 gap-1 items-center', engineerMode ? 'grid-cols-4' : 'grid-cols-3')}>
           {PRIMARY_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = isRouteActive(item.id);
@@ -559,14 +559,14 @@ export function AppShell({
                 onClick={() => handleNav(item.id)}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'h-12 min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs font-bold transition-colors duration-150 active:scale-[0.96] cursor-pointer px-1',
+                  'h-[50px] min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] sm:text-xs font-bold leading-tight transition-colors duration-150 active:scale-[0.96] cursor-pointer px-1',
                   active
                     ? 'bg-[#075985] text-white'
                     : 'text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#F1F5F9] dark:hover:bg-[#1B2F48]'
                 )}
               >
-                <Icon className="w-5 h-5" aria-hidden="true" />
-                <span className="truncate max-w-full">{t(item.labelKey, currentLanguage)}</span>
+                <Icon className="w-5 h-5 shrink-0" aria-hidden="true" />
+                <span className="truncate whitespace-nowrap max-w-full">{t(item.shortLabelKey, currentLanguage)}</span>
               </button>
             );
           })}
@@ -577,14 +577,14 @@ export function AppShell({
               onClick={() => setMoreOpen(true)}
               aria-expanded={moreOpen}
               className={cn(
-                'h-12 min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-xs font-bold transition-colors duration-150 active:scale-[0.96] cursor-pointer',
+                'h-[50px] min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] sm:text-xs font-bold leading-tight transition-colors duration-150 active:scale-[0.96] cursor-pointer px-1',
                 isMoreActive || moreOpen
                   ? 'bg-[#075985] text-white'
                   : 'text-[#0F172A] dark:text-[#F8FAFC] hover:bg-[#F1F5F9] dark:hover:bg-[#1B2F48]'
               )}
             >
-              <MoreHorizontal className="w-5 h-5" aria-hidden="true" />
-              <span>{t('more', currentLanguage)}</span>
+              <MoreHorizontal className="w-5 h-5 shrink-0" aria-hidden="true" />
+              <span className="truncate whitespace-nowrap max-w-full">{t('more', currentLanguage)}</span>
             </button>
           )}
         </div>

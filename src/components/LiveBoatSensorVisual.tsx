@@ -269,12 +269,12 @@ export function LiveBoatSensorVisual({
       )}
       data-testid="live-boat-sensor-visual"
     >
-      {/* Top Status Strip: Mode Badge + Tilt Readout + Sensor Toggle */}
-      <div className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-900/10 dark:border-white/10">
-        <div className="flex items-center gap-2 min-w-0">
+      {/* 2-Tier Mobile Header: Row 1 Mode Badge + Tilt Readout | Row 2 Sensor Toggle */}
+      <div className="px-3 py-2 sm:px-3.5 sm:py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-900/10 dark:border-white/10">
+        <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0 w-full sm:w-auto">
           <span
             className={cn(
-              'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border',
+              'min-w-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border',
               sensorActive
                 ? 'bg-[#0369A1] text-white border-[#0C4A6E]'
                 : 'bg-white/90 dark:bg-[#1B2F48] text-[#0F172A] dark:text-[#F8FAFC] border-[#CBD5E1] dark:border-[#3B5575]'
@@ -294,7 +294,7 @@ export function LiveBoatSensorVisual({
 
           <span
             className={cn(
-              'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold border tabular-nums',
+              'shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold border tabular-nums',
               statusPillClass
             )}
           >
@@ -310,7 +310,7 @@ export function LiveBoatSensorVisual({
           onClick={() => void handleToggleSensor()}
           aria-pressed={sensorActive}
           className={cn(
-            'min-h-[36px] px-3 py-1 rounded-full text-xs font-extrabold inline-flex items-center gap-1.5 border cursor-pointer transition-colors shrink-0',
+            'w-full sm:w-auto min-h-[38px] sm:min-h-[36px] px-3 py-1 rounded-full text-xs font-extrabold inline-flex items-center justify-center gap-1.5 border cursor-pointer transition-colors shrink-0',
             sensorActive
               ? 'bg-[#FEE2E2] dark:bg-[#3F1215] text-[#7F1D1D] dark:text-[#FECACA] border-[#B91C1C]/70'
               : 'bg-[#E0F2FE] dark:bg-[#0C4A6E] text-[#0C4A6E] dark:text-[#E0F2FE] border-[#0369A1]/60 hover:bg-[#BAE6FD] dark:hover:bg-[#075985]'
@@ -321,7 +321,7 @@ export function LiveBoatSensorVisual({
           ) : (
             <Smartphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           )}
-          <span>
+          <span className="truncate">
             {sensorActive
               ? t('stopPhoneSensor', currentLanguage)
               : t('useLivePhoneSensor', currentLanguage)}
@@ -333,7 +333,7 @@ export function LiveBoatSensorVisual({
       <div
         className={cn(
           'relative w-full overflow-hidden select-none',
-          compact ? 'h-56 sm:h-64' : 'h-[270px] sm:h-[320px] lg:h-[340px]'
+          compact ? 'h-[190px] sm:h-64' : 'h-[215px] sm:h-[300px] lg:h-[340px]'
         )}
       >
         {hasWebGL ? (

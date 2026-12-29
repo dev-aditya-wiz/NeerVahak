@@ -663,7 +663,7 @@ export function Check({
               </div>
             </div>
 
-            {/* 4 Big Visual +/- Cards (56px touch buttons) + Compact Unit-Weight Selectors */}
+            {/* 4 Clean Horizontal Load Cards + Tidy Unit-Weight Row */}
             <div className="space-y-3">
               {primaryCards.map((row) => {
                 const Icon = row.icon;
@@ -672,40 +672,40 @@ export function Check({
                 return (
                   <div
                     key={row.id}
-                    className="flex flex-col gap-2.5 p-3.5 rounded-2xl bg-white/65 dark:bg-white/5 border border-white/80 dark:border-white/15"
+                    className="flex flex-col gap-2.5 p-3 sm:p-4 rounded-2xl bg-[#F8FAFC] dark:bg-[#0F1C2E] border border-[#CBD5E1] dark:border-[#263B54] shadow-sm"
                   >
-                    <div className="flex flex-col min-[430px]:flex-row min-[430px]:items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-12 h-12 rounded-2xl bg-[#0369A1]/12 dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#7DD3FC] flex items-center justify-center shrink-0">
-                          <Icon className="w-6 h-6" aria-hidden="true" />
+                    <div className="flex items-center justify-between gap-2.5 sm:gap-3">
+                      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                        <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#0369A1]/12 dark:bg-[#38BDF8]/15 text-[#0369A1] dark:text-[#7DD3FC] flex items-center justify-center shrink-0">
+                          <Icon className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="font-extrabold text-base text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
+                          <div className="font-extrabold text-sm sm:text-base text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
                             {row.label}
                           </div>
                           {row.subText && (
-                            <div className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] mt-0.5 tabular-nums">
+                            <div className="text-[11px] sm:text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] mt-0.5 tabular-nums truncate">
                               {row.subText}
                             </div>
                           )}
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-end gap-2.5 shrink-0">
+                      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
                         <button
                           type="button"
                           onClick={row.onMinus}
                           disabled={row.minusDisabled}
                           aria-label={`Decrease ${row.label}`}
-                          className="apple-glass-btn min-h-[56px] min-w-[56px] rounded-2xl bg-[#FEE2E2]/95 dark:bg-[#3F1215]/95 border-2 border-[#B91C1C]/70 dark:border-[#EF4444]/80 text-[#7F1D1D] dark:text-[#FECACA] flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                          className="apple-glass-btn min-h-[44px] min-w-[44px] sm:min-h-[52px] sm:min-w-[52px] rounded-xl sm:rounded-2xl bg-[#FEE2E2]/95 dark:bg-[#3F1215]/95 border-2 border-[#B91C1C]/70 dark:border-[#EF4444]/80 text-[#7F1D1D] dark:text-[#FECACA] flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                         >
-                          <Minus className="w-6 h-6" aria-hidden="true" />
+                          <Minus className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
                         </button>
 
                         <span
                           className={cn(
                             'text-center font-extrabold text-[#0F172A] dark:text-[#F8FAFC] tabular-nums',
-                            isWater ? 'min-w-[68px] text-sm sm:text-base' : 'w-10 text-xl font-mono'
+                            isWater ? 'min-w-[48px] sm:min-w-[68px] text-xs sm:text-base leading-tight' : 'w-7 sm:w-10 text-lg sm:text-xl font-mono'
                           )}
                         >
                           {row.displayValue}
@@ -716,65 +716,67 @@ export function Check({
                           onClick={row.onPlus}
                           disabled={row.plusDisabled}
                           aria-label={`Increase ${row.label}`}
-                          className="apple-glass-btn min-h-[56px] min-w-[56px] rounded-2xl bg-[#15803D] border-2 border-[#14532D] text-white flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                          className="apple-glass-btn min-h-[44px] min-w-[44px] sm:min-h-[52px] sm:min-w-[52px] rounded-xl sm:rounded-2xl bg-[#15803D] border-2 border-[#14532D] text-white flex items-center justify-center cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                         >
-                          <Plus className="w-6 h-6" aria-hidden="true" />
+                          <Plus className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
                         </button>
                       </div>
                     </div>
 
-                    {/* Compact tappable unit weight presets + editable kg input */}
+                    {/* Tidy unit weight presets + compact editable kg input */}
                     {adjustableType && (
-                      <div className="flex flex-wrap items-center gap-1 pt-2 border-t border-slate-900/5 dark:border-white/10">
-                        <span className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] mr-0.5">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1.5 pt-2 border-t border-[#CBD5E1]/70 dark:border-white/10">
+                        <span className="text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1] shrink-0 whitespace-nowrap leading-none sm:leading-normal">
                           {t('weightPerItem', currentLanguage)}:
                         </span>
-                        {UNIT_WEIGHT_PRESETS[adjustableType].map((presetKg) => {
-                          const active = unitWeights[adjustableType] === presetKg;
-                          return (
-                            <button
-                              key={presetKg}
-                              type="button"
-                              onClick={() => {
-                                triggerHaptic('TAP');
-                                setUnitWeight(adjustableType, presetKg);
+                        <div className="flex items-center gap-1 sm:gap-1.5 flex-1 min-w-0">
+                          {UNIT_WEIGHT_PRESETS[adjustableType].map((presetKg) => {
+                            const active = unitWeights[adjustableType] === presetKg;
+                            return (
+                              <button
+                                key={presetKg}
+                                type="button"
+                                onClick={() => {
+                                  triggerHaptic('TAP');
+                                  setUnitWeight(adjustableType, presetKg);
+                                }}
+                                aria-pressed={active}
+                                className={cn(
+                                  'min-h-[34px] sm:min-h-[32px] px-1.5 sm:px-2 rounded-lg border text-[11px] sm:text-xs font-bold tabular-nums cursor-pointer transition-colors whitespace-nowrap shrink-0',
+                                  active
+                                    ? 'bg-[#075985] text-white border-[#0C4A6E]'
+                                    : 'bg-white dark:bg-[#1B2F48]/75 text-[#334155] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#3B5575] hover:bg-[#E0F2FE]'
+                                )}
+                              >
+                                {presetKg} {t('unitKg', currentLanguage)}
+                              </button>
+                            );
+                          })}
+                          <label className="inline-flex items-center gap-1 ml-auto shrink-0 text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1]">
+                            <input
+                              type="number"
+                              min={1}
+                              max={250}
+                              step={1}
+                              value={unitWeights[adjustableType]}
+                              onChange={(e) => {
+                                const parsed = Number(e.target.value);
+                                if (Number.isFinite(parsed) && parsed > 0) {
+                                  setUnitWeight(adjustableType, parsed);
+                                }
                               }}
-                              aria-pressed={active}
-                              className={cn(
-                                'min-h-[32px] px-2 rounded-lg border text-[11px] sm:text-xs font-bold tabular-nums cursor-pointer transition-colors whitespace-nowrap',
-                                active
-                                  ? 'bg-[#075985] text-white border-[#0C4A6E]'
-                                  : 'bg-white/80 dark:bg-[#1B2F48]/75 text-[#334155] dark:text-[#CBD5E1] border-[#CBD5E1] dark:border-[#3B5575] hover:bg-[#E0F2FE]'
-                              )}
-                            >
-                              {presetKg} {t('unitKg', currentLanguage)}
-                            </button>
-                          );
-                        })}
-                        <label className="inline-flex items-center gap-1 ml-auto text-[11px] font-bold text-[#475569] dark:text-[#CBD5E1]">
-                          <input
-                            type="number"
-                            min={1}
-                            max={250}
-                            step={1}
-                            value={unitWeights[adjustableType]}
-                            onChange={(e) => {
-                              const parsed = Number(e.target.value);
-                              if (Number.isFinite(parsed) && parsed > 0) {
-                                setUnitWeight(adjustableType, parsed);
-                              }
-                            }}
-                            aria-label={`${row.label} ${t('weightPerItem', currentLanguage)}`}
-                            className="w-12 sm:w-14 min-h-[32px] px-1 rounded-lg border border-[#CBD5E1] dark:border-[#3B5575] bg-white dark:bg-[#0F1C2E] text-[#0F172A] dark:text-[#F8FAFC] text-xs font-mono font-bold text-center tabular-nums"
-                          />
-                          <span>{t('unitKg', currentLanguage)}</span>
-                        </label>
+                              aria-label={`${row.label} ${t('weightPerItem', currentLanguage)}`}
+                              className="w-11 sm:w-14 min-h-[34px] sm:min-h-[32px] px-1 rounded-lg border border-[#CBD5E1] dark:border-[#3B5575] bg-white dark:bg-[#0F1C2E] text-[#0F172A] dark:text-[#F8FAFC] text-xs font-mono font-bold text-center tabular-nums"
+                            />
+                            <span className="whitespace-nowrap">{t('unitKg', currentLanguage)}</span>
+                          </label>
+                        </div>
                       </div>
                     )}
 
                     {/* Quick visual level pills for Water in Boat Bottom (Dry / Little / Medium / High) */}
                     {isWater && (
-                      <div className="grid grid-cols-4 gap-1.5" role="group" aria-label={t('waterInBoatBottom', currentLanguage)}>
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" role="group" aria-label={t('waterInBoatBottom', currentLanguage)}>
                         {WATER_LEVELS.map((level, idx) => {
                           const active = waterLevelIdx === idx;
                           return (
@@ -784,7 +786,7 @@ export function Check({
                               onClick={() => setWaterLevelByIndex(idx)}
                               aria-pressed={active}
                               className={cn(
-                                'min-h-[44px] px-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors',
+                                'min-h-[44px] px-2 rounded-xl border text-xs font-bold leading-tight whitespace-nowrap cursor-pointer transition-colors',
                                 active
                                   ? idx === 0
                                     ? 'bg-[#15803D] text-white border-[#14532D]'
@@ -805,23 +807,23 @@ export function Check({
               })}
 
               {/* Custom Gear / Weight Row (±10 kg or direct kg input) */}
-              <div className="flex flex-col gap-2.5 p-3.5 rounded-2xl bg-[#F0F9FF]/80 dark:bg-[#0F243A]/70 border border-dashed border-[#0369A1]/45 dark:border-[#38BDF8]/40">
-                <div className="flex flex-col min-[430px]:flex-row min-[430px]:items-center justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-12 h-12 rounded-2xl bg-[#0369A1]/15 dark:bg-[#38BDF8]/20 text-[#0369A1] dark:text-[#7DD3FC] flex items-center justify-center shrink-0">
-                      <PackagePlus className="w-6 h-6" aria-hidden="true" />
+              <div className="flex flex-col gap-2.5 p-3 sm:p-4 rounded-2xl bg-[#F0F9FF]/90 dark:bg-[#0F243A]/80 border border-dashed border-[#0369A1]/50 dark:border-[#38BDF8]/45 shadow-sm">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+                    <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl bg-[#0369A1]/15 dark:bg-[#38BDF8]/20 text-[#0369A1] dark:text-[#7DD3FC] flex items-center justify-center shrink-0">
+                      <PackagePlus className="w-5 h-5 sm:w-6 sm:h-6" aria-hidden="true" />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="font-extrabold text-base text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
+                      <div className="font-extrabold text-sm sm:text-base text-[#0F172A] dark:text-[#F8FAFC] leading-tight">
                         {t('customGearWeight', currentLanguage)}
                       </div>
-                      <div className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] mt-0.5">
+                      <div className="text-[11px] sm:text-xs font-semibold text-[#475569] dark:text-[#CBD5E1] mt-0.5">
                         {t('customGearHint', currentLanguage)}
                       </div>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-end gap-2 shrink-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0">
                     <button
                       type="button"
                       onClick={() => {
@@ -830,7 +832,7 @@ export function Check({
                       }}
                       disabled={customWeightKg <= 0}
                       aria-label={`Decrease ${t('customGearWeight', currentLanguage)}`}
-                      className="apple-glass-btn min-h-[48px] px-3 rounded-xl bg-[#FEE2E2]/95 dark:bg-[#3F1215]/95 border-2 border-[#B91C1C]/70 dark:border-[#EF4444]/80 text-[#7F1D1D] dark:text-[#FECACA] font-extrabold text-sm cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                      className="apple-glass-btn min-h-[44px] px-3.5 rounded-xl bg-[#FEE2E2]/95 dark:bg-[#3F1215]/95 border-2 border-[#B91C1C]/70 dark:border-[#EF4444]/80 text-[#7F1D1D] dark:text-[#FECACA] font-extrabold text-sm cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                     >
                       −10
                     </button>
@@ -849,7 +851,7 @@ export function Check({
                           }
                         }}
                         aria-label={t('customGearWeight', currentLanguage)}
-                        className="w-20 min-h-[48px] px-2 rounded-xl border-2 border-[#CBD5E1] dark:border-[#3B5575] bg-white dark:bg-[#0F1C2E] text-[#0F172A] dark:text-[#F8FAFC] text-base font-mono font-extrabold text-center tabular-nums"
+                        className="w-20 min-h-[44px] px-2 rounded-xl border-2 border-[#CBD5E1] dark:border-[#3B5575] bg-white dark:bg-[#0F1C2E] text-[#0F172A] dark:text-[#F8FAFC] text-base font-mono font-extrabold text-center tabular-nums"
                       />
                       <span className="text-xs font-bold text-[#475569] dark:text-[#CBD5E1]">
                         {t('unitKg', currentLanguage)}
@@ -863,7 +865,7 @@ export function Check({
                         setCustomWeight(customWeightKg + 10);
                       }}
                       aria-label={`Increase ${t('customGearWeight', currentLanguage)}`}
-                      className="apple-glass-btn min-h-[48px] px-3 rounded-xl bg-[#15803D] border-2 border-[#14532D] text-white font-extrabold text-sm cursor-pointer"
+                      className="apple-glass-btn min-h-[44px] px-3.5 rounded-xl bg-[#15803D] border-2 border-[#14532D] text-white font-extrabold text-sm cursor-pointer"
                     >
                       +10
                     </button>
@@ -1227,19 +1229,19 @@ export function Check({
 
       {/* Mobile Compact Sticky Bottom Verdict Pill (sits left of Ask Neer FAB above bottom nav) */}
       {!verdictInView && (
-        <div className="lg:hidden fixed bottom-[82px] left-3 right-[150px] z-20 flex justify-start pointer-events-none">
+        <div className="lg:hidden fixed bottom-[calc(72px+env(safe-area-inset-bottom))] left-3 right-[144px] z-20 flex justify-start pointer-events-none">
           <button
             type="button"
             onClick={scrollToVerdict}
             className={cn(
-              'pointer-events-auto shadow-lg rounded-full border-2 px-3.5 py-2 min-h-[44px] inline-flex items-center gap-1.5 text-xs font-extrabold cursor-pointer transition-transform active:scale-[0.97] max-w-full',
+              'pointer-events-auto shadow-lg rounded-full border-2 px-3 py-2 min-h-[42px] inline-flex items-center gap-1.5 text-xs font-extrabold cursor-pointer transition-transform active:scale-[0.97] max-w-full',
               stickyPillClasses
             )}
             data-testid="mobile-sticky-verdict-pill"
           >
-            <span aria-hidden="true">{verdictSymbol}</span>
+            <span aria-hidden="true" className="shrink-0">{verdictSymbol}</span>
             <span className="truncate">{verdictPlainLabel}</span>
-            <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-[11px] font-mono tabular-nums shrink-0">
+            <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-[10px] font-mono tabular-nums shrink-0">
               {Math.round(load.totalWeight)} {t('unitKg', currentLanguage)}
             </span>
           </button>

@@ -248,7 +248,7 @@ describe('Maritime Safety Instrument UI Primitives', () => {
     const fishermanButtons = Array.from(
       container.querySelectorAll('nav[aria-label="Mobile Bottom Navigation"] button')
     ).map((b) => b.textContent?.trim());
-    expect(fishermanButtons).toEqual(['Home', 'Safety Check', 'Boats']);
+    expect(fishermanButtons).toEqual(['Home', 'Check', 'Boats']);
 
     // Enable Engineer / Judge Mode via footer toggle pill
     const engineerToggle = container.querySelector(
@@ -314,7 +314,7 @@ describe('Maritime Safety Instrument UI Primitives', () => {
     const mobileButtons = Array.from(
       container.querySelectorAll('nav[aria-label="Mobile Bottom Navigation"] button')
     ).map((b) => b.textContent?.trim());
-    expect(mobileButtons).toEqual(['Home', 'Safety Check', 'Boats']);
+    expect(mobileButtons).toEqual(['Home', 'Check', 'Boats']);
   });
 
   it('Check hides technical jargon in Fisherman Mode, supports 56px +/- & usual load, and reveals accordion in Engineer Mode', () => {
@@ -378,13 +378,15 @@ describe('Maritime Safety Instrument UI Primitives', () => {
     expect(text).not.toContain('Freeboard cm');
     expect(container.querySelector('[data-testid="engineer-tech-details"]')).toBeNull();
 
-    // 56px touch buttons for primary +/- rows
+    // 44px mobile / 52px sm+ touch buttons for primary +/- rows
     const increasePeopleBtn = container.querySelector(
       'button[aria-label="Increase People on Boat"]'
     ) as HTMLButtonElement | null;
     expect(increasePeopleBtn).not.toBeNull();
-    expect(increasePeopleBtn?.className).toContain('min-h-[56px]');
-    expect(increasePeopleBtn?.className).toContain('min-w-[56px]');
+    expect(increasePeopleBtn?.className).toContain('min-h-[44px]');
+    expect(increasePeopleBtn?.className).toContain('min-w-[44px]');
+    expect(increasePeopleBtn?.className).toContain('sm:min-h-[52px]');
+    expect(increasePeopleBtn?.className).toContain('sm:min-w-[52px]');
 
     // Water level "Little" maps cleanly to 5 cm bilgeWaterDepthCm
     const littleWaterBtn = Array.from(container.querySelectorAll('button')).find(

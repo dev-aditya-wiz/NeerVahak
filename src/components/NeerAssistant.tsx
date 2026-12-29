@@ -298,7 +298,7 @@ export function NeerAssistant({
       aria-modal="true"
       aria-label={t('neerTitle', currentLanguage)}
     >
-      <div className="w-full sm:max-w-lg max-h-[88vh] bg-white dark:bg-[#0B1626] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-[#CBD5E1] dark:border-[#263B54] flex flex-col overflow-hidden">
+      <div className="w-full sm:max-w-lg max-h-[85dvh] bg-white dark:bg-[#0B1626] rounded-t-3xl sm:rounded-2xl shadow-2xl border border-[#CBD5E1] dark:border-[#263B54] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="px-4 py-3 bg-gradient-to-r from-[#0369A1] to-[#0284C7] text-white flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
@@ -458,7 +458,7 @@ export function NeerAssistant({
             </div>
 
             {/* Quick Chips */}
-            <div className="px-3 py-2 flex flex-wrap gap-1.5 border-t border-[#E2E8F0] dark:border-[#1E334E] bg-[#F8FAFC] dark:bg-[#0F1C2E]">
+            <div className="px-3 py-2 flex flex-nowrap sm:flex-wrap overflow-x-auto gap-1.5 border-t border-[#E2E8F0] dark:border-[#1E334E] bg-[#F8FAFC] dark:bg-[#0F1C2E]">
               {[
                 t('neerChipWeather', currentLanguage),
                 t('neerChipHowTo', currentLanguage),
@@ -469,7 +469,7 @@ export function NeerAssistant({
                   key={chip}
                   type="button"
                   onClick={() => void handleSend(chip)}
-                  className="px-2.5 py-1 rounded-full bg-white dark:bg-[#152840] border border-[#CBD5E1] dark:border-[#2B4360] text-[11px] font-bold text-[#0F172A] dark:text-[#E2E8F0] cursor-pointer hover:border-[#0369A1]"
+                  className="shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-full bg-white dark:bg-[#152840] border border-[#CBD5E1] dark:border-[#2B4360] text-[11px] font-bold text-[#0F172A] dark:text-[#E2E8F0] cursor-pointer hover:border-[#0369A1]"
                 >
                   {chip}
                 </button>
@@ -784,11 +784,11 @@ export function NeerAssistant({
         type="button"
         data-testid="neer-fab-button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-20 md:bottom-6 right-4 z-40 inline-flex items-center gap-2 px-4 py-3 rounded-full bg-gradient-to-r from-[#0369A1] to-[#0284C7] hover:from-[#075985] hover:to-[#0369A1] text-white font-extrabold text-sm shadow-lg shadow-sky-900/30 border border-white/25 cursor-pointer transition-transform active:scale-95"
+        className="fixed bottom-[calc(72px+env(safe-area-inset-bottom))] md:bottom-[72px] right-3 md:right-5 z-40 max-w-[132px] md:max-w-none min-h-[42px] md:min-h-[46px] inline-flex items-center justify-center gap-1.5 md:gap-2 px-3 py-2.5 md:px-4 md:py-3 rounded-full bg-gradient-to-r from-[#0369A1] to-[#0284C7] hover:from-[#075985] hover:to-[#0369A1] text-white font-extrabold text-xs md:text-sm shadow-lg shadow-sky-900/30 border border-white/25 cursor-pointer transition-transform active:scale-95"
         aria-label={t('neerAskButton', currentLanguage)}
       >
-        <Sparkles className="w-4 h-4" />
-        <span>{t('neerAskButton', currentLanguage)}</span>
+        <Sparkles className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
+        <span className="truncate">{t('neerAskButton', currentLanguage)}</span>
       </button>
       {modalContent && typeof document !== 'undefined'
         ? createPortal(modalContent, document.body)

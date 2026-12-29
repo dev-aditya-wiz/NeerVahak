@@ -20,9 +20,9 @@ export interface SurfaceCardProps extends Omit<HTMLAttributes<HTMLDivElement>, '
 
 const PADDING_MAP = {
   none: 'p-0',
-  sm: 'p-4 sm:p-5',
-  md: 'p-5 sm:p-6',
-  lg: 'p-6 sm:p-7',
+  sm: 'p-3 sm:p-4',
+  md: 'p-3.5 sm:p-5',
+  lg: 'p-4 sm:p-6',
 };
 
 const TONE_MAP = {

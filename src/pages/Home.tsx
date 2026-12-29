@@ -95,9 +95,9 @@ export function Home({
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5 sm:space-y-6 pt-1 sm:pt-2">
+    <div className="max-w-2xl mx-auto space-y-3.5 sm:space-y-5 pt-0.5 sm:pt-2">
       {/* BLOCK 1: Your Boat */}
-      <SurfaceCard padding="md" className="space-y-4">
+      <SurfaceCard padding="md" className="space-y-3 sm:space-y-4">
         <div className="flex items-center justify-between gap-2">
           <span className="text-nv-label uppercase text-[#075985] dark:text-[#7DD3FC]">
             {t('yourBoat', currentLanguage)}
@@ -107,7 +107,7 @@ export function Home({
               variant="secondary"
               size="sm"
               onClick={onOpenGallery}
-              className="rounded-full px-4"
+              className="rounded-full px-3.5 sm:px-4"
             >
               <Ship className="w-4 h-4 text-[#075985] dark:text-[#7DD3FC]" aria-hidden="true" />
               <span>{t('changeBoat', currentLanguage)}</span>
@@ -119,7 +119,7 @@ export function Home({
           src={activeBoat.image || '/boats/hodi.webp?v=5'}
           alt={boatDisplayName(activeBoat)}
           currentLanguage={currentLanguage}
-          className="aspect-[16/10] w-full rounded-xl border border-[#CBD5E1] dark:border-[#263B54]"
+          className="aspect-[16/9] sm:aspect-[16/10] w-full rounded-xl border border-[#CBD5E1] dark:border-[#263B54]"
         />
 
         <h1 className="text-nv-display text-[#0F172A] dark:text-[#F8FAFC] text-center m-0">
@@ -166,21 +166,21 @@ export function Home({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={() => {
               triggerHaptic('SUCCESS');
               speakPhrase(t('trafficGreen', currentLanguage));
             }}
-            className="apple-glass-btn min-h-[64px] w-full px-4 py-3 border-2 border-[#15803D] dark:border-[#22C55E] bg-[#DCFCE7] dark:bg-[#0B331E] text-[#14532D] dark:text-[#BBF7D0] flex items-center justify-between sm:justify-center sm:flex-col gap-2 cursor-pointer"
+            className="apple-glass-btn min-h-[76px] w-full px-1.5 sm:px-3 py-2.5 border-2 border-[#15803D] dark:border-[#22C55E] bg-[#DCFCE7] dark:bg-[#0B331E] text-[#14532D] dark:text-[#BBF7D0] flex flex-col items-center justify-center gap-1 text-center cursor-pointer"
           >
-            <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-6 h-6 shrink-0" aria-hidden="true" />
-              <span aria-hidden="true" className="text-lg font-extrabold">{t('symbolSafe', currentLanguage)}</span>
-              <span className="text-base font-extrabold">{t('safe', currentLanguage)}</span>
-            </div>
-            <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" aria-hidden="true" />
+            <span className="text-xs sm:text-sm font-extrabold leading-tight max-w-full truncate">
+              <span aria-hidden="true" className="mr-0.5">{t('symbolSafe', currentLanguage)}</span>
+              {t('safe', currentLanguage)}
+            </span>
+            <Volume2 className="w-3.5 h-3.5 opacity-80 shrink-0" aria-hidden="true" />
           </button>
 
           <button
@@ -189,14 +189,14 @@ export function Home({
               triggerHaptic('WARNING');
               speakPhrase(t('trafficYellow', currentLanguage));
             }}
-            className="apple-glass-btn min-h-[64px] w-full px-4 py-3 border-2 border-[#B45309] dark:border-[#F59E0B] bg-[#FEF3C7] dark:bg-[#3A2308] text-[#78350F] dark:text-[#FDE68A] flex items-center justify-between sm:justify-center sm:flex-col gap-2 cursor-pointer"
+            className="apple-glass-btn min-h-[76px] w-full px-1.5 sm:px-3 py-2.5 border-2 border-[#B45309] dark:border-[#F59E0B] bg-[#FEF3C7] dark:bg-[#3A2308] text-[#78350F] dark:text-[#FDE68A] flex flex-col items-center justify-center gap-1 text-center cursor-pointer"
           >
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-6 h-6 shrink-0" aria-hidden="true" />
-              <span aria-hidden="true" className="text-lg font-extrabold">{t('symbolCaution', currentLanguage)}</span>
-              <span className="text-base font-extrabold">{t('caution', currentLanguage)}</span>
-            </div>
-            <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <AlertTriangle className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" aria-hidden="true" />
+            <span className="text-xs sm:text-sm font-extrabold leading-tight max-w-full truncate">
+              <span aria-hidden="true" className="mr-0.5">{t('symbolCaution', currentLanguage)}</span>
+              {t('caution', currentLanguage)}
+            </span>
+            <Volume2 className="w-3.5 h-3.5 opacity-80 shrink-0" aria-hidden="true" />
           </button>
 
           <button
@@ -205,14 +205,14 @@ export function Home({
               triggerHaptic('DANGER');
               speakPhrase(t('trafficRed', currentLanguage));
             }}
-            className="apple-glass-btn min-h-[64px] w-full px-4 py-3 border-2 border-[#B91C1C] dark:border-[#EF4444] bg-[#FEE2E2] dark:bg-[#3F1215] text-[#7F1D1D] dark:text-[#FECACA] flex items-center justify-between sm:justify-center sm:flex-col gap-2 cursor-pointer"
+            className="apple-glass-btn min-h-[76px] w-full px-1.5 sm:px-3 py-2.5 border-2 border-[#B91C1C] dark:border-[#EF4444] bg-[#FEE2E2] dark:bg-[#3F1215] text-[#7F1D1D] dark:text-[#FECACA] flex flex-col items-center justify-center gap-1 text-center cursor-pointer"
           >
-            <div className="flex items-center gap-2">
-              <OctagonX className="w-6 h-6 shrink-0" aria-hidden="true" />
-              <span aria-hidden="true" className="text-lg font-extrabold">{t('symbolDanger', currentLanguage)}</span>
-              <span className="text-base font-extrabold">{t('danger', currentLanguage)}</span>
-            </div>
-            <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <OctagonX className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" aria-hidden="true" />
+            <span className="text-xs sm:text-sm font-extrabold leading-tight max-w-full truncate">
+              <span aria-hidden="true" className="mr-0.5">{t('symbolDanger', currentLanguage)}</span>
+              {t('danger', currentLanguage)}
+            </span>
+            <Volume2 className="w-3.5 h-3.5 opacity-80 shrink-0" aria-hidden="true" />
           </button>
         </div>
       </SurfaceCard>
