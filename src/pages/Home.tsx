@@ -1,17 +1,13 @@
 /**
- * NeerVahak - Deep Abyssal Ocean Glassmorphism Home Page
- * 1. Centered single-line "NeerVahak" editorial display title with cyan glow,
- *    clearly visible volumetric ocean rays backdrop, sleek frosted circular CTA
- *    trigger ("Start Safety Check"), and frosted glass "How to Use (Voice)" pill
- * 2. Wide rounded-3xl 01-02-03 frosted ocean banner backed by /bg/ocean-card-bg.webp
- *    with crisp border-white/35 hairline border + offset translucent ghost border
- * 3. Symmetric 3-column frosted showcase cards (01 Your Boat / 02 Marine Weather /
- *    03 Marine Compass) with subtle tilted ghost outer frames that straighten on hover
+ * NeerVahak - Daylight Maritime Instrument Home Page
+ * 1. Compact, purposeful hero: single-line "NeerVahak" title + 1-line subtitle +
+ *    solid Ocean Blue primary CTA + clean outline "How to Use (Voice)" button
+ * 2. Clean 3-column "What the Colors Mean" card strip (Green / Amber / Red)
+ * 3. Symmetric 3-column cards (Your Boat / Marine Weather / Live Marine Compass)
  * 4. Collapsible phone permissions setup card
  */
 
 import { useState, type ReactNode } from 'react';
-import { motion } from 'framer-motion';
 import type { BoatSpec } from '../engine/types';
 import { boats } from '../data/boats.json';
 import {
@@ -118,21 +114,15 @@ export function Home({
   };
 
   return (
-    <div className="max-w-5xl mx-auto space-y-9 sm:space-y-12 pt-3 sm:pt-7 pb-8">
-      {/* HERO: Single-Line Glowing "NeerVahak" Title + Visible Ocean Backdrop + Frosted Circular CTA */}
-      <motion.section
-        initial={{ opacity: 0, y: 18 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-        className="relative flex flex-col items-center text-center px-2 pt-4 sm:pt-8 pb-2 space-y-6 sm:space-y-7"
-      >
-        {/* Active Boat Frosted Glass Pill */}
-        <div className="inline-flex flex-wrap items-center justify-center gap-2 px-4 py-1.5 rounded-full bg-[#071B33]/55 backdrop-blur-md border border-sky-200/30 text-white shadow-[0_0_24px_-8px_rgba(56,189,248,0.35)]">
-          <Ship className="w-4 h-4 text-sky-300" aria-hidden="true" />
-          <span className="text-xs font-bold uppercase tracking-wider text-sky-200/90">
+    <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8 pt-1 sm:pt-3 pb-4">
+      {/* HERO: Compact, purposeful daylight header */}
+      <section className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm px-5 py-7 sm:px-8 sm:py-9 text-center space-y-4">
+        <div className="inline-flex flex-wrap items-center justify-center gap-2 px-3 py-1.5 rounded-full bg-[#F6F8FA] border border-[#E2E8F0] text-[#0B1F3A]">
+          <Ship className="w-4 h-4 text-[#0369A1]" aria-hidden="true" />
+          <span className="text-[12px] font-semibold uppercase tracking-wider text-[#475569]">
             {t('yourBoat', currentLanguage)}:
           </span>
-          <span className="text-xs sm:text-sm font-extrabold text-white">
+          <span className="text-xs sm:text-sm font-bold text-[#0B1F3A]">
             {boatDisplayName(activeBoat)}
           </span>
           {onOpenGallery && (
@@ -142,342 +132,260 @@ export function Home({
                 triggerHaptic('TAP');
                 onOpenGallery();
               }}
-              className="ml-1 px-3 py-1 rounded-full text-[11px] font-bold bg-[#071B33]/70 backdrop-blur-md border border-sky-200/40 text-white hover:bg-sky-400/25 hover:border-sky-300/70 hover:shadow-[0_0_16px_rgba(56,189,248,0.32)] cursor-pointer transition-all"
+              className="ml-1 px-2.5 py-0.5 rounded-md text-xs font-semibold text-[#0369A1] hover:bg-[#E0F2FE] cursor-pointer transition-colors"
             >
               {t('changeBoat', currentLanguage)}
             </button>
           )}
         </div>
 
-        {/* Single-Line Editorial Display Title: NeerVahak */}
         <div className="space-y-2">
-          <h1 className="m-0 font-extrabold tracking-[-0.025em] leading-none whitespace-nowrap text-[clamp(2.55rem,8.6vw,6rem)] text-white drop-shadow-[0_0_32px_rgba(56,189,248,0.55)]">
+          <h1 className="m-0 font-extrabold tracking-[-0.02em] leading-tight whitespace-nowrap text-[clamp(2.2rem,6vw,3.5rem)] text-[#0B1F3A]">
             NeerVahak
           </h1>
-          <p className="max-w-lg mx-auto text-sm sm:text-base font-medium text-sky-100/90 drop-shadow-[0_2px_10px_rgba(2,8,20,0.85)] pt-1 m-0">
+          <p className="max-w-xl mx-auto text-[15px] sm:text-base font-medium text-[#475569] m-0">
             {t('decisionAidSimple', currentLanguage)} · {boatDisplayName(activeBoat)}
           </p>
         </div>
 
-        {/* Sleek Frosted Circular CTA Trigger + Frosted Voice Guide Pill */}
-        <div className="flex flex-col items-center gap-4 pt-1">
-          <motion.button
-            type="button"
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+          <ActionButton
+            variant="primary"
+            size="lg"
             onClick={handleStart}
-            whileHover={{ scale: 1.07 }}
-            whileTap={{ scale: 0.95 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 20 }}
-            className="abyssal-cta-orb w-36 h-36 sm:w-40 sm:h-40 rounded-full text-white flex flex-col items-center justify-center gap-1.5 px-4 text-center cursor-pointer focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-sky-300/80 transition-all"
+            className="w-full sm:w-auto min-h-[52px] px-7 rounded-xl text-base font-semibold"
           >
-            <CheckCircle2 className="w-7 h-7 shrink-0 text-sky-200 drop-shadow" aria-hidden="true" />
-            <span className="text-xs sm:text-sm font-extrabold leading-tight tracking-tight drop-shadow">
-              {t('startSafetyCheck', currentLanguage)}
-            </span>
-            <ArrowRight className="w-4 h-4 shrink-0 text-sky-200" aria-hidden="true" />
-          </motion.button>
+            <CheckCircle2 className="w-5 h-5 shrink-0" aria-hidden="true" />
+            <span>{t('startSafetyCheck', currentLanguage)}</span>
+            <ArrowRight className="w-5 h-5 shrink-0" aria-hidden="true" />
+          </ActionButton>
 
           <ActionButton
-            variant="secondary"
-            size="md"
+            variant="outline"
+            size="lg"
             onClick={handleHowToUse}
-            className="min-h-[48px] px-5 rounded-full"
+            className="w-full sm:w-auto min-h-[52px] px-6 rounded-xl text-base font-semibold"
           >
-            <HelpCircle className="w-4 h-4 text-sky-300 shrink-0" aria-hidden="true" />
+            <HelpCircle className="w-5 h-5 text-[#0369A1] shrink-0" aria-hidden="true" />
             <span>{t('howToUseVoice', currentLanguage)}</span>
-            <Volume2 className="w-4 h-4 text-sky-300 shrink-0" aria-hidden="true" />
+            <Volume2 className="w-4 h-4 text-[#475569] shrink-0" aria-hidden="true" />
           </ActionButton>
         </div>
-      </motion.section>
+      </section>
 
-      {/* 01-02-03 FROSTED OCEAN BANNER: Backed by /bg/ocean-card-bg.webp + Offset Ghost Border */}
-      <motion.section
-        initial={{ opacity: 0, y: 22 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.2 }}
-        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-        className="relative pb-2"
-      >
-        {/* Subtle Offset Translucent Ghost Border Underneath */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 translate-y-2 scale-[0.985] rounded-3xl border border-white/20 bg-white/[0.02]"
-        />
-
-        <div className="relative rounded-3xl overflow-hidden border border-white/35 bg-[#04152D]/35 backdrop-blur-md shadow-[0_24px_60px_-18px_rgba(0,0,0,0.75)]">
-          <img
-            src="/bg/ocean-card-bg.webp"
-            alt=""
-            aria-hidden="true"
-            decoding="async"
-            className="pointer-events-none absolute inset-0 w-full h-full object-cover object-center opacity-80"
-          />
-          {/* Light translucent tint so sunlit ocean rays & boat silhouette shine right through */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#021229]/45 via-[#031A38]/40 to-[#020B18]/[0.72]"
-          />
-
-          <div className="relative z-10 p-5 sm:p-7 space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-xs sm:text-sm font-extrabold uppercase tracking-[0.14em] text-sky-100 drop-shadow-[0_1px_6px_rgba(2,8,20,0.85)] m-0">
-                {t('trafficTitle', currentLanguage)}
-              </h2>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#071B33]/55 backdrop-blur-md border border-sky-200/35 text-white">
-                <Volume2 className="w-3.5 h-3.5 text-sky-300" aria-hidden="true" />
-                <span>{t('tapToHear', currentLanguage)}</span>
-              </span>
-            </div>
-
-            {/* Vivid Frosted Traffic-Light 01 / 02 / 03 Cards over sunlit ocean glass */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-              {/* 01 Safe to Go */}
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('SUCCESS');
-                  speakPhrase(t('trafficGreen', currentLanguage));
-                }}
-                className="group min-h-[108px] p-4 rounded-2xl border-2 border-emerald-400/85 bg-gradient-to-br from-emerald-500/45 via-emerald-600/35 to-emerald-950/65 backdrop-blur-md shadow-[0_0_24px_-6px_rgba(16,185,129,0.55),inset_0_1px_0_rgba(167,243,208,0.4)] hover:from-emerald-500/60 hover:via-emerald-600/45 hover:border-emerald-300 hover:shadow-[0_0_32px_rgba(52,211,153,0.65)] text-left flex flex-col justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
-              >
-                <div className="flex items-center justify-between w-full">
-                  <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow">
-                    01
-                  </span>
-                  <span className="w-8 h-8 rounded-full bg-emerald-400/25 border border-emerald-300/70 flex items-center justify-center">
-                    <CheckCircle2 className="w-5 h-5 text-emerald-200 drop-shadow" aria-hidden="true" />
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm sm:text-base font-extrabold leading-tight text-white drop-shadow">
-                    <span aria-hidden="true" className="mr-1 text-emerald-200">{t('symbolSafe', currentLanguage)}</span>
-                    {t('safeToGoTitle', currentLanguage)}
-                  </span>
-                  <Volume2 className="w-4 h-4 text-emerald-100 shrink-0 group-hover:scale-110 transition-transform" aria-hidden="true" />
-                </div>
-              </button>
-
-              {/* 02 Be Careful */}
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('WARNING');
-                  speakPhrase(t('trafficYellow', currentLanguage));
-                }}
-                className="group min-h-[108px] p-4 rounded-2xl border-2 border-amber-400/85 bg-gradient-to-br from-amber-500/45 via-amber-600/35 to-amber-950/65 backdrop-blur-md shadow-[0_0_24px_-6px_rgba(245,158,11,0.55),inset_0_1px_0_rgba(253,230,138,0.4)] hover:from-amber-500/60 hover:via-amber-600/45 hover:border-amber-300 hover:shadow-[0_0_32px_rgba(251,191,36,0.65)] text-left flex flex-col justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
-              >
-                <div className="flex items-center justify-between w-full">
-                  <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow">
-                    02
-                  </span>
-                  <span className="w-8 h-8 rounded-full bg-amber-400/25 border border-amber-300/70 flex items-center justify-center">
-                    <AlertTriangle className="w-5 h-5 text-amber-200 drop-shadow" aria-hidden="true" />
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm sm:text-base font-extrabold leading-tight text-white drop-shadow">
-                    <span aria-hidden="true" className="mr-1 text-amber-200">{t('symbolCaution', currentLanguage)}</span>
-                    {t('beCarefulTitle', currentLanguage)}
-                  </span>
-                  <Volume2 className="w-4 h-4 text-amber-100 shrink-0 group-hover:scale-110 transition-transform" aria-hidden="true" />
-                </div>
-              </button>
-
-              {/* 03 Danger — Do Not Sail */}
-              <button
-                type="button"
-                onClick={() => {
-                  triggerHaptic('DANGER');
-                  speakPhrase(t('trafficRed', currentLanguage));
-                }}
-                className="group min-h-[108px] p-4 rounded-2xl border-2 border-rose-500/85 bg-gradient-to-br from-rose-500/[0.48] via-red-600/[0.38] to-rose-950/70 backdrop-blur-md shadow-[0_0_24px_-6px_rgba(244,63,94,0.6),inset_0_1px_0_rgba(254,205,211,0.4)] hover:from-rose-500/65 hover:via-red-600/50 hover:border-rose-300 hover:shadow-[0_0_32px_rgba(251,113,133,0.7)] text-left flex flex-col justify-between gap-3 transition-all duration-200 hover:-translate-y-0.5 cursor-pointer"
-              >
-                <div className="flex items-center justify-between w-full">
-                  <span className="font-mono text-2xl sm:text-3xl font-extrabold tracking-tight text-white drop-shadow">
-                    03
-                  </span>
-                  <span className="w-8 h-8 rounded-full bg-rose-500/30 border border-rose-300/75 flex items-center justify-center">
-                    <OctagonX className="w-5 h-5 text-rose-200 drop-shadow" aria-hidden="true" />
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-sm sm:text-base font-extrabold leading-tight text-white drop-shadow">
-                    <span aria-hidden="true" className="mr-1 text-rose-200">{t('symbolDanger', currentLanguage)}</span>
-                    {t('dangerDoNotSailTitle', currentLanguage)}
-                  </span>
-                  <Volume2 className="w-4 h-4 text-rose-100 shrink-0 group-hover:scale-110 transition-transform" aria-hidden="true" />
-                </div>
-              </button>
-            </div>
-          </div>
+      {/* What the Colors Mean — Solid High-Contrast Safety Signals */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+          <h2 className="text-[12px] font-semibold uppercase tracking-wider text-[#475569] m-0">
+            {t('trafficTitle', currentLanguage)}
+          </h2>
+          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#475569]">
+            <Volume2 className="w-3.5 h-3.5 text-[#0369A1]" aria-hidden="true" />
+            <span>{t('tapToHear', currentLanguage)}</span>
+          </span>
         </div>
-      </motion.section>
 
-      {/* SYMMETRIC 3-COLUMN SHOWCASE CARDS (01 / 02 / 03) with Tilted Translucent Ghost Outer Frames */}
-      <motion.section
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.15 }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7 items-stretch"
-      >
-        {/* 01 — Your Selected Boat */}
-        <motion.div
-          className="group relative h-full"
-          initial="rest"
-          whileHover="hover"
-        >
-          <motion.div
-            aria-hidden="true"
-            variants={{ rest: { rotate: -3 }, hover: { rotate: 0 } }}
-            transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className="pointer-events-none absolute inset-0 rounded-2xl border border-white/[0.18] bg-sky-300/[0.03]"
-          />
-          <div className="relative h-full rounded-2xl border border-white/30 bg-[#071B33]/55 backdrop-blur-xl shadow-[0_16px_42px_-14px_rgba(0,0,0,0.72)] p-4 sm:p-5 flex flex-col gap-3 transition-colors duration-200 group-hover:border-sky-200/55">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-extrabold tracking-widest text-sky-300">
-                <span>01</span>
-                <span className="font-sans uppercase tracking-wider text-sky-100/85">
-                  {t('yourBoat', currentLanguage)}
-                </span>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+          {/* 01 Safe to Go */}
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('SUCCESS');
+              speakPhrase(t('trafficGreen', currentLanguage));
+            }}
+            className="group min-h-[104px] p-4 rounded-2xl border-2 border-[#15803D] bg-[#DCFCE7] hover:bg-[#BBF7D0] text-left flex flex-col justify-between gap-3 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center justify-between w-full">
+              <span className="text-2xl font-extrabold tracking-tight tabular-nums text-[#14532D]">
+                01
               </span>
-              {onOpenGallery && (
-                <button
-                  type="button"
-                  onClick={onOpenGallery}
-                  className="text-xs font-bold text-sky-200 hover:text-white cursor-pointer transition-colors"
-                >
-                  {t('changeBoat', currentLanguage)} →
-                </button>
+              <span className="w-8 h-8 rounded-full bg-[#15803D] text-white flex items-center justify-center">
+                <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[15px] sm:text-base font-bold leading-tight text-[#14532D]">
+                <span aria-hidden="true" className="mr-1">{t('symbolSafe', currentLanguage)}</span>
+                {t('safeToGoTitle', currentLanguage)}
+              </span>
+              <Volume2 className="w-4 h-4 text-[#15803D] shrink-0 transition-transform group-hover:scale-110" aria-hidden="true" />
+            </div>
+          </button>
+
+          {/* 02 Be Careful */}
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('WARNING');
+              speakPhrase(t('trafficYellow', currentLanguage));
+            }}
+            className="group min-h-[104px] p-4 rounded-2xl border-2 border-[#D97706] bg-[#FEF3C7] hover:bg-[#FDE68A] text-left flex flex-col justify-between gap-3 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center justify-between w-full">
+              <span className="text-2xl font-extrabold tracking-tight tabular-nums text-[#78350F]">
+                02
+              </span>
+              <span className="w-8 h-8 rounded-full bg-[#D97706] text-white flex items-center justify-center">
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[15px] sm:text-base font-bold leading-tight text-[#78350F]">
+                <span aria-hidden="true" className="mr-1">{t('symbolCaution', currentLanguage)}</span>
+                {t('beCarefulTitle', currentLanguage)}
+              </span>
+              <Volume2 className="w-4 h-4 text-[#D97706] shrink-0 transition-transform group-hover:scale-110" aria-hidden="true" />
+            </div>
+          </button>
+
+          {/* 03 Danger — Do Not Sail */}
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('DANGER');
+              speakPhrase(t('trafficRed', currentLanguage));
+            }}
+            className="group min-h-[104px] p-4 rounded-2xl border-2 border-[#DC2626] bg-[#FEE2E2] hover:bg-[#FECACA] text-left flex flex-col justify-between gap-3 transition-colors cursor-pointer"
+          >
+            <div className="flex items-center justify-between w-full">
+              <span className="text-2xl font-extrabold tracking-tight tabular-nums text-[#7F1D1D]">
+                03
+              </span>
+              <span className="w-8 h-8 rounded-full bg-[#DC2626] text-white flex items-center justify-center">
+                <OctagonX className="w-5 h-5" aria-hidden="true" />
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[15px] sm:text-base font-bold leading-tight text-[#7F1D1D]">
+                <span aria-hidden="true" className="mr-1">{t('symbolDanger', currentLanguage)}</span>
+                {t('dangerDoNotSailTitle', currentLanguage)}
+              </span>
+              <Volume2 className="w-4 h-4 text-[#DC2626] shrink-0 transition-transform group-hover:scale-110" aria-hidden="true" />
+            </div>
+          </button>
+        </div>
+      </section>
+
+      {/* Symmetric 3-Column Instrument Cards */}
+      <section className="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-5 items-stretch">
+        {/* Your Boat */}
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-4 sm:p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-semibold uppercase tracking-wider text-[#475569]">
+              {t('yourBoat', currentLanguage)}
+            </span>
+            {onOpenGallery && (
+              <button
+                type="button"
+                onClick={onOpenGallery}
+                className="text-xs font-semibold text-[#0369A1] hover:text-[#075985] cursor-pointer transition-colors"
+              >
+                {t('changeBoat', currentLanguage)} →
+              </button>
+            )}
+          </div>
+
+          <ResilientBoatImage
+            src={activeBoat.image || '/boats/hodi.webp?v=5'}
+            alt={boatDisplayName(activeBoat)}
+            currentLanguage={currentLanguage}
+            className="aspect-[16/10] w-full rounded-xl border border-[#E2E8F0] bg-[#F1F5F9]"
+          />
+
+          <div className="space-y-3 flex-1 flex flex-col justify-between">
+            <div>
+              <h3 className="text-lg font-bold text-[#0B1F3A] m-0 leading-snug">
+                {boatDisplayName(activeBoat)}
+              </h3>
+              {activeBoat.region && activeBoat.region.length > 0 && (
+                <p className="text-xs font-medium text-[#475569] m-0 mt-0.5 truncate">
+                  {activeBoat.region.join(', ')}
+                </p>
               )}
             </div>
 
-            <ResilientBoatImage
-              src={activeBoat.image || '/boats/hodi.webp?v=5'}
-              alt={boatDisplayName(activeBoat)}
-              currentLanguage={currentLanguage}
-              className="aspect-[16/10] w-full rounded-xl border border-white/20 bg-[#020C1B]/75"
-            />
-
-            <div className="space-y-2.5 flex-1 flex flex-col justify-between">
-              <div>
-                <h3 className="text-lg font-extrabold text-white m-0 leading-snug">
-                  {boatDisplayName(activeBoat)}
-                </h3>
-                {activeBoat.region && activeBoat.region.length > 0 && (
-                  <p className="text-xs font-medium text-sky-100/75 m-0 mt-0.5 truncate">
-                    {activeBoat.region.join(', ')}
-                  </p>
-                )}
-              </div>
-
-              {/* Quick Boat Specs & Capacity Badges */}
-              <div className="grid grid-cols-3 gap-1.5 tabular-nums text-center">
-                <div className="px-2 py-2 rounded-xl bg-[#041226]/65 border border-sky-200/20">
-                  <div className="text-[10px] font-bold uppercase text-sky-200/80 flex items-center justify-center gap-0.5">
-                    <Ruler className="w-3 h-3 shrink-0" aria-hidden="true" />
-                    <span>L×B</span>
-                  </div>
-                  <div className="text-xs font-mono font-extrabold text-white mt-0.5 whitespace-nowrap">
-                    {activeBoat.L}×{activeBoat.B}m
-                  </div>
+            <div className="grid grid-cols-3 gap-1.5 tabular-nums text-center">
+              <div className="px-2 py-2 rounded-xl bg-[#F6F8FA] border border-[#E2E8F0]">
+                <div className="text-[10px] font-semibold uppercase text-[#475569] flex items-center justify-center gap-0.5">
+                  <Ruler className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  <span>L×B</span>
                 </div>
-                <div className="px-2 py-2 rounded-xl bg-[#041226]/65 border border-sky-200/20">
-                  <div className="text-[10px] font-bold uppercase text-sky-200/80">
-                    {t('draftLabel', currentLanguage)}
-                  </div>
-                  <div className="text-xs font-mono font-extrabold text-sky-300 mt-0.5 whitespace-nowrap">
-                    {activeBoat.T}m
-                  </div>
-                </div>
-                <div className="px-2 py-2 rounded-xl bg-[#041226]/65 border border-sky-200/20">
-                  <div className="text-[10px] font-bold uppercase text-sky-200/80">
-                    {activeBoat.deckType === 'open' ? t('openCraft', currentLanguage) : t('deckedCraft', currentLanguage)}
-                  </div>
-                  <div className="text-xs font-extrabold text-white mt-0.5 truncate">
-                    {t(getBoatSizeKey(activeBoat.L), currentLanguage)}
-                  </div>
+                <div className="text-xs font-bold text-[#0B1F3A] mt-0.5 whitespace-nowrap">
+                  {activeBoat.L}×{activeBoat.B}m
                 </div>
               </div>
-
-              <ActionButton
-                variant="primary"
-                size="md"
-                fullWidth
-                onClick={handleStart}
-                className="mt-auto min-h-[46px] rounded-xl text-sm font-extrabold"
-              >
-                <span>{t('checkStability', currentLanguage)}</span>
-                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-              </ActionButton>
+              <div className="px-2 py-2 rounded-xl bg-[#F6F8FA] border border-[#E2E8F0]">
+                <div className="text-[10px] font-semibold uppercase text-[#475569]">
+                  {t('draftLabel', currentLanguage)}
+                </div>
+                <div className="text-xs font-bold text-[#0369A1] mt-0.5 whitespace-nowrap">
+                  {activeBoat.T}m
+                </div>
+              </div>
+              <div className="px-2 py-2 rounded-xl bg-[#F6F8FA] border border-[#E2E8F0]">
+                <div className="text-[10px] font-semibold uppercase text-[#475569]">
+                  {activeBoat.deckType === 'open' ? t('openCraft', currentLanguage) : t('deckedCraft', currentLanguage)}
+                </div>
+                <div className="text-xs font-bold text-[#0B1F3A] mt-0.5 truncate">
+                  {t(getBoatSizeKey(activeBoat.L), currentLanguage)}
+                </div>
+              </div>
             </div>
+
+            <ActionButton
+              variant="primary"
+              size="md"
+              fullWidth
+              onClick={handleStart}
+              className="mt-auto min-h-[46px] rounded-xl text-sm font-semibold"
+            >
+              <span>{t('checkStability', currentLanguage)}</span>
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </ActionButton>
           </div>
-        </motion.div>
+        </div>
 
-        {/* 02 — Marine Weather */}
-        <motion.div
-          className="group relative h-full"
-          initial="rest"
-          whileHover="hover"
-        >
-          <motion.div
-            aria-hidden="true"
-            variants={{ rest: { rotate: -3 }, hover: { rotate: 0 } }}
-            transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className="pointer-events-none absolute inset-0 rounded-2xl border border-white/[0.18] bg-sky-300/[0.03]"
+        {/* Marine Weather */}
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-4 sm:p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-semibold uppercase tracking-wider text-[#475569]">
+              {t('weatherTitle', currentLanguage)}
+            </span>
+            <Waves className="w-4 h-4 text-[#0369A1]" aria-hidden="true" />
+          </div>
+
+          <WeatherWidget
+            embedded
+            currentLanguage={currentLanguage}
+            weather={weather}
+            loading={weatherLoading}
+            onRefresh={onRefreshWeather}
+            onOpenPermissions={
+              permissions && onPermissionsChange ? () => setShowPermissions(true) : undefined
+            }
+            className="flex-1 justify-between"
           />
-          <div className="relative h-full rounded-2xl border border-white/30 bg-[#071B33]/55 backdrop-blur-xl shadow-[0_16px_42px_-14px_rgba(0,0,0,0.72)] p-4 sm:p-5 flex flex-col gap-3 transition-colors duration-200 group-hover:border-sky-200/55">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-extrabold tracking-widest text-sky-300">
-                <span>02</span>
-              </span>
-              <Waves className="w-4 h-4 text-sky-300" aria-hidden="true" />
-            </div>
+        </div>
 
-            <WeatherWidget
-              embedded
+        {/* Live Marine Compass */}
+        <div className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-4 sm:p-5 flex flex-col gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[12px] font-semibold uppercase tracking-wider text-[#475569]">
+              {t('regionGuide', currentLanguage) === 'Region Guide' ? 'Live Compass' : 'Compass'}
+            </span>
+            <Compass className="w-4 h-4 text-[#0369A1]" aria-hidden="true" />
+          </div>
+
+          {compassSlot ?? (
+            <MarineCompass
               currentLanguage={currentLanguage}
               weather={weather}
-              loading={weatherLoading}
-              onRefresh={onRefreshWeather}
-              onOpenPermissions={
-                permissions && onPermissionsChange ? () => setShowPermissions(true) : undefined
-              }
+              compact
               className="flex-1 justify-between"
             />
-          </div>
-        </motion.div>
-
-        {/* 03 — Live Marine Compass & Return-to-Shore Navigator */}
-        <motion.div
-          className="group relative h-full"
-          initial="rest"
-          whileHover="hover"
-        >
-          <motion.div
-            aria-hidden="true"
-            variants={{ rest: { rotate: -3 }, hover: { rotate: 0 } }}
-            transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-            className="pointer-events-none absolute inset-0 rounded-2xl border border-white/[0.18] bg-sky-300/[0.03]"
-          />
-          <div className="relative h-full rounded-2xl border border-white/30 bg-[#071B33]/55 backdrop-blur-xl shadow-[0_16px_42px_-14px_rgba(0,0,0,0.72)] p-4 sm:p-5 flex flex-col gap-3 transition-colors duration-200 group-hover:border-sky-200/55">
-            <div className="flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 font-mono text-xs font-extrabold tracking-widest text-sky-300">
-                <span>03</span>
-              </span>
-              <Compass className="w-4 h-4 text-sky-300" aria-hidden="true" />
-            </div>
-
-            {compassSlot ?? (
-              <MarineCompass
-                currentLanguage={currentLanguage}
-                weather={weather}
-                compact
-                className="flex-1 justify-between"
-              />
-            )}
-          </div>
-        </motion.div>
-      </motion.section>
+          )}
+        </div>
+      </section>
 
       {/* Collapsible Phone Permissions Setup Card (Never Auto-Prompts) */}
       {permissions && onPermissionsChange && (
@@ -490,14 +398,14 @@ export function Home({
             }}
             aria-expanded={showPermissions}
             data-testid="home-permissions-toggle"
-            className="apple-glass-card w-full min-h-[50px] px-4 py-3 flex items-center justify-between gap-2 text-left text-sm font-extrabold text-white hover:border-sky-300/60 cursor-pointer transition-colors"
+            className="bg-white border border-[#E2E8F0] rounded-2xl shadow-sm w-full min-h-[48px] px-4 py-3 flex items-center justify-between gap-2 text-left text-sm font-bold text-[#0B1F3A] hover:bg-[#F8FAFC] cursor-pointer transition-colors"
           >
             <span className="inline-flex items-center gap-2">
-              <ShieldCheck className="w-5 h-5 text-sky-300 shrink-0" aria-hidden="true" />
+              <ShieldCheck className="w-5 h-5 text-[#0369A1] shrink-0" aria-hidden="true" />
               <span>{t('permTitle', currentLanguage)}</span>
             </span>
             <span className="inline-flex items-center gap-2">
-              <span className="text-xs font-bold text-sky-100/80">
+              <span className="text-xs font-semibold text-[#475569] tabular-nums">
                 {[permissions.location, permissions.camera, permissions.notifications].filter(
                   (s) => s === 'granted'
                 ).length}
@@ -505,7 +413,7 @@ export function Home({
               </span>
               <ChevronDown
                 className={cn(
-                  'w-4 h-4 text-sky-200 transition-transform duration-200',
+                  'w-4 h-4 text-[#475569] transition-transform duration-200',
                   showPermissions && 'rotate-180'
                 )}
                 aria-hidden="true"

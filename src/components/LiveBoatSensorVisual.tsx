@@ -1,17 +1,14 @@
 /**
- * NeerVahak - LiveBoatSensorVisual (Interactive Offline 3D + Live Phone Sensor)
- * Renders an authentic, photorealistic, 360° interactive Three.js 3D boat scene
- * floating buoyantly on animated GLSL coastal ocean waves — 100% offline.
- * - Live Phone Sensor mode: requests DeviceOrientationEvent / DeviceMotionEvent
- *   permission (handling iOS requestPermission cleanly) and streams smoothed tilt.
- * - Automatic Fallback: smoothly tilts the 3D boat using physics-computed static
- *   heel + wave heave/roll synced to physics.rollPeriod.
- * - Non-WebGL / test fallback: renders a crisp vector hull diagram (never a
- *   rectangular riverbank photo).
+ * NeerVahak - LiveBoatSensorVisual (Instant 2D Daylight Waterline + Opt-In 3D)
+ * - Default: Zero-WebGL Studio Waterline View using local /boats/3d/<id>.webp?v=5
+ *   seated firmly in a clean daylight sky-and-water stage (#E0F2FE -> #0284C7) with
+ *   smooth real-time CSS heel tilt and sinkage driven by physics and live phone sensors.
+ *   Loads in <50ms with zero Three.js bundle download on initial load.
+ * - Opt-In 3D View: Tapping "3D View" lazy-loads LiveBoat3DScene on demand.
  */
 
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Smartphone, Compass, RotateCcw, Radio, ZoomIn, ZoomOut, Move } from 'lucide-react';
+import { Smartphone, Compass, RotateCcw, Radio, ZoomIn, ZoomOut, Move, Box, Image as ImageIcon } from 'lucide-react';
 import type { BoatSpec, LoadState, PhysicsResult } from '../engine/types';
 import { t } from '../i18n/translations';
 import { cn } from '../utils/cn';
@@ -19,7 +16,7 @@ import { triggerHaptic } from '../utils/accessibility';
 import { useTheme } from '../hooks/useTheme';
 import { VerdictIcon } from './ui/StabilityGauge';
 import { ErrorBoundary } from './ErrorBoundary';
-import { getBoat3DImageUrl, getLocalizedBoatName } from './Boat3DViewer';
+import { getBoat3DImageUrl, getLocalizedBoatName } from '../utils/boatAssets';
 
 const LazyLiveBoat3DScene = lazy(() =>
   import('./LiveBoat3DScene').then((m) => ({ default: m.LiveBoat3DScene }))
@@ -53,76 +50,66 @@ function detectWebGLSupport(): boolean {
   }
 }
 
-function VectorHullFallback({
+function StudioWaterlineView({
   boat,
-  physics,
+  currentLanguage,
   tiltDeg,
   freeboardRatio,
 }: {
   boat: BoatSpec;
-  physics: PhysicsResult;
+  currentLanguage: string;
   tiltDeg: number;
   freeboardRatio: number;
 }): ReactNode {
   const imgSrc = getBoat3DImageUrl(boat);
-  const boatName = getLocalizedBoatName(boat, 'en');
-  // Seat hull firmly IN the water (never floating in sky): higher load sinks deeper into water
-  const sinkPx = Math.round(14 + (1 - freeboardRatio) * 28);
+  const boatName = getLocalizedBoatName(boat, currentLanguage);
+  // Seat hull firmly IN the water: higher load sinks deeper into water
+  const sinkPx = Math.round(12 + (1 - freeboardRatio) * 28);
   const waterHeightPct = Math.round(44 + (1 - freeboardRatio) * 14);
-  const glowClass =
-    physics.verdict === 'safe'
-      ? 'from-emerald-400/20'
-      : physics.verdict === 'caution'
-      ? 'from-amber-400/25'
-      : 'from-rose-500/30';
 
   return (
-    <div className="relative w-full h-full flex items-end justify-center bg-gradient-to-b from-[#020814] via-[#041c38] to-[#063b52] dark:from-[#020814] dark:via-[#041a33] dark:to-[#053b52] overflow-hidden">
-      {/* Subtle abyssal cyan / verdict radial glow */}
+    <div className="relative w-full h-full flex items-end justify-center bg-gradient-to-b from-[#E0F2FE] via-[#BAE6FD] to-[#7DD3FC] overflow-hidden">
+      {/* Crisp coastal horizon / distant water band behind hull */}
       <div
         aria-hidden="true"
-        className={cn('pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_26%,var(--tw-gradient-from),transparent_65%)]', glowClass)}
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-gradient-to-b from-[#0284C7] via-[#0369A1] to-[#075985] border-t border-white/70"
       />
 
-      {/* Back ocean horizon layer behind hull */}
+      {/* Boat hull seated firmly IN the waterline with smooth CSS tilt & sinkage */}
       <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[50%] bg-gradient-to-b from-[#064e5e]/75 via-[#042b47]/90 to-[#020c1b]/[0.98] border-t border-cyan-300/45"
-      />
-
-      {/* Boat seated firmly IN the waterline */}
-      <div
-        className="relative z-10 w-full max-w-[300px] px-4 mb-[14%] flex items-center justify-center transition-transform duration-300 ease-out"
+        className="relative z-10 w-full max-w-[310px] px-4 mb-[14%] flex items-center justify-center transition-transform duration-300 ease-out"
         style={{ transform: `translateY(${sinkPx}px) rotate(${tiltDeg.toFixed(1)}deg)` }}
       >
+        {/* Subtle waterline contact shadow */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 w-[82%] h-6 rounded-full bg-[#020814]/70 blur-md"
+          className="pointer-events-none absolute bottom-1 left-1/2 -translate-x-1/2 w-[78%] h-4 rounded-full bg-[#082F49]/35"
         />
         <img
           src={imgSrc}
           alt={boatName}
           draggable={false}
-          className="relative z-10 w-full max-h-[145px] sm:max-h-[175px] object-contain drop-shadow-[0_12px_20px_rgba(2,8,20,0.65)]"
+          decoding="async"
+          className="relative z-10 w-full max-h-[155px] sm:max-h-[185px] object-contain"
         />
       </div>
 
-      {/* Foreground translucent wave layer lapping lower keel so hull sits unmistakably IN water */}
+      {/* Foreground translucent coastal wave band lapping lower keel so hull sits unmistakably IN water */}
       <div
         aria-hidden="true"
-        style={{ height: `${Math.min(54, Math.max(30, waterHeightPct - 10))}%` }}
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#021226]/90 via-[#064e5e]/55 to-transparent transition-all duration-300"
+        style={{ height: `${Math.min(52, Math.max(30, waterHeightPct - 10))}%` }}
+        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#0369A1]/70 via-[#0284C7]/35 to-transparent transition-all duration-300"
       >
         <svg
           viewBox="0 0 800 32"
           preserveAspectRatio="none"
-          className="absolute -top-2 left-0 w-full h-4 opacity-80"
+          className="nv-waterline-drift absolute -top-2 left-0 w-[112%] h-4 opacity-85"
         >
           <path
             d="M0,18 Q100,6 200,18 T400,18 T600,18 T800,18"
             fill="none"
-            stroke="rgba(186,230,253,0.8)"
-            strokeWidth="2.2"
+            stroke="rgba(255,255,255,0.85)"
+            strokeWidth="2.4"
           />
         </svg>
       </div>
@@ -143,7 +130,8 @@ export function LiveBoatSensorVisual({
   const [sensorTiltDeg, setSensorTiltDeg] = useState(0);
   const [sensorNotice, setSensorNotice] = useState<string | null>(null);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [hasWebGL] = useState<boolean>(() => detectWebGLSupport());
+  const [view3D, setView3D] = useState(false);
+  const [hasWebGL, setHasWebGL] = useState(false);
   const [zoomCommand, setZoomCommand] = useState<{ type: 'in' | 'out' | 'reset'; nonce: number }>({
     type: 'reset',
     nonce: 0,
@@ -153,6 +141,7 @@ export function LiveBoatSensorVisual({
   const orientationSeenRef = useRef(false);
 
   useEffect(() => {
+    setHasWebGL(detectWebGLSupport());
     if (typeof window === 'undefined' || !window.matchMedia) return;
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
     setReducedMotion(mq.matches);
@@ -279,19 +268,19 @@ export function LiveBoatSensorVisual({
   const targetHeelDeg = sensorActive ? sensorTiltDeg : staticHeelDeg;
   const roundedTilt = Math.round(Math.abs(targetHeelDeg));
 
-  const ringClass =
+  const borderClass =
     physics.verdict === 'safe'
-      ? 'ring-2 ring-[#22C55E]/75 border-[#22C55E]/45'
+      ? 'border-[#15803D]'
       : physics.verdict === 'caution'
-      ? 'ring-2 ring-[#F59E0B]/85 border-[#F59E0B]/50'
-      : 'ring-2 ring-[#EF4444]/90 border-[#EF4444]/55';
+      ? 'border-[#D97706]'
+      : 'border-[#DC2626]';
 
   const statusPillClass =
     physics.verdict === 'safe'
-      ? 'bg-[#0B331E]/90 text-[#BBF7D0] border-[#22C55E]/65'
+      ? 'bg-[#DCFCE7] text-[#14532D] border-[#15803D]'
       : physics.verdict === 'caution'
-      ? 'bg-[#3A2308]/90 text-[#FDE68A] border-[#F59E0B]/65'
-      : 'bg-[#3F1215]/90 text-[#FECACA] border-[#EF4444]/70';
+      ? 'bg-[#FEF3C7] text-[#78350F] border-[#D97706]'
+      : 'bg-[#FEE2E2] text-[#7F1D1D] border-[#DC2626]';
 
   const triggerZoom = (type: 'in' | 'out' | 'reset') => {
     triggerHaptic('TAP');
@@ -301,27 +290,27 @@ export function LiveBoatSensorVisual({
   return (
     <div
       className={cn(
-        'apple-glass-card rounded-2xl overflow-hidden transition-shadow duration-300',
-        ringClass,
+        'bg-white rounded-2xl border-2 shadow-sm overflow-hidden transition-colors',
+        borderClass,
         className
       )}
       data-testid="live-boat-sensor-visual"
     >
-      {/* 2-Tier Mobile Header: Row 1 Mode Badge + Tilt Readout | Row 2 Sensor Toggle */}
-      <div className="px-3 py-2 sm:px-3.5 sm:py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-sky-200/[0.18]">
+      {/* Clean Daylight Header (zero truncation on Calculated Preview!) */}
+      <div className="px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] bg-white">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span
             className={cn(
-              'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold border backdrop-blur-md leading-tight',
+              'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border whitespace-nowrap leading-tight',
               sensorActive
-                ? 'bg-gradient-to-b from-sky-400/80 to-sky-600/85 border-sky-200/60 text-white'
-                : 'bg-[#071B33]/55 border-sky-200/30 text-white'
+                ? 'bg-[#0369A1] border-[#0369A1] text-white'
+                : 'bg-[#F6F8FA] border-[#E2E8F0] text-[#0B1F3A]'
             )}
           >
             {sensorActive ? (
               <Radio className="w-3.5 h-3.5 animate-pulse shrink-0" aria-hidden="true" />
             ) : (
-              <Compass className="w-3.5 h-3.5 text-sky-300 shrink-0" aria-hidden="true" />
+              <Compass className="w-3.5 h-3.5 text-[#0369A1] shrink-0" aria-hidden="true" />
             )}
             <span>
               {sensorActive
@@ -332,7 +321,7 @@ export function LiveBoatSensorVisual({
 
           <span
             className={cn(
-              'shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-extrabold border tabular-nums backdrop-blur-md',
+              'shrink-0 whitespace-nowrap inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold border tabular-nums',
               statusPillClass
             )}
           >
@@ -343,43 +332,74 @@ export function LiveBoatSensorVisual({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void handleToggleSensor()}
-          aria-pressed={sensorActive}
-          className={cn(
-            'w-full sm:w-auto min-h-[38px] sm:min-h-[36px] px-3 py-1 rounded-full text-xs font-extrabold inline-flex items-center justify-center gap-1.5 border cursor-pointer transition-all shrink-0 backdrop-blur-md',
-            sensorActive
-              ? 'bg-red-950/75 text-red-100 border-red-400/70 hover:bg-red-900/80'
-              : 'bg-[#071B33]/55 text-white border-sky-200/30 hover:bg-sky-400/20 hover:border-sky-300/60 hover:shadow-[0_0_20px_rgba(56,189,248,0.28)]'
-          )}
-        >
-          {sensorActive ? (
-            <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          ) : (
-            <Smartphone className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-          )}
-          <span className="truncate">
-            {sensorActive
-              ? t('stopPhoneSensor', currentLanguage)
-              : t('useLivePhoneSensor', currentLanguage)}
-          </span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => void handleToggleSensor()}
+            aria-pressed={sensorActive}
+            className={cn(
+              'flex-1 sm:flex-initial min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 border cursor-pointer transition-colors whitespace-nowrap',
+              sensorActive
+                ? 'bg-[#FEE2E2] text-[#7F1D1D] border-[#DC2626] hover:bg-[#FECACA]'
+                : 'bg-white text-[#0B1F3A] border-[#CBD5E1] hover:bg-[#F1F5F9]'
+            )}
+          >
+            {sensorActive ? (
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <Smartphone className="w-3.5 h-3.5 text-[#0369A1] shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {sensorActive
+                ? t('stopPhoneSensor', currentLanguage)
+                : t('useLivePhoneSensor', currentLanguage)}
+            </span>
+          </button>
+
+          {/* Opt-In 3D View Toggle (loads Three.js strictly on demand) */}
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('TAP');
+              setView3D((v) => !v);
+            }}
+            aria-pressed={view3D}
+            data-testid="toggle-3d-view-btn"
+            className={cn(
+              'min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 border cursor-pointer transition-colors whitespace-nowrap shrink-0',
+              view3D
+                ? 'bg-[#0369A1] text-white border-[#0369A1] hover:bg-[#075985]'
+                : 'bg-[#F0F9FF] text-[#0369A1] border-[#BAE6FD] hover:bg-[#E0F2FE]'
+            )}
+          >
+            {view3D ? (
+              <>
+                <ImageIcon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>2D View</span>
+              </>
+            ) : (
+              <>
+                <Box className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>3D View</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
-      {/* Full Interactive Offline 3D Ocean Scene */}
+      {/* Stage: Instant 2D Studio Waterline Default, Lazy 3D Opt-In */}
       <div
         className={cn(
           'relative w-full overflow-hidden select-none',
-          compact ? 'h-[190px] sm:h-64' : 'h-[215px] sm:h-[300px] lg:h-[340px]'
+          compact ? 'h-[195px] sm:h-64' : 'h-[225px] sm:h-[290px] lg:h-[320px]'
         )}
       >
-        {hasWebGL ? (
+        {view3D && hasWebGL ? (
           <ErrorBoundary
             fallback={
-              <VectorHullFallback
+              <StudioWaterlineView
                 boat={boat}
-                physics={physics}
+                currentLanguage={currentLanguage}
                 tiltDeg={targetHeelDeg}
                 freeboardRatio={freeboardRatio}
               />
@@ -387,9 +407,9 @@ export function LiveBoatSensorVisual({
           >
             <Suspense
               fallback={
-                <VectorHullFallback
+                <StudioWaterlineView
                   boat={boat}
-                  physics={physics}
+                  currentLanguage={currentLanguage}
                   tiltDeg={targetHeelDeg}
                   freeboardRatio={freeboardRatio}
                 />
@@ -408,45 +428,46 @@ export function LiveBoatSensorVisual({
             </Suspense>
           </ErrorBoundary>
         ) : (
-          <VectorHullFallback
+          <StudioWaterlineView
             boat={boat}
-            physics={physics}
+            currentLanguage={currentLanguage}
             tiltDeg={targetHeelDeg}
             freeboardRatio={freeboardRatio}
           />
         )}
 
-        {/* Top-left subtle 3D orbit hint pill + top-right bilge water alert pill */}
-        {hasWebGL && (
-          <div className="pointer-events-none absolute top-2.5 left-3 z-20 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#0C4A6E]/60 backdrop-blur-md border border-white/25 text-[10px] font-bold text-white shadow-sm">
-            <Move className="w-3 h-3 shrink-0" aria-hidden="true" />
+        {/* Top-left 3D orbit hint only when 3D view is active */}
+        {view3D && hasWebGL && (
+          <div className="pointer-events-none absolute top-2.5 left-3 z-20 inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-white/90 border border-[#CBD5E1] text-[11px] font-semibold text-[#0B1F3A] shadow-sm">
+            <Move className="w-3 h-3 text-[#0369A1] shrink-0" aria-hidden="true" />
             <span>{t('dragToInspect3D', currentLanguage)}</span>
           </div>
         )}
+
         {bilgeActive && (
-          <div className="pointer-events-none absolute top-2.5 right-3 z-20 inline-flex items-center px-2.5 py-1 rounded-full bg-[#B45309]/[0.92] backdrop-blur-md border border-white/30 text-[10px] font-bold text-white shadow-sm">
+          <div className="pointer-events-none absolute top-2.5 right-3 z-20 inline-flex items-center px-2.5 py-1 rounded-md bg-[#D97706] border border-[#B45309] text-[11px] font-bold text-white shadow-sm">
             {t('waterInBoatBottom', currentLanguage)}
           </div>
         )}
 
-        {/* Bottom-left Load / Freeboard telemetry pills */}
-        <div className="pointer-events-none absolute left-3 bottom-2.5 right-32 z-20 flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-white">
-          <span className="px-2.5 py-0.5 rounded-full bg-[#082F49]/75 backdrop-blur-md border border-white/25 tabular-nums shadow-sm">
+        {/* Bottom-left Load / Freeboard readout pills */}
+        <div className="pointer-events-none absolute left-3 bottom-2.5 right-32 z-20 flex flex-wrap items-center gap-1.5 text-[11px] font-bold">
+          <span className="px-2.5 py-0.5 rounded-md bg-white/95 border border-[#CBD5E1] text-[#0B1F3A] tabular-nums shadow-sm">
             {t('totalEstimatedWeight', currentLanguage)}: {Math.round(load.totalWeight)} {t('unitKg', currentLanguage)}
           </span>
-          <span className="px-2 py-0.5 rounded-full bg-[#082F49]/70 backdrop-blur-md border border-white/25 tabular-nums shadow-sm">
+          <span className="px-2 py-0.5 rounded-md bg-white/95 border border-[#CBD5E1] text-[#0369A1] tabular-nums shadow-sm">
             {Math.round(freeboardRatio * 100)}%
           </span>
         </div>
 
-        {/* Bottom-right floating 3D Zoom & Reset controls */}
-        {hasWebGL && (
+        {/* Bottom-right floating 3D Zoom & Reset controls (only when 3D is active) */}
+        {view3D && hasWebGL && (
           <div className="absolute right-2.5 bottom-2.5 z-20 flex items-center gap-1">
             <button
               type="button"
               onClick={() => triggerZoom('in')}
               aria-label={t('zoomIn', currentLanguage)}
-              className="w-8 h-8 rounded-full bg-[#071B33]/65 backdrop-blur-md border border-sky-200/35 text-white flex items-center justify-center shadow-sm hover:bg-sky-400/25 hover:border-sky-300/65 cursor-pointer transition-all"
+              className="w-8 h-8 rounded-lg bg-white border border-[#CBD5E1] text-[#0B1F3A] flex items-center justify-center shadow-sm hover:bg-[#F1F5F9] cursor-pointer transition-colors"
             >
               <ZoomIn className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -454,7 +475,7 @@ export function LiveBoatSensorVisual({
               type="button"
               onClick={() => triggerZoom('out')}
               aria-label={t('zoomOut', currentLanguage)}
-              className="w-8 h-8 rounded-full bg-[#071B33]/65 backdrop-blur-md border border-sky-200/35 text-white flex items-center justify-center shadow-sm hover:bg-sky-400/25 hover:border-sky-300/65 cursor-pointer transition-all"
+              className="w-8 h-8 rounded-lg bg-white border border-[#CBD5E1] text-[#0B1F3A] flex items-center justify-center shadow-sm hover:bg-[#F1F5F9] cursor-pointer transition-colors"
             >
               <ZoomOut className="w-4 h-4" aria-hidden="true" />
             </button>
@@ -462,7 +483,7 @@ export function LiveBoatSensorVisual({
               type="button"
               onClick={() => triggerZoom('reset')}
               aria-label={t('reset3DAngle', currentLanguage)}
-              className="w-8 h-8 rounded-full bg-[#071B33]/65 backdrop-blur-md border border-sky-200/35 text-white flex items-center justify-center shadow-sm hover:bg-sky-400/25 hover:border-sky-300/65 cursor-pointer transition-all"
+              className="w-8 h-8 rounded-lg bg-white border border-[#CBD5E1] text-[#0B1F3A] flex items-center justify-center shadow-sm hover:bg-[#F1F5F9] cursor-pointer transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
@@ -472,7 +493,7 @@ export function LiveBoatSensorVisual({
 
       {/* Optional Sensor Notice */}
       {sensorNotice && (
-        <div className="px-3.5 py-2 text-xs font-semibold bg-amber-950/70 text-amber-100 border-t border-amber-400/35">
+        <div className="px-3.5 py-2 text-xs font-semibold bg-[#FEF3C7] text-[#78350F] border-t border-[#D97706]">
           {sensorNotice}
         </div>
       )}

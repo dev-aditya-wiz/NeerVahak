@@ -73,18 +73,18 @@ export function BoatBalanceVisual({
   const sinkPx = Math.max(-8, Math.min(16, Math.round(24 - freeboardRatio * 34)));
   const badgeColors =
     verdict === 'safe'
-      ? 'bg-[#DCFCE7] dark:bg-[#0B331E] border-[#15803D] dark:border-[#22C55E] text-[#14532D] dark:text-[#BBF7D0]'
+      ? 'bg-[#DCFCE7] border-[#15803D] text-[#14532D]'
       : verdict === 'caution'
-      ? 'bg-[#FEF3C7] dark:bg-[#3A2308] border-[#B45309] dark:border-[#F59E0B] text-[#78350F] dark:text-[#FDE68A]'
-      : 'bg-[#FEE2E2] dark:bg-[#3F1215] border-[#B91C1C] dark:border-[#EF4444] text-[#7F1D1D] dark:text-[#FECACA]';
+      ? 'bg-[#FEF3C7] border-[#D97706] text-[#78350F]'
+      : 'bg-[#FEE2E2] border-[#DC2626] text-[#7F1D1D]';
 
   const hullColor =
-    verdict === 'safe' ? '#0369A1' : verdict === 'caution' ? '#B45309' : '#B91C1C';
+    verdict === 'safe' ? '#0369A1' : verdict === 'caution' ? '#D97706' : '#DC2626';
 
   return (
     <div
       className={cn(
-        'apple-glass-card p-4 space-y-3',
+        'bg-white border border-[#E2E8F0] rounded-2xl shadow-sm p-4 space-y-3',
         className
       )}
     >
@@ -99,31 +99,31 @@ export function BoatBalanceVisual({
           <span aria-hidden="true">{getVerdictSymbol(verdict)}</span>
           <span>{moodLabel}</span>
         </span>
-        <span className="text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">
+        <span className="text-xs font-semibold text-[#475569]">
           {arrowHint}
         </span>
       </div>
 
       {/* Crisp 2D Cross-Section & Waterline */}
-      <div className="relative h-36 w-full flex items-center justify-center overflow-hidden rounded-lg bg-[#E0F2FE]/60 dark:bg-[#0B1522] border border-[#CBD5E1] dark:border-[#263B54]">
-        <span className="absolute left-3 top-2 text-[11px] font-mono font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
+      <div className="relative h-36 w-full flex items-center justify-center overflow-hidden rounded-lg bg-[#E0F2FE] border border-[#BAE6FD]">
+        <span className="absolute left-3 top-2 text-[11px] font-bold tabular-nums text-[#0B1F3A]">
           PORT {portKg} kg
         </span>
-        <span className="absolute right-3 top-2 text-[11px] font-mono font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
+        <span className="absolute right-3 top-2 text-[11px] font-bold tabular-nums text-[#0B1F3A]">
           STBD {stbdKg} kg
         </span>
-        <span className="absolute bottom-1.5 left-3 text-[10px] font-mono font-semibold text-[#0C4A6E] dark:text-[#7DD3FC]">
+        <span className="absolute bottom-1.5 left-3 z-30 text-[10px] font-bold text-white tabular-nums">
           Heel: {Math.abs(tiltDeg).toFixed(1)}°
         </span>
 
         {/* Centerline reference */}
         <div
-          className="absolute inset-y-0 left-1/2 border-l border-dashed border-[#64748B]/50"
+          className="absolute inset-y-0 left-1/2 border-l border-dashed border-[#0B1F3A]/30"
           aria-hidden="true"
         />
 
         {/* Back Waterline Horizon (behind hull) */}
-        <div className="absolute inset-x-0 bottom-0 z-0 h-11 bg-[#0369A1]/20 dark:bg-[#0369A1]/38 border-t-2 border-[#0369A1] dark:border-[#38BDF8]" />
+        <div className="absolute inset-x-0 bottom-0 z-0 h-11 bg-[#0284C7] border-t-2 border-white/80" />
 
         <svg
           viewBox="0 0 320 130"
@@ -136,35 +136,35 @@ export function BoatBalanceVisual({
         >
           {/* Weight blocks inside hull */}
           {portKg > 0 && (
-            <rect x="88" y="62" width="28" height="14" rx="3" fill="#FFFFFF" fillOpacity="0.85" stroke="#0F172A" strokeWidth="1" />
+            <rect x="88" y="62" width="28" height="14" rx="3" fill="#FFFFFF" fillOpacity="0.92" stroke="#0B1F3A" strokeWidth="1" />
           )}
           {stbdKg > 0 && (
-            <rect x="204" y="62" width="28" height="14" rx="3" fill="#FFFFFF" fillOpacity="0.85" stroke="#0F172A" strokeWidth="1" />
+            <rect x="204" y="62" width="28" height="14" rx="3" fill="#FFFFFF" fillOpacity="0.92" stroke="#0B1F3A" strokeWidth="1" />
           )}
           {/* Main Hull */}
           <path
             d="M64,58 L256,58 L232,98 Q160,112 88,98 Z"
             fill={hullColor}
-            stroke="#0F172A"
+            stroke="#0B1F3A"
             strokeWidth="2"
           />
           {/* Gunwale Rim */}
-          <rect x="60" y="53" width="200" height="6" rx="2" fill="#FFFFFF" stroke="#0F172A" strokeWidth="1.2" />
+          <rect x="60" y="53" width="200" height="6" rx="2" fill="#FFFFFF" stroke="#0B1F3A" strokeWidth="1.2" />
           {/* Mast / Reference Centerline */}
-          <line x1="160" y1="28" x2="160" y2="53" stroke="#0F172A" strokeWidth="2.5" strokeLinecap="round" className="dark:stroke-[#F8FAFC]" />
-          <polygon points="160,29 180,37 160,44" fill="#0369A1" stroke="#0F172A" strokeWidth="1" />
+          <line x1="160" y1="28" x2="160" y2="53" stroke="#0B1F3A" strokeWidth="2.5" strokeLinecap="round" />
+          <polygon points="160,29 180,37 160,44" fill="#0369A1" stroke="#0B1F3A" strokeWidth="1" />
         </svg>
 
-        {/* Subtle Foreground Waterline Kiss (only tints submerged draft) */}
+        {/* Subtle Foreground Waterline Kiss */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-11 bg-gradient-to-t from-[#0369A1]/26 to-[#38BDF8]/10 border-t border-[#38BDF8]/55"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-11 bg-[#0369A1]/40 border-t border-white/60"
         />
       </div>
 
-      <div className="flex items-center justify-between text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">
+      <div className="flex items-center justify-between text-xs font-semibold text-[#475569]">
         <span>{t('kidWaterGap', currentLanguage)}</span>
-        <span className="font-mono font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC]">
+        <span className="font-bold tabular-nums text-[#0B1F3A]">
           {Math.round(freeboardCm)} cm ({Math.round(freeboardRatio * 100)}%)
         </span>
       </div>

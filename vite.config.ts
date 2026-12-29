@@ -15,6 +15,7 @@ export default defineConfig({
         skipWaiting: true,
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,ico,png,webp,avif,svg,json,mp3,woff2,glb}'],
+        globIgnores: ['**/bg/**'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         runtimeCaching: [],
       },
@@ -24,8 +25,8 @@ export default defineConfig({
         description: 'Prevent capsizing of traditional Indian fishing craft',
         start_url: '/',
         display: 'standalone',
-        background_color: '#020814',
-        theme_color: '#020814',
+        background_color: '#F6F8FA',
+        theme_color: '#0369A1',
         orientation: 'portrait-primary',
         categories: ['utilities', 'safety', 'navigation'],
         icons: [

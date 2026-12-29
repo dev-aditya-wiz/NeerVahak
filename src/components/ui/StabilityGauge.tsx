@@ -1,7 +1,7 @@
 /**
  * StabilityGauge - Calibrated marine stability bar/dial gauge.
- * Replaces GooeyGauge with crisp Red / Amber / Green zones, tabular-nums GM
- * and Roll Period readouts, and WCAG AAA icon + label verdict status.
+ * Daylight Maritime Instrument styling with crisp Red / Amber / Green zones,
+ * tabular-nums GM and Roll Period readouts, and high-contrast verdict status.
  */
 
 import type { ReactNode } from 'react';
@@ -71,10 +71,10 @@ export function StabilityGauge({
 
   const statusTone =
     verdict === 'safe'
-      ? 'bg-[#DCFCE7] dark:bg-[#0B331E] border-[#15803D] dark:border-[#22C55E] text-[#14532D] dark:text-[#BBF7D0]'
+      ? 'bg-[#DCFCE7] border-[#15803D] text-[#14532D]'
       : verdict === 'caution'
-      ? 'bg-[#FEF3C7] dark:bg-[#3A2308] border-[#B45309] dark:border-[#F59E0B] text-[#78350F] dark:text-[#FDE68A]'
-      : 'bg-[#FEE2E2] dark:bg-[#3F1215] border-[#B91C1C] dark:border-[#EF4444] text-[#7F1D1D] dark:text-[#FECACA]';
+      ? 'bg-[#FEF3C7] border-[#D97706] text-[#78350F]'
+      : 'bg-[#FEE2E2] border-[#DC2626] text-[#7F1D1D]';
 
   const rollDisplay =
     rollPeriod === undefined
@@ -92,7 +92,7 @@ export function StabilityGauge({
       aria-valuenow={Number(clampedGm.toFixed(2))}
       aria-valuetext={`GM ${gm.toFixed(2)} meters, ${label}`}
       className={cn(
-        'apple-glass-card',
+        'bg-white border border-[#E2E8F0] rounded-2xl shadow-sm',
         compact ? 'p-3.5 space-y-2.5' : 'p-4 space-y-3',
         className
       )}
@@ -101,27 +101,27 @@ export function StabilityGauge({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-baseline gap-4">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#CBD5E1]">
+            <div className="text-[12px] font-semibold uppercase tracking-wider text-[#475569]">
               GM
             </div>
             <div
               className={cn(
-                'font-mono font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC] leading-tight',
+                'font-bold tabular-nums text-[#0B1F3A] leading-tight',
                 compact ? 'text-xl' : 'text-2xl'
               )}
             >
-              {gm.toFixed(2)} <span className="text-sm font-semibold text-[#475569] dark:text-[#CBD5E1]">m</span>
+              {gm.toFixed(2)} <span className="text-sm font-semibold text-[#475569]">m</span>
             </div>
           </div>
 
           {rollPeriod !== undefined && (
-            <div className="pl-4 border-l border-[#CBD5E1] dark:border-[#263B54]">
-              <div className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#CBD5E1]">
+            <div className="pl-4 border-l border-[#E2E8F0]">
+              <div className="text-[12px] font-semibold uppercase tracking-wider text-[#475569]">
                 {t('rollPeriodLabel', currentLanguage)}
               </div>
               <div
                 className={cn(
-                  'font-mono font-bold tabular-nums text-[#0F172A] dark:text-[#F8FAFC] leading-tight',
+                  'font-bold tabular-nums text-[#0B1F3A] leading-tight',
                   compact ? 'text-xl' : 'text-2xl'
                 )}
               >
@@ -133,7 +133,7 @@ export function StabilityGauge({
 
         <span
           className={cn(
-            'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 text-xs font-extrabold uppercase tracking-wide',
+            'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border-2 text-xs font-bold uppercase tracking-wide',
             statusTone
           )}
         >
@@ -146,14 +146,14 @@ export function StabilityGauge({
       {/* Calibrated horizontal zone bar */}
       <div className="space-y-1.5">
         <div className="relative h-6 flex items-center">
-          <div className="w-full h-4 rounded-md overflow-hidden flex border border-[#94A3B8] dark:border-[#3B5575]">
+          <div className="w-full h-4 rounded-md overflow-hidden flex border border-[#CBD5E1]">
             <div
-              className="h-full bg-[#B91C1C]"
+              className="h-full bg-[#DC2626]"
               style={{ width: `${dangerPct}%` }}
               title={`${t('danger', currentLanguage)}: ≤ ${cautionThreshold.toFixed(2)} m`}
             />
             <div
-              className="h-full bg-[#D97706] border-x border-white/80 dark:border-[#0B1522]/80"
+              className="h-full bg-[#D97706] border-x border-white"
               style={{ width: `${cautionPct}%` }}
               title={`${t('caution', currentLanguage)}: ${cautionThreshold.toFixed(2)} – ${safeThreshold.toFixed(2)} m`}
             />
@@ -169,21 +169,21 @@ export function StabilityGauge({
             className="absolute top-0 bottom-0 -translate-x-1/2 flex flex-col items-center pointer-events-none"
             style={{ left: `${markerPct}%` }}
           >
-            <div className="w-1.5 h-6 rounded-sm bg-[#0F172A] dark:bg-[#F8FAFC] border border-white dark:border-[#0B1522] shadow-sm" />
+            <div className="w-1.5 h-6 rounded-sm bg-[#0B1F3A] border border-white shadow-sm" />
           </div>
         </div>
 
         {/* Calibrated ticks */}
-        <div className="relative flex justify-between text-[11px] font-mono tabular-nums text-[#475569] dark:text-[#CBD5E1]">
+        <div className="relative flex justify-between text-[11px] font-medium tabular-nums text-[#475569]">
           <span>0.00</span>
           <span
-            className="hidden sm:inline font-semibold text-[#7F1D1D] dark:text-[#FCA5A5]"
+            className="hidden sm:inline font-semibold text-[#7F1D1D]"
             style={{ position: 'absolute', left: `${dangerPct}%`, transform: 'translateX(-50%)' }}
           >
             {cautionThreshold.toFixed(2)}
           </span>
           <span
-            className="hidden sm:inline font-semibold text-[#14532D] dark:text-[#86EFAC]"
+            className="hidden sm:inline font-semibold text-[#14532D]"
             style={{ position: 'absolute', left: `${safeStartPct}%`, transform: 'translateX(-50%)' }}
           >
             {safeThreshold.toFixed(2)}
@@ -192,14 +192,14 @@ export function StabilityGauge({
         </div>
 
         {/* Explicit colorblind-safe legend labels */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs font-bold">
-          <span className="inline-flex items-center gap-1 text-[#7F1D1D] dark:text-[#FECACA]">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs font-semibold">
+          <span className="inline-flex items-center gap-1 text-[#7F1D1D]">
             <OctagonX className="w-3.5 h-3.5" aria-hidden="true" /> ✕ {t('danger', currentLanguage)} (&le; {cautionThreshold.toFixed(2)}m)
           </span>
-          <span className="inline-flex items-center gap-1 text-[#78350F] dark:text-[#FDE68A]">
+          <span className="inline-flex items-center gap-1 text-[#78350F]">
             <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" /> ⚠ {t('caution', currentLanguage)}
           </span>
-          <span className="inline-flex items-center gap-1 text-[#14532D] dark:text-[#BBF7D0]">
+          <span className="inline-flex items-center gap-1 text-[#14532D]">
             <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" /> ✓ {t('safe', currentLanguage)} (&gt; {safeThreshold.toFixed(2)}m)
           </span>
         </div>

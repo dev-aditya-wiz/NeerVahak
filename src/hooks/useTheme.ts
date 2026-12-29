@@ -1,41 +1,41 @@
 /**
  * NeerVahak - Permanent Single Theme Controller
- * Permanently locked to Deep Abyssal Ocean Glassmorphism (`.dark`, #020814 -> #04152D).
- * Dual theme switching is disabled to guarantee crisp, uniform contrast everywhere.
+ * Permanently locked to Daylight Maritime Instrument light theme (#F6F8FA / #FFFFFF / #0B1F3A)
+ * for direct beach and harbor sunlight readability.
  */
 
 import { useEffect } from 'react';
 
-export type ThemeMode = 'night';
+export type ThemeMode = 'day';
 
 export function getSavedTheme(): ThemeMode {
-  return 'night';
+  return 'day';
 }
 
-export function applyTheme(_mode: ThemeMode = 'night'): void {
+export function applyTheme(_mode: ThemeMode = 'day'): void {
   if (typeof document === 'undefined') return;
-  document.documentElement.classList.add('dark');
+  document.documentElement.classList.remove('dark');
   document.documentElement.classList.remove('daylight-harbor');
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
-    meta.setAttribute('content', '#020814');
+    meta.setAttribute('content', '#0369A1');
   }
 }
 
 export function useTheme(): {
   theme: ThemeMode;
-  isNight: true;
+  isNight: false;
   setTheme: (mode: ThemeMode) => void;
   toggleTheme: () => void;
 } {
   useEffect(() => {
-    applyTheme('night');
+    applyTheme('day');
   }, []);
 
   return {
-    theme: 'night',
-    isNight: true,
-    setTheme: () => applyTheme('night'),
-    toggleTheme: () => applyTheme('night'),
+    theme: 'day',
+    isNight: false,
+    setTheme: () => applyTheme('day'),
+    toggleTheme: () => applyTheme('day'),
   };
 }

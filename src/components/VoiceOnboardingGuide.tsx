@@ -74,24 +74,21 @@ export function VoiceOnboardingGuide({
       title: t('guideStep1Title', currentLanguage),
       desc: t('guideStep1Desc', currentLanguage),
       icon: null,
-      accentClass:
-        'bg-[#E0F2FE]/90 dark:bg-[#0C4A6E]/80 text-[#0369A1] dark:text-[#7DD3FC] border-[#0369A1]/30 dark:border-[#38BDF8]/40',
+      accentClass: 'bg-[#E0F2FE] text-[#0369A1] border-[#BAE6FD]',
     },
     {
       num: 2,
       title: t('guideStep2Title', currentLanguage),
       desc: t('guideStep2Desc', currentLanguage),
       icon: PlusCircle,
-      accentClass:
-        'bg-[#FEF3C7]/90 dark:bg-[#3A2308]/85 text-[#B45309] dark:text-[#FCD34D] border-[#B45309]/40 dark:border-[#F59E0B]/40',
+      accentClass: 'bg-[#FEF3C7] text-[#D97706] border-[#D97706]',
     },
     {
       num: 3,
       title: t('guideStep3Title', currentLanguage),
       desc: t('guideStep3Desc', currentLanguage),
       icon: ShieldCheck,
-      accentClass:
-        'bg-[#DCFCE7]/90 dark:bg-[#0B331E]/85 text-[#15803D] dark:text-[#86EFAC] border-[#15803D]/40 dark:border-[#22C55E]/40',
+      accentClass: 'bg-[#DCFCE7] text-[#15803D] border-[#15803D]',
     },
   ];
 
@@ -243,14 +240,14 @@ export function VoiceOnboardingGuide({
 
   return createPortal(
     <div
-      className="no-print fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#0B1522]/55 backdrop-blur-md"
+      className="no-print fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-[#0B1F3A]/45"
       role="dialog"
       aria-modal="true"
       aria-labelledby="voice-guide-title"
       data-testid="voice-onboarding-guide"
     >
       <div
-        className="apple-glass-card w-full max-w-lg max-h-[94vh] overflow-y-auto bg-[#04152D]/92 backdrop-blur-xl p-4 sm:p-6 space-y-4 border border-white/30"
+        className="w-full max-w-lg max-h-[94vh] overflow-y-auto bg-white rounded-2xl p-4 sm:p-6 space-y-4 border border-[#E2E8F0] shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header: Title + Close (✕) */}
@@ -263,7 +260,7 @@ export function VoiceOnboardingGuide({
             />
             <h2
               id="voice-guide-title"
-              className="text-lg sm:text-xl font-extrabold m-0 text-white truncate"
+              className="text-lg sm:text-xl font-bold m-0 text-[#0B1F3A] truncate"
             >
               {t('guideHeading', currentLanguage)}
             </h2>
@@ -273,7 +270,7 @@ export function VoiceOnboardingGuide({
             type="button"
             onClick={handleCloseThisVisit}
             aria-label="Close guide"
-            className="apple-glass-pill min-h-[44px] min-w-[44px] bg-[#071B33]/55 backdrop-blur-md border border-sky-200/30 flex items-center justify-center text-white hover:bg-sky-400/20 hover:border-sky-300/60 cursor-pointer shrink-0 transition-all"
+            className="min-h-[44px] min-w-[44px] rounded-lg bg-white border border-[#CBD5E1] flex items-center justify-center text-[#0B1F3A] hover:bg-[#F1F5F9] cursor-pointer shrink-0 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -294,10 +291,10 @@ export function VoiceOnboardingGuide({
                 onClick={() => handleSelectLanguage(lang.code)}
                 aria-pressed={active}
                 className={cn(
-                  'apple-glass-pill min-h-[44px] px-4 py-2 text-sm font-bold border cursor-pointer transition-all',
+                  'min-h-[44px] px-3.5 py-2 rounded-lg text-sm font-semibold border cursor-pointer transition-colors',
                   active
-                    ? 'bg-gradient-to-b from-sky-400/80 to-sky-600/85 border-sky-200/60 text-white shadow-[0_0_20px_rgba(56,189,248,0.4)]'
-                    : 'bg-[#071B33]/55 backdrop-blur-md text-white border-sky-200/30 hover:bg-sky-400/20 hover:border-sky-300/60'
+                    ? 'bg-[#0369A1] border-[#0369A1] text-white'
+                    : 'bg-[#F8FAFC] text-[#0B1F3A] border-[#CBD5E1] hover:bg-[#F1F5F9]'
                 )}
               >
                 {lang.nativeName}
@@ -322,18 +319,18 @@ export function VoiceOnboardingGuide({
             >
               <span
                 className={cn(
-                  'block h-3 rounded-full transition-all duration-200',
+                  'block h-2.5 rounded-full transition-all duration-200',
                   idx === stepIndex
-                    ? 'w-8 bg-[#38BDF8]'
-                    : 'w-3 bg-white/30'
+                    ? 'w-8 bg-[#0369A1]'
+                    : 'w-2.5 bg-[#CBD5E1]'
                 )}
               />
             </button>
           ))}
         </div>
 
-        {/* Active Visual Step Card (with website logo on step 1 and offline SVGs for steps 2-3) */}
-        <div className="rounded-2xl bg-[#071B33]/60 border border-sky-200/25 p-5 sm:p-6 text-center space-y-4">
+        {/* Active Visual Step Card */}
+        <div className="rounded-xl bg-[#F6F8FA] border border-[#E2E8F0] p-5 sm:p-6 text-center space-y-4">
           {stepIndex === 0 ? (
             <div className="mx-auto flex items-center justify-center py-2">
               <img
@@ -382,13 +379,13 @@ export function VoiceOnboardingGuide({
           )}
 
           <div className="space-y-2">
-            <div className="text-nv-label uppercase text-[#075985] dark:text-[#7DD3FC]">
+            <div className="text-[12px] font-semibold uppercase tracking-wider text-[#0369A1] tabular-nums">
               {activeStep.num} / 3
             </div>
-            <h3 className="text-nv-heading m-0 text-[#0F172A] dark:text-[#F8FAFC]">
+            <h3 className="text-xl font-bold m-0 text-[#0B1F3A]">
               {activeStep.title}
             </h3>
-            <p className="text-base sm:text-lg font-semibold m-0 text-[#334155] dark:text-[#E2E8F0] leading-snug">
+            <p className="text-[15px] sm:text-base font-medium m-0 text-[#475569] leading-snug">
               {activeStep.desc}
             </p>
           </div>
@@ -396,13 +393,13 @@ export function VoiceOnboardingGuide({
           {/* Traffic Light Visual Preview on Step 3 (with ✓ / ⚠ / ✕ symbols) */}
           {stepIndex === 2 && (
             <div className="grid grid-cols-3 gap-2 pt-1">
-              <div className="py-2.5 px-2 rounded-xl bg-[#DCFCE7] dark:bg-[#0B331E] border-2 border-[#15803D] text-[#14532D] dark:text-[#BBF7D0] text-xs font-extrabold">
+              <div className="py-2.5 px-2 rounded-xl bg-[#DCFCE7] border-2 border-[#15803D] text-[#14532D] text-xs font-bold">
                 ✓ {t('safe', currentLanguage)}
               </div>
-              <div className="py-2.5 px-2 rounded-xl bg-[#FEF3C7] dark:bg-[#3A2308] border-2 border-[#B45309] text-[#78350F] dark:text-[#FDE68A] text-xs font-extrabold">
+              <div className="py-2.5 px-2 rounded-xl bg-[#FEF3C7] border-2 border-[#D97706] text-[#78350F] text-xs font-bold">
                 ⚠ {t('caution', currentLanguage)}
               </div>
-              <div className="py-2.5 px-2 rounded-xl bg-[#FEE2E2] dark:bg-[#3F1215] border-2 border-[#B91C1C] text-[#7F1D1D] dark:text-[#FECACA] text-xs font-extrabold">
+              <div className="py-2.5 px-2 rounded-xl bg-[#FEE2E2] border-2 border-[#DC2626] text-[#7F1D1D] text-xs font-bold">
                 ✕ {t('danger', currentLanguage)}
               </div>
             </div>
@@ -465,7 +462,7 @@ export function VoiceOnboardingGuide({
         </div>
 
         {/* 3 Clear Always-Visible Exit / Mute Controls */}
-        <div className="pt-3 border-t border-slate-900/10 dark:border-white/15 space-y-2.5">
+        <div className="pt-3 border-t border-[#E2E8F0] space-y-2.5">
           <div className="grid grid-cols-2 gap-2.5">
             {/* Control 1: Stop Voice / Mute */}
             <button
@@ -473,10 +470,10 @@ export function VoiceOnboardingGuide({
               onClick={handleToggleMute}
               aria-pressed={muted}
               className={cn(
-                'apple-glass-btn min-h-[48px] px-3 py-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 border cursor-pointer',
+                'min-h-[48px] px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 border cursor-pointer transition-colors',
                 muted
-                  ? 'bg-[#DCFCE7]/90 dark:bg-[#0B331E]/90 border-[#15803D] text-[#14532D] dark:text-[#BBF7D0]'
-                  : 'bg-[#FEE2E2]/90 dark:bg-[#3F1215]/90 border-[#B91C1C]/70 text-[#7F1D1D] dark:text-[#FECACA]'
+                  ? 'bg-[#DCFCE7] border-[#15803D] text-[#14532D]'
+                  : 'bg-[#FEE2E2] border-[#DC2626] text-[#7F1D1D]'
               )}
             >
               {muted ? (
@@ -496,7 +493,7 @@ export function VoiceOnboardingGuide({
             <button
               type="button"
               onClick={handleCloseThisVisit}
-              className="apple-glass-btn apple-glass-btn-surface min-h-[48px] px-3 py-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer"
+              className="min-h-[48px] px-3 py-2 rounded-xl bg-white border border-[#CBD5E1] text-[#0B1F3A] hover:bg-[#F1F5F9] text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <X className="w-4 h-4 shrink-0" />
               <span>{t('guideSkip', currentLanguage)}</span>
@@ -504,7 +501,7 @@ export function VoiceOnboardingGuide({
           </div>
 
           {/* Control 3: Don't show on startup (I'm familiar) */}
-          <label className="min-h-[48px] px-3.5 py-2.5 rounded-2xl bg-white/55 dark:bg-white/5 border border-white/75 dark:border-white/15 flex items-center justify-center gap-2.5 text-xs sm:text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC] cursor-pointer hover:bg-white/80 dark:hover:bg-white/10 transition-colors">
+          <label className="min-h-[48px] px-3.5 py-2.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] flex items-center justify-center gap-2.5 text-xs sm:text-sm font-semibold text-[#0B1F3A] cursor-pointer hover:bg-[#F1F5F9] transition-colors">
             <input
               type="checkbox"
               checked={dontShowAgain}

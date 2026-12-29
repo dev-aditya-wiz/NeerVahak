@@ -148,10 +148,10 @@ export function Calibrate({
     <div className="max-w-xl mx-auto space-y-5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold m-0 text-white">
+          <h1 className="text-2xl font-bold m-0 text-[#0B1F3A]">
             {t('calTitle', currentLanguage)}
           </h1>
-          <p className="text-xs sm:text-sm text-sky-100/80 m-0 mt-0.5">
+          <p className="text-xs sm:text-sm text-[#475569] m-0 mt-0.5">
             {t('calVessel', currentLanguage)}: <strong>{boatDisplayName}</strong>
           </p>
         </div>
@@ -164,13 +164,13 @@ export function Calibrate({
       {/* Idle start screen */}
       {!showCalibration && !calibrationComplete && (
         <SurfaceCard padding="lg" className="text-center space-y-4">
-          <div className="w-14 h-14 rounded-xl bg-sky-400/20 border border-sky-300/35 text-sky-300 flex items-center justify-center mx-auto">
+          <div className="w-14 h-14 rounded-xl bg-[#E0F2FE] border border-[#BAE6FD] text-[#0369A1] flex items-center justify-center mx-auto">
             <Activity className="w-7 h-7" />
           </div>
-          <h2 className="text-xl font-bold m-0 text-white">
+          <h2 className="text-xl font-bold m-0 text-[#0B1F3A]">
             {t('calHeading', currentLanguage)}
           </h2>
-          <p className="text-sm text-sky-100/80 m-0">
+          <p className="text-sm text-[#475569] m-0">
             {t('calSubtitle', currentLanguage)}
           </p>
 
@@ -241,7 +241,7 @@ export function Calibrate({
           </div>
 
           <div className="space-y-2">
-            <div className="w-full bg-[#071B33]/80 border border-sky-200/20 rounded-full h-3 overflow-hidden">
+            <div className="w-full bg-[#E2E8F0] border border-[#CBD5E1] rounded-full h-3 overflow-hidden">
               <div
                 className="h-full bg-[#38BDF8] transition-all duration-200"
                 style={{ width: `${rollPeriodResult.calibrationProgress * 100}%` }}
@@ -344,35 +344,35 @@ export function Calibrate({
 
           {rollPeriodResult.period && (
             <div className="grid grid-cols-2 gap-3 text-center tabular-nums">
-              <div className="p-3 rounded-xl bg-[#041226]/65 border border-sky-200/25">
-                <div className="text-xs text-sky-200/80">
+              <div className="p-3 rounded-xl bg-[#F6F8FA] border border-[#E2E8F0]">
+                <div className="text-xs text-[#475569]">
                   {t('calCalcGm', currentLanguage)}
                 </div>
-                <div className="text-xl font-mono font-bold text-white">
+                <div className="text-xl font-bold tabular-nums text-[#0B1F3A]">
                   {physics.GM.toFixed(3)} m
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-[#041226]/65 border border-sky-200/25">
-                <div className="text-xs text-sky-200/80">
+              <div className="p-3 rounded-xl bg-[#F6F8FA] border border-[#E2E8F0]">
+                <div className="text-xs text-[#475569]">
                   {t('calMeasGm', currentLanguage)}
                 </div>
-                <div className="text-xl font-mono font-bold text-sky-300">
+                <div className="text-xl font-bold tabular-nums text-[#0369A1]">
                   {measuredGM.toFixed(3)} m
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-[#041226]/65 border border-sky-200/25">
-                <div className="text-xs text-sky-200/80">
+              <div className="p-3 rounded-xl bg-[#F6F8FA] border border-[#E2E8F0]">
+                <div className="text-xs text-[#475569]">
                   {t('rollPeriodLabel', currentLanguage)}
                 </div>
-                <div className="text-xl font-mono font-bold text-white">
+                <div className="text-xl font-bold tabular-nums text-[#0B1F3A]">
                   {rollPeriodResult.period.toFixed(2)} s
                 </div>
               </div>
-              <div className="p-3 rounded-xl bg-[#041226]/65 border border-sky-200/25">
-                <div className="text-xs text-sky-200/80">
+              <div className="p-3 rounded-xl bg-[#F6F8FA] border border-[#E2E8F0]">
+                <div className="text-xs text-[#475569]">
                   {t('calPitchPeriod', currentLanguage)}
                 </div>
-                <div className="text-xl font-mono font-bold text-white">
+                <div className="text-xl font-bold tabular-nums text-[#0B1F3A]">
                   {rollPeriodResult.pitchPeriod ? `${rollPeriodResult.pitchPeriod.toFixed(2)} s` : '—'}
                 </div>
               </div>

@@ -125,7 +125,7 @@ export function AdvancedStability({
             <ActionButton
               variant="outline"
               size="sm"
-              className="bg-[#071B33]/55 backdrop-blur-md"
+              className="bg-white border border-[#CBD5E1]"
               onClick={() => {
                 setPreviewHeelDeg(0);
                 setTopLoadShiftPct(0);
@@ -163,7 +163,7 @@ export function AdvancedStability({
         </Suspense>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="p-3.5 rounded-xl bg-[#041226]/65 border border-sky-200/22">
+          <div className="p-3.5 rounded-xl bg-[#F6F8FA] border border-[#E2E8F0]">
             <div className="flex justify-between text-sm font-bold mb-2">
               <label htmlFor="heel-slider">Heel Angle Preview</label>
               <span className="font-mono text-[#0369A1] dark:text-[#7DD3FC] tabular-nums">
@@ -187,7 +187,7 @@ export function AdvancedStability({
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#041226]/65 border border-sky-200/22">
+          <div className="p-3.5 rounded-xl bg-[#F6F8FA] border border-[#E2E8F0]">
             <div className="flex justify-between text-sm font-bold mb-2">
               <label htmlFor="kg-shift-slider">Top-Load Shift (+KG%)</label>
               <span className="font-mono text-[#78350F] dark:text-[#FCD34D] tabular-nums">
@@ -424,7 +424,7 @@ function IMOCriteriaPanel({
         {criteria.map((c, i) => (
           <div
             key={i}
-            className="flex items-center justify-between gap-3 p-3 rounded-lg bg-[#041226]/65 border border-sky-200/22"
+            className="flex items-center justify-between gap-3 p-3 rounded-lg bg-[#F6F8FA] border border-[#E2E8F0]"
           >
             <div>
               <div className="font-bold text-sm text-[#0F172A] dark:text-[#F8FAFC]">{c.name}</div>

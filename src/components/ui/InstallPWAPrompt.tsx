@@ -36,7 +36,7 @@ export function InstallPWAPrompt({
   if (isInstalled) {
     if (!compact) return null;
     return (
-      <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#DCFCE7] dark:bg-[#0B331E] border border-[#15803D] text-[#14532D] dark:text-[#BBF7D0] text-sm font-bold">
+      <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#DCFCE7] border border-[#15803D] text-[#14532D] text-sm font-bold">
         <CheckCircle2 className="w-4 h-4 shrink-0" aria-hidden="true" />
         <span>{t('appInstalled', currentLanguage)}</span>
       </div>
@@ -95,12 +95,12 @@ export function InstallPWAPrompt({
       role="region"
       aria-label={t('installApp', currentLanguage)}
       className={cn(
-        'no-print rounded-2xl border-2 border-[#075985] dark:border-[#38BDF8] bg-[#FFFFFF] dark:bg-[#132236] p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3',
+        'no-print rounded-2xl border border-[#0369A1] bg-white p-3.5 sm:p-4 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3',
         className
       )}
     >
       <div className="flex items-start gap-3 min-w-0">
-        <div className="w-11 h-11 rounded-xl bg-[#E0F2FE] dark:bg-[#0C4A6E] text-[#075985] dark:text-[#7DD3FC] flex items-center justify-center shrink-0">
+        <div className="w-11 h-11 rounded-xl bg-[#E0F2FE] text-[#0369A1] flex items-center justify-center shrink-0">
           {canInstall ? (
             <Download className="w-5 h-5" aria-hidden="true" />
           ) : (
@@ -108,10 +108,10 @@ export function InstallPWAPrompt({
           )}
         </div>
         <div className="min-w-0">
-          <div className="text-base font-extrabold text-[#0F172A] dark:text-[#F8FAFC]">
+          <div className="text-base font-bold text-[#0B1F3A]">
             {t('installApp', currentLanguage)}
           </div>
-          <p className="text-sm text-[#334155] dark:text-[#CBD5E1] m-0 mt-0.5 leading-snug">
+          <p className="text-sm text-[#475569] m-0 mt-0.5 leading-snug">
             {canInstall
               ? t('installAppDesc', currentLanguage)
               : t('iosInstallHint', currentLanguage)}
@@ -125,7 +125,7 @@ export function InstallPWAPrompt({
             type="button"
             onClick={() => void handleInstall()}
             disabled={installing}
-            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#075985] hover:bg-[#0C4A6E] text-white text-sm font-bold cursor-pointer disabled:opacity-60"
+            className="min-h-[44px] px-4 py-2 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white text-sm font-semibold cursor-pointer disabled:opacity-60 transition-colors"
           >
             {t('addHomeScreen', currentLanguage)}
           </button>
@@ -134,7 +134,7 @@ export function InstallPWAPrompt({
           type="button"
           onClick={handleDismiss}
           aria-label={t('dismissLabel', currentLanguage)}
-          className="min-h-[44px] min-w-[44px] rounded-xl border border-[#CBD5E1] dark:border-[#263B54] bg-[#F8FAFC] dark:bg-[#0F1C2E] text-[#0F172A] dark:text-[#F8FAFC] flex items-center justify-center hover:bg-[#E2E8F0] dark:hover:bg-[#1B2F48] cursor-pointer"
+          className="min-h-[44px] min-w-[44px] rounded-xl border border-[#CBD5E1] bg-white text-[#0B1F3A] flex items-center justify-center hover:bg-[#F1F5F9] cursor-pointer transition-colors"
         >
           <X className="w-5 h-5" aria-hidden="true" />
         </button>

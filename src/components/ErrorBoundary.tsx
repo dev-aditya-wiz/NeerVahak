@@ -42,7 +42,6 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   private handleSafeReset = (): void => {
     try {
-      // Preserve selected boat, language, theme, and saved harbor bearing
       const savedBoat = localStorage.getItem('neervahak_last_boat');
       const savedLang = localStorage.getItem('neervahak_language');
       const keysToRemove: string[] = [];
@@ -77,22 +76,22 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
       }
 
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#EBF6FD] dark:bg-[#020814] text-[var(--fg)] p-6">
-          <div className="max-w-md w-full rounded-3xl border border-slate-300 bg-white dark:border-sky-200/30 dark:bg-[rgba(6,20,42,0.82)] dark:backdrop-blur-xl p-6 text-center space-y-4 shadow-2xl">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-red-100 border border-red-300 flex items-center justify-center text-[#B91C1C] dark:bg-red-500/20 dark:border-red-400/50 dark:text-red-300">
+        <div className="min-h-screen flex items-center justify-center bg-[#F6F8FA] text-[#0B1F3A] p-6">
+          <div className="max-w-md w-full rounded-2xl border border-[#E2E8F0] bg-white p-6 text-center space-y-4 shadow-sm">
+            <div className="w-12 h-12 mx-auto rounded-xl bg-[#FEE2E2] border border-[#DC2626] flex items-center justify-center text-[#DC2626]">
               <ShieldAlert className="w-6 h-6" aria-hidden="true" />
             </div>
-            <h2 className="text-xl font-extrabold m-0">Something went wrong</h2>
-            <p className="text-sm text-[var(--muted)] m-0">
+            <h2 className="text-xl font-bold m-0 text-[#0B1F3A]">Something went wrong</h2>
+            <p className="text-sm text-[#475569] m-0">
               {this.state.errorMessage}
             </p>
-            <p className="text-xs text-slate-600 dark:text-sky-200/75 m-0">
+            <p className="text-xs text-[#475569] m-0">
               Your selected boat and language will be preserved.
             </p>
             <button
               type="button"
               onClick={this.handleSafeReset}
-              className="min-h-[48px] px-6 py-2.5 rounded-xl bg-gradient-to-b from-[#0EA5E9] to-[#0284C7] hover:from-[#38BDF8] hover:to-[#0284C7] text-white border border-sky-200/40 font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+              className="min-h-[48px] px-6 py-2.5 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white font-semibold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" aria-hidden="true" />
               <span>Reset App Safely</span>

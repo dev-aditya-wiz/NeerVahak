@@ -87,7 +87,7 @@ export function BoatGallery({
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-extrabold m-0 text-[var(--fg)] abyssal-text-glow">
+          <h1 className="text-2xl font-bold m-0 text-[#0B1F3A]">
             {engineerMode ? t('gallery', currentLanguage) : t('yourBoat', currentLanguage)}
           </h1>
           {engineerMode && (
@@ -106,13 +106,13 @@ export function BoatGallery({
       <SurfaceCard padding="sm">
         <div className="flex flex-col md:flex-row gap-3">
           <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-sky-300" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[#475569]" />
             <input
               type="text"
               placeholder={engineerMode ? t('searchCrafts', currentLanguage) : t('searchBoatPlaceholder', currentLanguage)}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full min-h-[48px] pl-10 pr-4 py-2 rounded-xl border border-sky-200/30 bg-[#071B33]/55 backdrop-blur-md text-white placeholder-sky-200/55 text-sm focus:outline-none focus:ring-2 focus:ring-[#38BDF8]"
+              className="w-full min-h-[48px] pl-10 pr-4 py-2 rounded-xl border border-[#CBD5E1] bg-white text-[#0B1F3A] placeholder-[#64748B] text-sm focus:outline-none focus:ring-2 focus:ring-[#0369A1]"
             />
           </div>
 
@@ -120,11 +120,11 @@ export function BoatGallery({
             aria-label="Filter by region"
             value={selectedRegion}
             onChange={(e) => setSelectedRegion(e.target.value)}
-            className="min-h-[48px] px-3.5 py-2 rounded-xl border border-sky-200/30 bg-[#071B33]/55 backdrop-blur-md text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#38BDF8]"
+            className="min-h-[48px] px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-white text-[#0B1F3A] text-sm focus:outline-none focus:ring-2 focus:ring-[#0369A1]"
           >
-            <option value="" className="bg-[#071B33] text-white">{t('allRegions', currentLanguage)}</option>
+            <option value="" className="bg-white text-[#0B1F3A]">{t('allRegions', currentLanguage)}</option>
             {regions.map((region) => (
-              <option key={region} value={region} className="bg-[#071B33] text-white">
+              <option key={region} value={region} className="bg-white text-[#0B1F3A]">
                 {region}
               </option>
             ))}
@@ -135,11 +135,11 @@ export function BoatGallery({
               aria-label="Filter by deck type"
               value={selectedDeckType}
               onChange={(e) => setSelectedDeckType(e.target.value as typeof selectedDeckType)}
-              className="min-h-[48px] px-3.5 py-2 rounded-xl border border-sky-200/30 bg-[#071B33]/55 backdrop-blur-md text-white text-sm focus:outline-none focus:ring-2 focus:ring-[#38BDF8]"
+              className="min-h-[48px] px-3.5 py-2 rounded-xl border border-[#CBD5E1] bg-white text-[#0B1F3A] text-sm focus:outline-none focus:ring-2 focus:ring-[#0369A1]"
             >
-              <option value="all" className="bg-[#071B33] text-white">{t('allDeckTypes', currentLanguage)}</option>
-              <option value="open" className="bg-[#071B33] text-white">{t('openCraft', currentLanguage)}</option>
-              <option value="decked" className="bg-[#071B33] text-white">{t('deckedCraft', currentLanguage)}</option>
+              <option value="all" className="bg-white text-[#0B1F3A]">{t('allDeckTypes', currentLanguage)}</option>
+              <option value="open" className="bg-white text-[#0B1F3A]">{t('openCraft', currentLanguage)}</option>
+              <option value="decked" className="bg-white text-[#0B1F3A]">{t('deckedCraft', currentLanguage)}</option>
             </select>
           )}
 
@@ -174,7 +174,7 @@ export function BoatGallery({
                     : 'overflow-hidden flex flex-col hover:border-sky-300/60 hover:-translate-y-1 transition-all duration-200'
                 }
               >
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#020c1b] border-b border-sky-200/20">
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#F1F5F9] border-b border-[#E2E8F0]">
                   <ResilientBoatImage
                     src={boat.image || '/boats/hodi.webp?v=5'}
                     alt={label}
@@ -212,7 +212,7 @@ export function BoatGallery({
 
                   {engineerMode && (
                     <>
-                      <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-[#041226]/65 border border-sky-200/20 text-center tabular-nums">
+                      <div className="grid grid-cols-3 gap-2 p-2.5 rounded-xl bg-[#F6F8FA] border border-[#E2E8F0] text-center tabular-nums">
                         <div>
                           <div className="text-sm font-mono font-bold text-[var(--fg)]">{boat.L}m</div>
                           <div className="text-[11px] text-[var(--muted)]">{t('lengthLabel', currentLanguage)}</div>
@@ -279,7 +279,7 @@ export function BoatGallery({
       {previewBoat &&
         createPortal(
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0B1522]/75 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#0B1F3A]/55"
             role="dialog"
             aria-modal="true"
             aria-label={t('preview3D', currentLanguage)}
@@ -289,7 +289,7 @@ export function BoatGallery({
             }}
           >
             <div
-              className="w-full max-w-2xl max-h-[94vh] overflow-y-auto rounded-2xl bg-[#061832]/92 backdrop-blur-xl border border-white/30 p-4 space-y-3 shadow-2xl"
+              className="w-full max-w-2xl max-h-[94vh] overflow-y-auto rounded-2xl bg-white border border-[#E2E8F0] p-4 space-y-3 shadow-xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-center justify-between gap-2">

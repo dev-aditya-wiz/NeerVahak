@@ -1,27 +1,21 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#020814" />
+    <meta name="theme-color" content="#0369A1" />
     <meta name="description" content="Prevent capsizing of traditional Indian fishing craft - NeerVahak Vessel Stability Calculator" />
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" sizes="180x180" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
     <title>NeerVahak — Vessel Stability Calculator</title>
     <script>
       (function () {
         try {
-          document.documentElement.classList.add('dark');
+          document.documentElement.classList.remove('dark');
           document.documentElement.classList.remove('daylight-harbor');
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', '#020814');
+          if (meta) meta.setAttribute('content', '#0369A1');
         } catch (e) {}
       })();
     </script>

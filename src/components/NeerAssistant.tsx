@@ -293,20 +293,20 @@ export function NeerAssistant({
 
   const modalContent = open ? (
     <div
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/55 backdrop-blur-xs p-0 sm:p-4"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#0B1F3A]/45 p-0 sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-label={t('neerTitle', currentLanguage)}
     >
-      <div className="w-full sm:max-w-lg max-h-[85dvh] bg-[#04152D]/90 backdrop-blur-xl rounded-t-3xl sm:rounded-2xl shadow-2xl border border-white/30 flex flex-col overflow-hidden text-white">
+      <div className="w-full sm:max-w-lg max-h-[85dvh] bg-white rounded-t-2xl sm:rounded-2xl shadow-xl border border-[#E2E8F0] flex flex-col overflow-hidden text-[#0B1F3A]">
         {/* Header */}
-        <div className="px-4 py-3 bg-gradient-to-r from-[#062447]/90 to-[#0284C7]/75 border-b border-sky-200/20 text-white flex items-center justify-between gap-2">
+        <div className="px-4 py-3 bg-[#0369A1] text-white flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
+            <div className="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <div className="text-base font-extrabold leading-tight">
+              <div className="text-base font-bold leading-tight">
                 {t('neerTitle', currentLanguage)}
               </div>
               <div className="text-[11px] font-semibold text-sky-100 flex items-center gap-1">
@@ -329,7 +329,7 @@ export function NeerAssistant({
             <button
               type="button"
               onClick={() => setShowPerms((v) => !v)}
-              className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer"
+              className="w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer transition-colors"
               aria-label={t('permTitle', currentLanguage)}
             >
               <ShieldCheck className="w-4 h-4" />
@@ -337,7 +337,7 @@ export function NeerAssistant({
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer"
+              className="w-9 h-9 rounded-lg bg-white/15 hover:bg-white/25 flex items-center justify-center cursor-pointer transition-colors"
               aria-label={t('neerClose', currentLanguage)}
             >
               <X className="w-4 h-4" />
@@ -347,7 +347,7 @@ export function NeerAssistant({
 
         {/* Optional inline Permissions panel */}
         {showPerms && (
-          <div className="p-3 border-b border-sky-200/20 bg-[#071B33]/60">
+          <div className="p-3 border-b border-[#E2E8F0] bg-[#F8FAFC]">
             <PermissionsSetupCard
               compact
               currentLanguage={currentLanguage}
@@ -359,15 +359,15 @@ export function NeerAssistant({
         )}
 
         {/* 3 Tabs */}
-        <div className="grid grid-cols-3 border-b border-sky-200/20 bg-[#071B33]/60">
+        <div className="grid grid-cols-3 border-b border-[#E2E8F0] bg-[#F8FAFC]">
           <button
             type="button"
             data-testid="neer-tab-chat"
             onClick={() => setActiveTab('chat')}
-            className={`py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer border-b-2 transition-colors ${
+            className={`py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer border-b-2 transition-colors ${
               activeTab === 'chat'
-                ? 'border-sky-300 text-white bg-sky-400/18'
-                : 'border-transparent text-sky-200/75 hover:text-white'
+                ? 'border-[#0369A1] text-[#0369A1] bg-white'
+                : 'border-transparent text-[#475569] hover:text-[#0B1F3A]'
             }`}
           >
             <MessageCircle className="w-3.5 h-3.5" />
@@ -377,10 +377,10 @@ export function NeerAssistant({
             type="button"
             data-testid="neer-tab-lens"
             onClick={() => setActiveTab('lens')}
-            className={`py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer border-b-2 transition-colors ${
+            className={`py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer border-b-2 transition-colors ${
               activeTab === 'lens'
-                ? 'border-sky-300 text-white bg-sky-400/18'
-                : 'border-transparent text-sky-200/75 hover:text-white'
+                ? 'border-[#0369A1] text-[#0369A1] bg-white'
+                : 'border-transparent text-[#475569] hover:text-[#0B1F3A]'
             }`}
           >
             <Camera className="w-3.5 h-3.5" />
@@ -390,10 +390,10 @@ export function NeerAssistant({
             type="button"
             data-testid="neer-tab-weight"
             onClick={() => setActiveTab('weight')}
-            className={`py-2.5 text-xs font-extrabold flex items-center justify-center gap-1.5 cursor-pointer border-b-2 transition-colors ${
+            className={`py-2.5 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer border-b-2 transition-colors ${
               activeTab === 'weight'
-                ? 'border-sky-300 text-white bg-sky-400/18'
-                : 'border-transparent text-sky-200/75 hover:text-white'
+                ? 'border-[#0369A1] text-[#0369A1] bg-white'
+                : 'border-transparent text-[#475569] hover:text-[#0B1F3A]'
             }`}
           >
             <Scale className="w-3.5 h-3.5" />
@@ -404,7 +404,7 @@ export function NeerAssistant({
         {/* TAB 1: CHAT */}
         {activeTab === 'chat' && (
           <div className="flex flex-col flex-1 min-h-[320px] max-h-[62vh]">
-            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+            <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F6F8FA]">
               {messages.map((m) => (
                 <div
                   key={m.id}
@@ -413,15 +413,15 @@ export function NeerAssistant({
                   <div
                     className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm whitespace-pre-line ${
                       m.role === 'user'
-                        ? 'bg-gradient-to-b from-sky-400/80 to-sky-600/85 border border-sky-200/50 text-white font-semibold'
-                        : 'bg-[#071B33]/75 text-[#F0F9FF] border border-sky-200/25'
+                        ? 'bg-[#0369A1] text-white font-semibold'
+                        : 'bg-white text-[#0B1F3A] border border-[#E2E8F0] shadow-sm'
                     }`}
                   >
                     <div>{m.text}</div>
                     {m.role === 'neer' && (
-                      <div className="mt-1.5 flex items-center justify-between gap-2 pt-1 border-t border-white/10">
+                      <div className="mt-1.5 flex items-center justify-between gap-2 pt-1 border-t border-[#E2E8F0]">
                         <div className="flex items-center gap-2">
-                          <span className="text-[10px] font-bold text-sky-200/75">
+                          <span className="text-[10px] font-semibold text-[#475569]">
                             {m.source === 'gemini'
                               ? t('neerOnlineAI', currentLanguage)
                               : t('neerOfflineLocal', currentLanguage)}
@@ -430,7 +430,7 @@ export function NeerAssistant({
                             <button
                               type="button"
                               onClick={() => setActiveTab(m.suggestedTab!)}
-                              className="text-[11px] font-bold underline text-sky-300 cursor-pointer"
+                              className="text-[11px] font-bold underline text-[#0369A1] cursor-pointer"
                             >
                               {t('open', currentLanguage)} →
                             </button>
@@ -439,7 +439,7 @@ export function NeerAssistant({
                         <button
                           type="button"
                           onClick={() => void speakWithFallback(m.text, lang)}
-                          className="inline-flex items-center gap-1 text-[11px] font-bold text-sky-300 hover:text-white cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-[#0369A1] hover:text-[#075985] cursor-pointer"
                         >
                           <Volume2 className="w-3 h-3" />
                           <span>{t('neerSpeak', currentLanguage)}</span>
@@ -450,15 +450,15 @@ export function NeerAssistant({
                 </div>
               ))}
               {sending && (
-                <div className="flex items-center gap-2 text-xs text-sky-200/80">
-                  <Loader2 className="w-4 h-4 animate-spin" />
+                <div className="flex items-center gap-2 text-xs text-[#475569]">
+                  <Loader2 className="w-4 h-4 animate-spin text-[#0369A1]" />
                   <span>{t('neerTitle', currentLanguage)}…</span>
                 </div>
               )}
             </div>
 
             {/* Quick Chips */}
-            <div className="px-3 py-2 flex flex-nowrap sm:flex-wrap overflow-x-auto gap-1.5 border-t border-sky-200/20 bg-[#071B33]/55">
+            <div className="px-3 py-2 flex flex-nowrap sm:flex-wrap overflow-x-auto gap-1.5 border-t border-[#E2E8F0] bg-[#F8FAFC]">
               {[
                 t('neerChipWeather', currentLanguage),
                 t('neerChipHowTo', currentLanguage),
@@ -469,7 +469,7 @@ export function NeerAssistant({
                   key={chip}
                   type="button"
                   onClick={() => void handleSend(chip)}
-                  className="shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-full bg-[#071B33]/65 backdrop-blur-md border border-sky-200/30 text-[11px] font-bold text-white cursor-pointer hover:bg-sky-400/20 hover:border-sky-300/60 transition-all"
+                  className="shrink-0 whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-white border border-[#CBD5E1] text-[11px] font-semibold text-[#0B1F3A] cursor-pointer hover:bg-[#F1F5F9] transition-colors"
                 >
                   {chip}
                 </button>
@@ -481,19 +481,19 @@ export function NeerAssistant({
                 e.preventDefault();
                 void handleSend();
               }}
-              className="p-3 border-t border-sky-200/20 flex items-center gap-2"
+              className="p-3 border-t border-[#E2E8F0] bg-white flex items-center gap-2"
             >
               <input
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={t('neerInputPlaceholder', currentLanguage)}
-                className="flex-1 px-3 py-2 rounded-xl border border-sky-200/30 bg-[#071B33]/65 text-sm text-white placeholder-sky-200/55 focus:outline-none focus:ring-2 focus:ring-[#38BDF8]"
+                className="flex-1 px-3 py-2 rounded-xl border border-[#CBD5E1] bg-white text-sm text-[#0B1F3A] placeholder-[#64748B] focus:outline-none focus:ring-2 focus:ring-[#0369A1]"
               />
               <button
                 type="submit"
                 disabled={sending || !input.trim()}
-                className="w-10 h-10 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white flex items-center justify-center cursor-pointer disabled:opacity-50"
+                className="w-10 h-10 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white flex items-center justify-center cursor-pointer disabled:opacity-50 transition-colors"
                 aria-label={t('neerSend', currentLanguage)}
               >
                 <Send className="w-4 h-4" />
@@ -504,13 +504,13 @@ export function NeerAssistant({
 
         {/* TAB 2: NEER LENS */}
         {activeTab === 'lens' && (
-          <div className="p-4 overflow-y-auto space-y-3.5 max-h-[62vh]">
-            <p className="text-xs text-[#475569] dark:text-[#CBD5E1] m-0">
+          <div className="p-4 overflow-y-auto space-y-3.5 max-h-[62vh] bg-white">
+            <p className="text-xs text-[#475569] m-0">
               {t('lensSubtitle', currentLanguage)}
             </p>
 
             {cameraError && (
-              <div className="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 text-xs font-semibold text-amber-900 dark:text-amber-200">
+              <div className="p-2.5 rounded-xl bg-[#FEF3C7] border border-[#D97706] text-xs font-semibold text-[#78350F]">
                 {cameraError}
               </div>
             )}
@@ -527,14 +527,14 @@ export function NeerAssistant({
                   <button
                     type="button"
                     onClick={handleCaptureFrame}
-                    className="py-2.5 rounded-xl bg-[#0369A1] text-white font-extrabold text-sm cursor-pointer"
+                    className="py-2.5 rounded-xl bg-[#0369A1] text-white font-semibold text-sm cursor-pointer"
                   >
                     {t('lensCapturePhoto', currentLanguage)}
                   </button>
                   <button
                     type="button"
                     onClick={stopCamera}
-                    className="py-2.5 rounded-xl border border-[#CBD5E1] dark:border-[#334155] text-sm font-bold text-[#334155] dark:text-[#CBD5E1] cursor-pointer"
+                    className="py-2.5 rounded-xl border border-[#CBD5E1] bg-white text-sm font-semibold text-[#0B1F3A] cursor-pointer"
                   >
                     {t('lensStopCamera', currentLanguage)}
                   </button>
@@ -545,7 +545,7 @@ export function NeerAssistant({
                 <button
                   type="button"
                   onClick={() => void handleStartCamera()}
-                  className="py-3 px-3 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
+                  className="py-3 px-3 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
                 >
                   <Camera className="w-4 h-4" />
                   <span>{t('lensStartCamera', currentLanguage)}</span>
@@ -553,7 +553,7 @@ export function NeerAssistant({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="py-3 px-3 rounded-xl border-2 border-[#0369A1] text-[#0369A1] dark:text-[#7DD3FC] font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer"
+                  className="py-3 px-3 rounded-xl border border-[#0369A1] bg-white hover:bg-[#F0F9FF] text-[#0369A1] font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-colors"
                 >
                   <Upload className="w-4 h-4" />
                   <span>{t('lensUploadPhoto', currentLanguage)}</span>
@@ -576,7 +576,7 @@ export function NeerAssistant({
               <img
                 src={capturedPhoto}
                 alt={t('lensTitle', currentLanguage)}
-                className="w-full max-h-44 object-cover rounded-xl border border-[#CBD5E1] dark:border-[#334155]"
+                className="w-full max-h-44 object-cover rounded-xl border border-[#CBD5E1]"
               />
             )}
 
@@ -588,24 +588,24 @@ export function NeerAssistant({
             )}
 
             {lensResult && !analyzingLens && (
-              <div className="p-3.5 rounded-xl bg-[#071B33]/65 border border-sky-200/25 space-y-2.5">
+              <div className="p-3.5 rounded-xl bg-[#F6F8FA] border border-[#E2E8F0] space-y-2.5">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-extrabold text-white">
+                  <span className="text-xs font-bold text-[#0B1F3A]">
                     {lensResult.boatTypeOrItems}
                   </span>
-                  <span className="font-mono font-extrabold text-sm text-sky-300">
+                  <span className="font-bold text-sm text-[#0369A1] tabular-nums">
                     ~{lensResult.estimatedWeightKg} {kgUnit}
                   </span>
                 </div>
                 {lensResult.safetyNotes.map((note, idx) => (
-                  <p key={idx} className="text-xs text-sky-100/80 m-0">
+                  <p key={idx} className="text-xs text-[#475569] m-0">
                     • {note}
                   </p>
                 ))}
                 <button
                   type="button"
                   onClick={handleApplyLensWeight}
-                  className="w-full py-2.5 rounded-xl bg-[#15803D]/90 hover:bg-[#166534] border border-emerald-300/50 text-white font-extrabold text-sm cursor-pointer"
+                  className="w-full py-2.5 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white font-semibold text-sm cursor-pointer transition-colors"
                 >
                   {t('lensApplyWeight', currentLanguage)} (~{lensResult.estimatedWeightKg} {kgUnit})
                 </button>
@@ -616,19 +616,19 @@ export function NeerAssistant({
 
         {/* TAB 3: OFFLINE WEIGHT QUIZ */}
         {activeTab === 'weight' && (
-          <div className="p-4 overflow-y-auto space-y-3.5 max-h-[62vh]">
+          <div className="p-4 overflow-y-auto space-y-3.5 max-h-[62vh] bg-white">
             <div>
-              <h3 className="text-sm font-extrabold text-white m-0">
+              <h3 className="text-sm font-bold text-[#0B1F3A] m-0">
                 {t('weightQuizTitle', currentLanguage)}
               </h3>
-              <p className="text-xs text-sky-100/80 m-0 mt-0.5">
+              <p className="text-xs text-[#475569] m-0 mt-0.5">
                 {t('weightQuizSubtitle', currentLanguage)}
               </p>
             </div>
 
             {/* Q1: Adults + Build */}
             <div className="space-y-1.5">
-              <div className="text-xs font-bold text-white">
+              <div className="text-xs font-semibold text-[#0B1F3A] tabular-nums">
                 {t('weightQ1Title', currentLanguage)} ({adults}) • {quickWeight.crewKg} {kgUnit}
               </div>
               <div className="grid grid-cols-6 gap-1.5">
@@ -637,10 +637,10 @@ export function NeerAssistant({
                     key={n}
                     type="button"
                     onClick={() => setAdults(n)}
-                    className={`py-2 rounded-lg text-xs font-extrabold cursor-pointer border transition-all ${
+                    className={`py-2 rounded-lg text-xs font-bold tabular-nums cursor-pointer border transition-colors ${
                       adults === n
-                        ? 'bg-gradient-to-b from-sky-400/80 to-sky-600/85 text-white border-sky-200/60'
-                        : 'bg-[#071B33]/55 text-sky-100 border-sky-200/25 hover:bg-sky-400/20'
+                        ? 'bg-[#0369A1] text-white border-[#0369A1]'
+                        : 'bg-[#F8FAFC] text-[#0B1F3A] border-[#CBD5E1] hover:bg-[#F1F5F9]'
                     }`}
                   >
                     {n}
@@ -657,10 +657,10 @@ export function NeerAssistant({
                     key={b}
                     type="button"
                     onClick={() => setBuild(b)}
-                    className={`py-1.5 rounded-lg text-[11px] font-bold cursor-pointer border transition-all ${
+                    className={`py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer border transition-colors ${
                       build === b
-                        ? 'bg-sky-400/25 text-white border-sky-300/60'
-                        : 'bg-[#071B33]/55 text-sky-100/85 border-sky-200/25 hover:bg-sky-400/20'
+                        ? 'bg-[#E0F2FE] text-[#0369A1] border-[#0369A1]'
+                        : 'bg-[#F8FAFC] text-[#475569] border-[#CBD5E1] hover:bg-[#F1F5F9]'
                     }`}
                   >
                     {t(key, currentLanguage)}
@@ -671,7 +671,7 @@ export function NeerAssistant({
 
             {/* Q2: Catch */}
             <div className="space-y-1.5">
-              <div className="text-xs font-bold text-white">
+              <div className="text-xs font-semibold text-[#0B1F3A] tabular-nums">
                 {t('weightQ2Title', currentLanguage)} • {quickWeight.catchKg} {kgUnit}
               </div>
               <div className="grid grid-cols-4 gap-1.5">
@@ -685,10 +685,10 @@ export function NeerAssistant({
                     key={val}
                     type="button"
                     onClick={() => setCatchLevel(val)}
-                    className={`py-2 rounded-lg text-xs font-bold cursor-pointer border transition-all ${
+                    className={`py-2 rounded-lg text-xs font-semibold cursor-pointer border transition-colors ${
                       catchLevel === val
-                        ? 'bg-gradient-to-b from-sky-400/80 to-sky-600/85 text-white border-sky-200/60'
-                        : 'bg-[#071B33]/55 text-sky-100 border-sky-200/25 hover:bg-sky-400/20'
+                        ? 'bg-[#0369A1] text-white border-[#0369A1]'
+                        : 'bg-[#F8FAFC] text-[#0B1F3A] border-[#CBD5E1] hover:bg-[#F1F5F9]'
                     }`}
                   >
                     {t(key, currentLanguage)}
@@ -699,7 +699,7 @@ export function NeerAssistant({
 
             {/* Q3: Ice Boxes */}
             <div className="space-y-1.5">
-              <div className="text-xs font-bold text-white">
+              <div className="text-xs font-semibold text-[#0B1F3A] tabular-nums">
                 {t('weightQ3Title', currentLanguage)} • {quickWeight.iceKg} {kgUnit}
               </div>
               <div className="grid grid-cols-3 gap-1.5">
@@ -712,10 +712,10 @@ export function NeerAssistant({
                     key={val}
                     type="button"
                     onClick={() => setIceLevel(val)}
-                    className={`py-2 rounded-lg text-xs font-bold cursor-pointer border transition-all ${
+                    className={`py-2 rounded-lg text-xs font-semibold cursor-pointer border transition-colors ${
                       iceLevel === val
-                        ? 'bg-gradient-to-b from-sky-400/80 to-sky-600/85 text-white border-sky-200/60'
-                        : 'bg-[#071B33]/55 text-sky-100 border-sky-200/25 hover:bg-sky-400/20'
+                        ? 'bg-[#0369A1] text-white border-[#0369A1]'
+                        : 'bg-[#F8FAFC] text-[#0B1F3A] border-[#CBD5E1] hover:bg-[#F1F5F9]'
                     }`}
                   >
                     {t(key, currentLanguage)}
@@ -726,7 +726,7 @@ export function NeerAssistant({
 
             {/* Q4: Gear / Engine */}
             <div className="space-y-1.5">
-              <div className="text-xs font-bold text-white">
+              <div className="text-xs font-semibold text-[#0B1F3A] tabular-nums">
                 {t('weightQ4Title', currentLanguage)} • {quickWeight.gearKg} {kgUnit}
               </div>
               <div className="grid grid-cols-2 gap-1.5">
@@ -738,10 +738,10 @@ export function NeerAssistant({
                     key={val}
                     type="button"
                     onClick={() => setGearLevel(val)}
-                    className={`py-2 rounded-lg text-xs font-bold cursor-pointer border transition-all ${
+                    className={`py-2 rounded-lg text-xs font-semibold cursor-pointer border transition-colors ${
                       gearLevel === val
-                        ? 'bg-gradient-to-b from-sky-400/80 to-sky-600/85 text-white border-sky-200/60'
-                        : 'bg-[#071B33]/55 text-sky-100 border-sky-200/25 hover:bg-sky-400/20'
+                        ? 'bg-[#0369A1] text-white border-[#0369A1]'
+                        : 'bg-[#F8FAFC] text-[#0B1F3A] border-[#CBD5E1] hover:bg-[#F1F5F9]'
                     }`}
                   >
                     {t(key, currentLanguage)}
@@ -753,12 +753,12 @@ export function NeerAssistant({
             {/* Total */}
             <div
               data-testid="weight-quiz-total"
-              className="p-3 rounded-xl bg-sky-500/20 border border-sky-300/40 flex items-center justify-between"
+              className="p-3 rounded-xl bg-[#F0F9FF] border border-[#BAE6FD] flex items-center justify-between"
             >
-              <span className="text-xs font-bold text-sky-100">
+              <span className="text-xs font-semibold text-[#0B1F3A]">
                 {t('weightEstimatedTotal', currentLanguage)}
               </span>
-              <span className="text-lg font-mono font-extrabold text-white tabular-nums">
+              <span className="text-lg font-extrabold text-[#0369A1] tabular-nums">
                 {quickWeight.totalKg} {kgUnit}
               </span>
             </div>
@@ -767,7 +767,7 @@ export function NeerAssistant({
               type="button"
               data-testid="weight-quiz-apply"
               onClick={handleApplyQuickWeight}
-              className="w-full py-3 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white font-extrabold text-sm flex items-center justify-center gap-1.5 cursor-pointer"
+              className="w-full py-3 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white font-semibold text-sm flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
             >
               <CheckCircle2 className="w-4 h-4" />
               <span>{t('weightApplyBtn', currentLanguage)}</span>
@@ -784,11 +784,11 @@ export function NeerAssistant({
         type="button"
         data-testid="neer-fab-button"
         onClick={() => setOpen(true)}
-        className="fixed bottom-[calc(72px+env(safe-area-inset-bottom))] md:bottom-[72px] right-3 md:right-5 z-40 max-w-[132px] md:max-w-none min-h-[42px] md:min-h-[46px] inline-flex items-center justify-center gap-1.5 md:gap-2 px-3 py-2.5 md:px-4 md:py-3 rounded-full bg-gradient-to-r from-[#0369A1] to-[#0284C7] hover:from-[#075985] hover:to-[#0369A1] text-white font-extrabold text-xs md:text-sm shadow-lg shadow-sky-900/30 border border-white/25 cursor-pointer transition-transform active:scale-95"
+        className="fixed bottom-[calc(74px+env(safe-area-inset-bottom))] md:bottom-5 right-3.5 md:right-5 z-40 min-h-[44px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 md:px-4 rounded-full bg-[#0369A1] hover:bg-[#075985] text-white font-semibold text-xs md:text-sm shadow-md border border-[#075985] cursor-pointer transition-colors active:scale-95"
         aria-label={t('neerAskButton', currentLanguage)}
       >
-        <Sparkles className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0" />
-        <span className="truncate">{t('neerAskButton', currentLanguage)}</span>
+        <Sparkles className="w-4 h-4 shrink-0" />
+        <span className="whitespace-nowrap">{t('neerAskButton', currentLanguage)}</span>
       </button>
       {modalContent && typeof document !== 'undefined'
         ? createPortal(modalContent, document.body)

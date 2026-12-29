@@ -164,7 +164,7 @@ export function About({
               <h3 className="font-bold text-base m-0 text-[#0F172A] dark:text-[#F8FAFC]">
                 {item.concept}
               </h3>
-              <div className="text-xs font-mono font-bold bg-[#041226]/65 border border-sky-200/25 text-sky-300 px-2.5 py-1 rounded-md inline-block">
+              <div className="text-xs font-bold bg-[#F0F9FF] border border-[#BAE6FD] text-[#0369A1] px-2.5 py-1 rounded-md inline-block tabular-nums">
                 {item.formula}
               </div>
               <p className="text-sm text-[#475569] dark:text-[#CBD5E1] m-0">

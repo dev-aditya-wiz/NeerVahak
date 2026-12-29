@@ -53,7 +53,7 @@ export function ResilientBoatImage({
         role="img"
         aria-label={`${alt} — ${t('boatLoadError', currentLanguage)}`}
         className={cn(
-          'relative flex flex-col items-center justify-center gap-2 bg-[#F1F5F9] dark:bg-[#0F1C2E] text-[#075985] dark:text-[#7DD3FC] text-center',
+          'relative flex flex-col items-center justify-center gap-2 bg-[#F1F5F9] text-[#0369A1] text-center',
           compact ? 'p-1' : 'p-4',
           className
         )}
@@ -61,13 +61,13 @@ export function ResilientBoatImage({
         <BoatSilhouetteSVG className={compact ? 'w-10 h-6' : 'w-24 h-12'} />
         {!compact && (
           <>
-            <span className="text-sm font-bold text-[#0F172A] dark:text-[#F8FAFC]">
+            <span className="text-sm font-bold text-[#0B1F3A]">
               {t('boatLoadError', currentLanguage)}
             </span>
             <button
               type="button"
               onClick={handleRetry}
-              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#075985] hover:bg-[#0C4A6E] text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer transition-colors"
+              className="min-h-[44px] px-4 py-2 rounded-xl bg-[#0369A1] hover:bg-[#075985] text-white text-sm font-semibold inline-flex items-center gap-2 cursor-pointer transition-colors"
             >
               <RotateCw className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>{t('tapToRetry', currentLanguage)}</span>
@@ -79,13 +79,13 @@ export function ResilientBoatImage({
   }
 
   return (
-    <div className={cn('relative overflow-hidden bg-[#E2E8F0] dark:bg-[#0B1522]', className)}>
+    <div className={cn('relative overflow-hidden bg-[#F1F5F9]', className)}>
       {!isLoaded && (
         <div
           aria-hidden="true"
-          className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[#F1F5F9] dark:bg-[#0F1C2E] text-[#075985] dark:text-[#7DD3FC]"
+          className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[#F1F5F9] text-[#0369A1]"
         >
-          <BoatSilhouetteSVG className={compact ? 'w-9 h-5' : 'w-24 h-12 opacity-80'} />
+          <BoatSilhouetteSVG className={compact ? 'w-9 h-5' : 'w-24 h-12 opacity-75'} />
         </div>
       )}
       <img

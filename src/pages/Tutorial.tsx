@@ -124,7 +124,7 @@ export function Tutorial({ currentLanguage, onBack, onComplete }: TutorialProps)
                 setCurrentStep(0);
                 setCompleted(false);
               }}
-              className="bg-[#071B33]/55 backdrop-blur-md"
+              className="bg-white border border-[#CBD5E1]"
             >
               Review Tutorial
             </ActionButton>
@@ -152,14 +152,14 @@ export function Tutorial({ currentLanguage, onBack, onComplete }: TutorialProps)
       {/* Progress Bar */}
       <div className="h-2 w-full rounded-full bg-[#E2E8F0] dark:bg-[#1B2F48] overflow-hidden">
         <div
-          className="h-full bg-[#0369A1] dark:bg-[#38BDF8] transition-all duration-200"
+          className="h-full bg-[#0369A1] transition-all duration-200"
           style={{ width: `${((currentStep + 1) / tutorialSteps.length) * 100}%` }}
         />
       </div>
 
       <SurfaceCard padding="lg" className="space-y-5">
         <div className="text-center space-y-3">
-          <div className="w-16 h-16 rounded-xl bg-sky-400/20 text-sky-300 border border-sky-300/35 flex items-center justify-center mx-auto">
+          <div className="w-16 h-16 rounded-xl bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD] flex items-center justify-center mx-auto">
             <Icon className="w-8 h-8" />
           </div>
           <h2 className="text-xl sm:text-2xl font-bold m-0 text-[#0F172A] dark:text-[#F8FAFC]">

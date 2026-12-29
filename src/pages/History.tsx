@@ -177,7 +177,7 @@ export function History({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs p-3 rounded-lg bg-[#041226]/65 border border-sky-200/22 tabular-nums">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs p-3 rounded-lg bg-[#F6F8FA] border border-[#E2E8F0] tabular-nums">
                   <div>
                     <div className="text-[#475569] dark:text-[#CBD5E1]">Total Load</div>
                     <div className="font-mono font-bold text-sm text-[#0F172A] dark:text-[#F8FAFC]">
@@ -245,7 +245,7 @@ export function History({
                         variant="outline"
                         size="sm"
                         onClick={() => setShowDeleteConfirm(null)}
-                        className="bg-[#071B33]/55 backdrop-blur-md"
+                        className="bg-white border border-[#CBD5E1]"
                       >
                         Cancel
                       </ActionButton>

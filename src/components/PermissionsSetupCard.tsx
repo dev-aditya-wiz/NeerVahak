@@ -45,20 +45,17 @@ const STATUS_META: Record<
 > = {
   granted: {
     labelKey: 'permAllowed',
-    pillClass:
-      'bg-[#DCFCE7] dark:bg-[#0B331E] text-[#14532D] dark:text-[#BBF7D0] border-[#15803D] dark:border-[#22C55E]',
+    pillClass: 'bg-[#DCFCE7] text-[#14532D] border-[#15803D]',
     Icon: CheckCircle2,
   },
   prompt: {
     labelKey: 'permNeeded',
-    pillClass:
-      'bg-[#FEF3C7] dark:bg-[#3A2308] text-[#78350F] dark:text-[#FDE68A] border-[#B45309] dark:border-[#F59E0B]',
+    pillClass: 'bg-[#FEF3C7] text-[#78350F] border-[#D97706]',
     Icon: AlertTriangle,
   },
   denied: {
     labelKey: 'permBlocked',
-    pillClass:
-      'bg-[#FEE2E2] dark:bg-[#3F1215] text-[#7F1D1D] dark:text-[#FECACA] border-[#B91C1C] dark:border-[#EF4444]',
+    pillClass: 'bg-[#FEE2E2] text-[#7F1D1D] border-[#DC2626]',
     Icon: OctagonX,
   },
 };
@@ -133,14 +130,14 @@ export function PermissionsSetupCard({
       data-testid="permissions-setup-card"
     >
       <div className="flex items-start gap-2.5">
-        <div className="w-9 h-9 rounded-xl bg-sky-400/20 border border-sky-300/30 text-sky-300 flex items-center justify-center shrink-0">
+        <div className="w-9 h-9 rounded-xl bg-[#E0F2FE] border border-[#BAE6FD] text-[#0369A1] flex items-center justify-center shrink-0">
           <ShieldCheck className="w-5 h-5" aria-hidden="true" />
         </div>
         <div className="min-w-0">
-          <h3 className="text-sm sm:text-base font-extrabold text-white m-0 leading-tight">
+          <h3 className="text-sm sm:text-base font-bold text-[#0B1F3A] m-0 leading-tight">
             {t('permTitle', currentLanguage)}
           </h3>
-          <p className="text-xs text-sky-100/80 m-0 mt-0.5 leading-snug">
+          <p className="text-xs text-[#475569] m-0 mt-0.5 leading-snug">
             {t('permSubtitle', currentLanguage)}
           </p>
         </div>
@@ -156,18 +153,18 @@ export function PermissionsSetupCard({
           return (
             <div
               key={kind}
-              className="flex flex-col min-[420px]:flex-row min-[420px]:items-center justify-between gap-2.5 p-3 rounded-xl bg-[#041226]/65 border border-sky-200/22"
+              className="flex flex-col min-[420px]:flex-row min-[420px]:items-center justify-between gap-2.5 p-3 rounded-xl bg-[#F6F8FA] border border-[#E2E8F0]"
               data-testid={`perm-row-${kind}`}
             >
               <div className="flex items-start gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-sky-400/18 border border-sky-300/25 text-sky-300 flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-white border border-[#E2E8F0] text-[#0369A1] flex items-center justify-center shrink-0">
                   <Icon className="w-4 h-4" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <div className="text-sm font-extrabold text-white leading-tight">
+                  <div className="text-sm font-bold text-[#0B1F3A] leading-tight">
                     {t(labelKey, currentLanguage)}
                   </div>
-                  <div className="text-xs text-sky-100/75 mt-0.5 leading-snug">
+                  <div className="text-xs text-[#475569] mt-0.5 leading-snug">
                     {t(descKey, currentLanguage)}
                   </div>
                 </div>
@@ -176,7 +173,7 @@ export function PermissionsSetupCard({
               <div className="flex items-center justify-end gap-2 shrink-0">
                 <span
                   className={cn(
-                    'inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-extrabold whitespace-nowrap',
+                    'inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-xs font-bold whitespace-nowrap',
                     meta.pillClass
                   )}
                   data-testid={`perm-status-${kind}`}
@@ -191,7 +188,7 @@ export function PermissionsSetupCard({
                     disabled={isBusy}
                     onClick={() => void handleRequest(kind)}
                     data-testid={`perm-allow-${kind}`}
-                    className="apple-glass-btn min-h-[44px] px-3.5 py-1.5 rounded-xl bg-gradient-to-b from-sky-400/80 to-sky-600/85 border border-sky-200/60 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                    className="min-h-[44px] px-3.5 py-1.5 rounded-lg bg-[#0369A1] hover:bg-[#075985] border border-[#0369A1] text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-60 whitespace-nowrap transition-colors"
                   >
                     {isBusy && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
                     <span>{t('permAllow', currentLanguage)}</span>
@@ -204,7 +201,7 @@ export function PermissionsSetupCard({
       </div>
 
       {anyBlocked && (
-        <p className="text-xs font-semibold text-[#7F1D1D] dark:text-[#FECACA] bg-[#FEE2E2]/80 dark:bg-[#3F1215]/70 border border-[#B91C1C]/40 rounded-xl px-3 py-2 m-0">
+        <p className="text-xs font-semibold text-[#7F1D1D] bg-[#FEE2E2] border border-[#DC2626] rounded-xl px-3 py-2 m-0">
           {t('permBlockedHint', currentLanguage)}
         </p>
       )}

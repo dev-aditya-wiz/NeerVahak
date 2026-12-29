@@ -675,12 +675,12 @@ export function HullStudio({
       : 'bg-red-500/20 border-red-400/45 text-red-300';
 
   const cardCls =
-    'bg-[#071B33]/55 backdrop-blur-xl border border-white/28 rounded-2xl shadow-[0_12px_36px_-12px_rgba(0,0,0,0.65)]';
+    'bg-white border border-[#E2E8F0] rounded-2xl shadow-sm';
   const inputCls =
-    'w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-sky-200/30 bg-[#041226]/70 text-white text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#38BDF8]';
+    'w-full min-h-[40px] px-3 py-1.5 rounded-xl border border-[#CBD5E1] bg-white text-[#0B1F3A] text-xs font-medium focus:outline-none focus:ring-2 focus:ring-[#0369A1]';
 
   return (
-    <div className="text-[#0F172A] dark:text-[#F8FAFC] space-y-4">
+    <div className="text-[#0B1F3A] space-y-4">
       {/* Top Studio Header & Actions */}
       <header className={`${cardCls} p-4 space-y-3`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -688,7 +688,7 @@ export function HullStudio({
             <button
               type="button"
               onClick={onBack}
-              className="min-h-[40px] px-3 py-2 rounded-xl border border-sky-200/30 bg-[#071B33]/55 backdrop-blur-md text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-sky-400/20 hover:border-sky-300/60 transition-all cursor-pointer shrink-0"
+              className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD5E1] bg-white text-[#0B1F3A] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#F1F5F9] transition-colors cursor-pointer shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               Back
@@ -739,7 +739,7 @@ export function HullStudio({
           <button
             type="button"
             onClick={handleDownloadSTL}
-            className="min-h-[40px] px-3 py-2 rounded-xl border border-sky-200/30 bg-[#071B33]/55 backdrop-blur-md text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-sky-400/20 hover:border-sky-300/60 transition-all cursor-pointer"
+            className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD5E1] bg-white text-[#0B1F3A] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#F1F5F9] transition-colors cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" /> STL
           </button>
@@ -747,7 +747,7 @@ export function HullStudio({
           <button
             type="button"
             onClick={handleDownloadJSON}
-            className="min-h-[40px] px-3 py-2 rounded-xl border border-sky-200/30 bg-[#071B33]/55 backdrop-blur-md text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-sky-400/20 hover:border-sky-300/60 transition-all cursor-pointer"
+            className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD5E1] bg-white text-[#0B1F3A] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#F1F5F9] transition-colors cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" /> JSON
           </button>
@@ -755,7 +755,7 @@ export function HullStudio({
           <button
             type="button"
             onClick={handleResetPreset}
-            className="min-h-[40px] px-3 py-2 rounded-xl border border-sky-200/30 bg-[#071B33]/55 backdrop-blur-md text-white text-xs font-bold inline-flex items-center gap-1.5 hover:bg-sky-400/20 hover:border-sky-300/60 transition-all cursor-pointer ml-auto"
+            className="min-h-[40px] px-3 py-2 rounded-xl border border-[#CBD5E1] bg-white text-[#0B1F3A] text-xs font-semibold inline-flex items-center gap-1.5 hover:bg-[#F1F5F9] transition-colors cursor-pointer ml-auto"
           >
             <RotateCcw className="w-3.5 h-3.5" /> Reset
           </button>
@@ -988,10 +988,10 @@ export function HullStudio({
                 key={tabKey}
                 type="button"
                 onClick={() => setActiveTab(tabKey)}
-                className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 border transition-all cursor-pointer ${
+                className={`min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer ${
                   activeTab === tabKey
-                    ? 'bg-[#0369A1] text-white border-sky-400/50 shadow-sm'
-                    : 'bg-[#071B33]/55 border-sky-200/30 text-white hover:bg-sky-400/20 hover:border-sky-300/60'
+                    ? 'bg-[#0369A1] text-white border-[#0369A1]'
+                    : 'bg-white border-[#CBD5E1] text-[#0B1F3A] hover:bg-[#F1F5F9]'
                 }`}
               >
                 <Icon className="w-4 h-4" />
@@ -1085,13 +1085,13 @@ export function HullStudio({
                     onChange={setDownfloodingAngle}
                   />
                   <div className="grid grid-cols-2 gap-2 pt-1 tabular-nums">
-                    <div className="p-3 rounded-xl bg-[#041226]/65 border border-sky-200/22">
-                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">Residual Range × √RM</div>
-                      <div className="text-lg font-bold font-mono mt-0.5">{wolfsonFull.wolfsonNumber.toFixed(1)}</div>
+                    <div className="p-3 rounded-xl bg-[#F6F8FA] border border-[#E2E8F0]">
+                      <div className="text-[11px] text-[#475569]">Residual Range × √RM</div>
+                      <div className="text-lg font-bold mt-0.5 text-[#0B1F3A]">{wolfsonFull.wolfsonNumber.toFixed(1)}</div>
                     </div>
-                    <div className="p-3 rounded-xl bg-[#041226]/65 border border-sky-200/22">
-                      <div className="text-[11px] text-[#475569] dark:text-[#94A3B8]">20·B·Hs (Amber / Red)</div>
-                      <div className="text-lg font-bold font-mono mt-0.5">
+                    <div className="p-3 rounded-xl bg-[#F6F8FA] border border-[#E2E8F0]">
+                      <div className="text-[11px] text-[#475569]">20·B·Hs (Amber / Red)</div>
+                      <div className="text-lg font-bold mt-0.5 text-[#0B1F3A]">
                         {wolfsonFull.requiredAmber.toFixed(0)} / {wolfsonFull.requiredRed.toFixed(0)}
                       </div>
                     </div>
@@ -1248,11 +1248,11 @@ function StatBox({
   highlight?: boolean;
 }): ReactNode {
   return (
-    <div className="bg-[#071B33]/55 backdrop-blur-md border border-sky-200/25 rounded-xl p-3 shadow-sm">
-      <div className="text-[11px] font-medium text-[#475569] dark:text-[#94A3B8]">{label}</div>
+    <div className="bg-[#F6F8FA] border border-[#E2E8F0] rounded-xl p-3">
+      <div className="text-[11px] font-medium text-[#475569]">{label}</div>
       <div
-        className={`text-base font-bold font-mono mt-0.5 tabular-nums ${
-          highlight ? 'text-[#0369A1] dark:text-[#7DD3FC]' : 'text-[#0F172A] dark:text-[#F8FAFC]'
+        className={`text-base font-bold mt-0.5 tabular-nums ${
+          highlight ? 'text-[#0369A1]' : 'text-[#0B1F3A]'
         }`}
       >
         {value}

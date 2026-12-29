@@ -170,7 +170,7 @@ describe('Maritime Safety Instrument UI Primitives', () => {
     expect(onCommand).toHaveBeenCalledWith('speak_result');
   });
 
-  it('AppShell locks permanently into Deep Abyssal Ocean theme with no switcher and keeps disclaimer visible', () => {
+  it('AppShell locks permanently into Daylight Maritime light theme with no switcher and keeps disclaimer visible', () => {
     const onNavigate = vi.fn();
     const onLanguageChange = vi.fn();
 
@@ -188,8 +188,8 @@ describe('Maritime Safety Instrument UI Primitives', () => {
       );
     });
 
-    // Deep Abyssal Ocean (.dark) is permanently locked, Fisherman Mode is default (simple notice, no More menu)
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    // Daylight Maritime light theme is permanently locked (no .dark class), Fisherman Mode is default (simple notice, no More menu)
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
     expect(container.textContent).toContain('Safety guide only');
     expect(container.textContent).toContain('Dashboard Content');
 
@@ -211,7 +211,7 @@ describe('Maritime Safety Instrument UI Primitives', () => {
     expect(engineerToggle?.getAttribute('aria-pressed')).toBe('true');
     expect(localStorage.getItem(ENGINEER_MODE_KEY)).toBe('true');
     expect(container.textContent).toContain('Decision-Support Aid');
-    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
   });
 
   it('AppShell hides More in Fisherman Mode and opens More sheet when Engineer Mode is toggled ON', () => {
@@ -265,7 +265,7 @@ describe('Maritime Safety Instrument UI Primitives', () => {
     expect(onNavigate).toHaveBeenCalledWith('studio');
   });
 
-  it('AppShell mounts WaterPhotoBackground (/ppt-background.webp) and Guide button', () => {
+  it('AppShell renders clean daylight shell with no heavy background images and mounts Guide button', () => {
     const onOpenGuide = vi.fn();
     act(() => {
       root.render(
@@ -281,8 +281,9 @@ describe('Maritime Safety Instrument UI Primitives', () => {
       );
     });
 
-    const bgImg = container.querySelector('img[src="/ppt-background.webp"]');
-    expect(bgImg).not.toBeNull();
+    // Zero full-screen AI background images mounted
+    expect(container.querySelector('img[src="/bg/ocean-hero-bg.webp"]')).toBeNull();
+    expect(container.querySelector('img[src="/bg/ocean-card-bg.webp"]')).toBeNull();
     expect(container.querySelector('.relative.z-10')?.textContent).toContain('Main Content');
 
     // Top bar Guide / Steps button

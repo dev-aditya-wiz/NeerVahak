@@ -18,32 +18,13 @@ import type { BoatSpec, PhysicsResult, LoadState, LoadItem } from '../engine/typ
 import { resolveDeckType } from '../engine/stability';
 import { t } from '../i18n/translations';
 import { ErrorBoundary } from './ErrorBoundary';
+import {
+  BOAT_3D_ASSET_VERSION,
+  getBoat3DImageUrl,
+  getLocalizedBoatName,
+} from '../utils/boatAssets';
 
-export const BOAT_3D_ASSET_VERSION = '5';
-
-const KNOWN_3D_IDS = new Set([
-  'kattumaram',
-  'dugout_canoe',
-  'plank_vallam',
-  'masula_boat',
-  'coracle',
-  'padagu',
-  'hodi',
-  'chandipur_boat',
-]);
-
-export function getBoat3DImageUrl(boat?: BoatSpec | null): string {
-  const id = boat?.id;
-  if (id && KNOWN_3D_IDS.has(id)) {
-    return `/boats/3d/${id}.webp?v=${BOAT_3D_ASSET_VERSION}`;
-  }
-  return `/boats/3d/hodi.webp?v=${BOAT_3D_ASSET_VERSION}`;
-}
-
-export function getLocalizedBoatName(boat: BoatSpec, lang = 'en'): string {
-  const localMap = boat.nameLocal as Record<string, string> | undefined;
-  return localMap?.[lang] || localMap?.en || boat.name;
-}
+export { BOAT_3D_ASSET_VERSION, getBoat3DImageUrl, getLocalizedBoatName };
 
 const CARGO_COLORS: Record<LoadItem['type'], string> = {
   catch: '#38bdf8',
@@ -1281,7 +1262,7 @@ export const Boat3DViewer = ({
   currentLanguage?: string;
 }): ReactNode => {
   const [showLegend, setShowLegend] = useState(true);
-  const [viewMode, setViewMode] = useState<'studio' | 'cad'>('cad');
+  const [viewMode, setViewMode] = useState<'studio' | 'cad'>('studio');
   const camDist = Math.max(4.6, boat.L * 0.88);
   const depth = boat.depth ?? boat.T * 1.5;
   const effectiveDraft = physics.effectiveDraft ?? boat.T;
@@ -1289,7 +1270,7 @@ export const Boat3DViewer = ({
   const draftRatio = Math.max(0.18, Math.min(0.85, effectiveDraft / Math.max(depth, 0.4)));
   const localizedBoatName = getLocalizedBoatName(boat, currentLanguage);
 
-  // Compute live static heel degrees for the Studio 3D Physics Stage
+  // Compute live static heel degrees for the Studio Waterline Stage
   const heelDeg = useMemo(() => {
     if (previewHeelDeg !== undefined && previewHeelDeg > 0) return previewHeelDeg;
     let transverseMomentKgM = 0;
@@ -1305,69 +1286,37 @@ export const Boat3DViewer = ({
   const imgSrc = getBoat3DImageUrl(boat);
   // Seat boat firmly IN the waterline: light load sits snugly in water, heavy load sinks deeper
   const sinkPx = Math.max(4, Math.min(30, Math.round(4 + draftRatio * 26)));
-  const frontWaterPct = Math.round(25 + draftRatio * 10); // 25%–35%, kisses & wraps lower hull firmly
+  const frontWaterPct = Math.round(25 + draftRatio * 10);
 
   return (
     <div
-      className={`h-[400px] w-full rounded-3xl relative overflow-hidden shadow-2xl border border-sky-400/35 bg-[radial-gradient(ellipse_at_50%_26%,#154168_0%,#0a1e33_56%,#040d18_100%)] ${className}`}
+      className={`h-[400px] w-full rounded-2xl relative overflow-hidden shadow-sm border border-[#CBD5E1] bg-gradient-to-b from-[#E0F2FE] via-[#BAE6FD] to-[#7DD3FC] ${className}`}
     >
       {viewMode === 'studio' ? (
         <div
           style={{ perspective: '1200px' }}
           className="relative h-full w-full flex items-center justify-center px-6 pb-16 pt-10 select-none"
         >
-          {/* Ambient studio rim glow */}
+          {/* BACK Ocean Layer (z-0): Distant daylight horizon behind the floating boat */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(circle_at_50%_38%,rgba(56,189,248,0.22),transparent_62%)]"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[40%] bg-gradient-to-b from-[#0284C7] via-[#0369A1] to-[#075985] border-t border-white/70"
           />
 
-          {/* BACK Ocean Layer (z-0): Distant horizon behind the floating boat */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-0 h-[36%] bg-gradient-to-t from-[#025587]/82 via-[#0284C7]/40 to-transparent border-t border-sky-300/35"
-          >
-            <div className="neervahak-caustic-sheen absolute inset-0 opacity-45 mix-blend-screen" />
-            <svg
-              viewBox="0 0 800 40"
-              preserveAspectRatio="none"
-              className="nv-waterline-drift absolute -top-2.5 left-0 w-[112%] h-5 opacity-45"
-            >
-              <path
-                d="M0,20 Q100,6 200,20 T400,20 T600,20 T800,20"
-                fill="none"
-                stroke="rgba(186,230,253,0.55)"
-                strokeWidth="1.75"
-              />
-            </svg>
-          </div>
-
-          {/* Live Floating 3D Studio Boat (z-10) riding ON the water surface */}
+          {/* Live Floating Boat (z-10) riding IN the water surface */}
           <div
             style={{
-              transform: `translate3d(0, ${sinkPx}px, 0) rotate(${heelDeg.toFixed(1)}deg) rotateX(4deg)`,
-              transformStyle: 'preserve-3d',
+              transform: `translate3d(0, ${sinkPx}px, 0) rotate(${heelDeg.toFixed(1)}deg)`,
               transition: 'transform 380ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
             className="relative z-10 flex items-center justify-center w-full max-w-[440px]"
           >
-            {/* Grounded soft elliptical contact shadow + perspective waterline ripple rings */}
-            <div
-              aria-hidden="true"
-              style={{ transform: 'translate(-50%, 38%) rotateX(72deg)' }}
-              className="pointer-events-none absolute left-1/2 bottom-0 w-[86%] max-w-[360px] h-28"
-            >
-              <div className="nv-ripple-ring absolute left-1/2 top-1/2 w-[90%] h-[88%] rounded-full border border-sky-200/45" />
-              <div className="nv-ripple-ring-delayed absolute left-1/2 top-1/2 w-[90%] h-[88%] rounded-full border border-sky-300/30" />
-              <div className="nv-shadow-breathe absolute inset-x-[10%] inset-y-[20%] rounded-full bg-slate-950/75 blur-xl" />
-            </div>
-
             <div className="nv-boat-bob relative w-full flex items-center justify-center">
               <img
                 src={imgSrc}
                 alt={localizedBoatName}
                 draggable={false}
-                className="relative z-10 w-full max-h-[215px] object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.52)]"
+                className="relative z-10 w-full max-h-[215px] object-contain"
               />
             </div>
 
@@ -1377,38 +1326,38 @@ export const Boat3DViewer = ({
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-y-2 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center justify-between py-1"
               >
-                <div className="w-[2px] flex-1 bg-sky-100/55 absolute inset-y-2 shadow-[0_0_8px_rgba(56,189,248,0.5)]" />
-                <span className="relative z-10 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-emerald-500 text-white border border-white/40 shadow">
+                <div className="w-[2px] flex-1 bg-[#0B1F3A]/40 absolute inset-y-2" />
+                <span className="relative z-10 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#15803D] text-white border border-white shadow-sm">
                   M
                 </span>
-                <span className="relative z-10 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-red-500 text-white border border-white/40 shadow">
+                <span className="relative z-10 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#DC2626] text-white border border-white shadow-sm">
                   G
                 </span>
-                <span className="relative z-10 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-sky-400 text-slate-950 border border-white/50 shadow">
+                <span className="relative z-10 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#0369A1] text-white border border-white shadow-sm">
                   B
                 </span>
-                <span className="relative z-10 px-1.5 py-0.5 rounded-full text-[9px] font-extrabold bg-slate-700 text-white border border-white/35 shadow">
+                <span className="relative z-10 px-1.5 py-0.5 rounded-full text-[9px] font-bold bg-[#0B1F3A] text-white border border-white shadow-sm">
                   K
                 </span>
               </div>
             )}
           </div>
 
-          {/* FOREGROUND Waterline Foam Kiss (z-20): gently laps only lower keel (18–26%) */}
+          {/* FOREGROUND Waterline Foam Kiss (z-20) */}
           <div
             aria-hidden="true"
             style={{ height: `${frontWaterPct}%` }}
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#034a73]/55 via-[#0284C7]/18 to-transparent transition-all duration-500"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 bg-gradient-to-t from-[#0369A1]/60 via-[#0284C7]/28 to-transparent transition-all duration-300"
           >
             <svg
               viewBox="0 0 800 32"
               preserveAspectRatio="none"
-              className="nv-waterline-drift absolute -top-2 left-0 w-[114%] h-5 opacity-70"
+              className="nv-waterline-drift absolute -top-2 left-0 w-[114%] h-5 opacity-80"
             >
               <path
                 d="M0,18 Q100,4 200,18 T400,18 T600,18 T800,18"
                 fill="none"
-                stroke="rgba(224,242,254,0.65)"
+                stroke="rgba(255,255,255,0.85)"
                 strokeWidth="2"
               />
             </svg>
@@ -1417,26 +1366,26 @@ export const Boat3DViewer = ({
       ) : (
         <ErrorBoundary
           fallback={
-            <div className="h-full w-full flex flex-col items-center justify-center gap-3 p-4 text-center bg-slate-950">
+            <div className="h-full w-full flex flex-col items-center justify-center gap-3 p-4 text-center bg-[#E0F2FE]">
               <img src={imgSrc} alt={localizedBoatName} className="max-h-56 rounded-2xl object-contain" />
-              <span className="text-xs text-slate-300">CAD 3D preview unavailable on this device</span>
+              <span className="text-xs font-semibold text-[#0B1F3A]">3D preview unavailable on this device</span>
             </div>
           }
         >
-          <Canvas shadows dpr={[1, 2]}>
+          <Canvas shadows dpr={[1, 2]} gl={{ toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.18 }}>
             <PerspectiveCamera makeDefault position={[camDist * 0.72, camDist * 0.48, camDist * 0.88]} fov={42} />
 
-            {/* Balanced Museum Studio Lighting: Hemisphere + Key Directional + Cool Rim + Fill */}
-            <hemisphereLight args={['#bae6fd', '#0f2942', 0.95]} />
+            {/* Bright Front-Lit Coastal Daylight Lighting */}
+            <ambientLight intensity={0.85} color="#f8fafc" />
+            <hemisphereLight args={['#e0f2fe', '#0e6485', 1.15]} />
             <directionalLight
-              position={[7, 11, 6]}
-              intensity={1.55}
-              color="#fff8ee"
+              position={[9, 12, 8]}
+              intensity={2.45}
+              color="#fff6e0"
               castShadow
               shadow-mapSize={[1024, 1024]}
             />
-            <directionalLight position={[-8, 5, -7]} intensity={0.75} color="#7dd3fc" />
-            <pointLight position={[0, 4, -8]} intensity={0.45} color="#38bdf8" />
+            <directionalLight position={[-7, 6, -8]} intensity={1.0} color="#bae6fd" />
 
             <React.Suspense fallback={null}>
               <DynamicWaterPlane waveAmp={WAVE_AMP} hullL={boat.L} hullB={boat.B} />
@@ -1468,32 +1417,32 @@ export const Boat3DViewer = ({
           <button
             type="button"
             onClick={() => setShowLegend(!showLegend)}
-            className="min-h-[44px] bg-slate-950/90 border border-sky-400/50 rounded-full px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-900 transition-colors cursor-pointer"
+            className="min-h-[40px] bg-white border border-[#CBD5E1] rounded-lg px-3 py-1.5 text-xs font-semibold text-[#0B1F3A] hover:bg-[#F1F5F9] transition-colors cursor-pointer shadow-sm"
           >
             {showLegend ? t('hideKBGM', currentLanguage) : t('showKBGM', currentLanguage)}
           </button>
           <button
             type="button"
             onClick={() => setViewMode((m) => (m === 'studio' ? 'cad' : 'studio'))}
-            className="min-h-[44px] bg-slate-950/90 border border-sky-400/50 rounded-full px-3.5 py-2 text-xs font-bold text-sky-200 hover:bg-slate-900 transition-colors cursor-pointer"
+            className="min-h-[40px] bg-[#0369A1] border border-[#0369A1] rounded-lg px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#075985] transition-colors cursor-pointer shadow-sm"
           >
             {viewMode === 'studio' ? t('cadHull3D', currentLanguage) : t('studioView3D', currentLanguage)}
           </button>
         </div>
 
         {showLegend && (
-          <div className="bg-slate-950/80 backdrop-blur-md border border-sky-400/30 rounded-xl px-2.5 py-1.5 flex flex-wrap gap-2 text-[10px] font-semibold text-white">
+          <div className="bg-white/95 border border-[#CBD5E1] rounded-lg px-2.5 py-1.5 flex flex-wrap gap-2 text-[11px] font-semibold text-[#0B1F3A] shadow-sm tabular-nums">
             <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-slate-500 inline-block" />K
+              <span className="w-2 h-2 rounded-full bg-[#0B1F3A] inline-block" />K
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-sky-400 inline-block" />B ({physics.KB.toFixed(2)}m)
+              <span className="w-2 h-2 rounded-full bg-[#0369A1] inline-block" />B ({physics.KB.toFixed(2)}m)
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-red-500 inline-block" />G ({physics.KG.toFixed(2)}m)
+              <span className="w-2 h-2 rounded-full bg-[#DC2626] inline-block" />G ({physics.KG.toFixed(2)}m)
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />M ({(physics.KB + physics.BM).toFixed(2)}m)
+              <span className="w-2 h-2 rounded-full bg-[#15803D] inline-block" />M ({(physics.KB + physics.BM).toFixed(2)}m)
             </span>
           </div>
         )}
@@ -1501,24 +1450,24 @@ export const Boat3DViewer = ({
 
       {/* Bottom Stats Overlay */}
       <div className="absolute bottom-3 left-3 right-3 z-20 flex items-end justify-between gap-2 pointer-events-none">
-        <div className="bg-slate-950/82 backdrop-blur-md border border-sky-400/30 rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 max-w-[54%]">
-          <p className="text-[10px] text-sky-300 font-bold uppercase tracking-tight m-0 leading-tight">
+        <div className="bg-white/95 border border-[#CBD5E1] rounded-lg px-2.5 sm:px-3 py-1.5 sm:py-2 max-w-[54%] shadow-sm">
+          <p className="text-[10px] text-[#475569] font-semibold uppercase tracking-tight m-0 leading-tight tabular-nums">
             {t('draftLabel', currentLanguage)} {effectiveDraft.toFixed(2)}m • {t('freeboardLabel', currentLanguage)}{' '}
             {freeboardCm.toFixed(0)}cm
           </p>
-          <p className="text-xs sm:text-sm font-bold text-white uppercase m-0 truncate mt-0.5">{localizedBoatName}</p>
+          <p className="text-xs sm:text-sm font-bold text-[#0B1F3A] uppercase m-0 truncate mt-0.5">{localizedBoatName}</p>
         </div>
-        <div className="bg-slate-950/82 backdrop-blur-md border border-sky-400/30 rounded-xl px-2.5 sm:px-3 py-1.5 sm:py-2 text-right shrink-0">
-          <p className="text-[10px] text-sky-300 font-bold uppercase tracking-tight m-0 leading-tight">
+        <div className="bg-white/95 border border-[#CBD5E1] rounded-lg px-2.5 sm:px-3 py-1.5 sm:py-2 text-right shrink-0 shadow-sm">
+          <p className="text-[10px] text-[#475569] font-semibold uppercase tracking-tight m-0 leading-tight">
             {t('realTimeStability', currentLanguage)}
           </p>
           <p
-            className={`text-xs sm:text-sm font-bold m-0 whitespace-nowrap mt-0.5 ${
+            className={`text-xs sm:text-sm font-bold m-0 whitespace-nowrap mt-0.5 tabular-nums ${
               physics.verdict === 'safe'
-                ? 'text-emerald-400'
+                ? 'text-[#15803D]'
                 : physics.verdict === 'caution'
-                ? 'text-amber-400'
-                : 'text-red-400'
+                ? 'text-[#D97706]'
+                : 'text-[#DC2626]'
             }`}
           >
             {physics.verdict === 'safe' ? '✓ ' : physics.verdict === 'caution' ? '⚠ ' : '✕ '}
